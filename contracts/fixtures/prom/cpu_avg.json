@@ -1,0 +1,28 @@
+{
+  "status": "success",
+  "data": {
+    "resultType": "matrix",
+    "result": [
+      {
+        "metric": {"target_id": "s1.host"},
+        "values": [
+          [1797674400, "25.5"],
+          [1797674460, "28.2"]
+        ]
+      },
+      {
+        "metric": {"target_id": "s2.host"},
+        "values": [
+          [1797674400, "42.0"],
+          [1797674460, "65.0"]
+        ]
+      },
+      {
+        "metric": {"target_id": "s3.host"},
+        "values": [
+          [1797674400, "18.5"]
+        ]
+      }
+    ]
+  }
+}
