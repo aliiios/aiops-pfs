@@ -8,7 +8,7 @@
   ],
   "timezone": "utc",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "editable": false,
   "refresh": "30s",
   "time": {
@@ -112,6 +112,12 @@
                   "color": "green"
                 }
               }
+            }
+          ],
+          "links": [
+            {
+              "title": "Voir le detail de ${__field.labels.hostname}",
+              "url": "/d/aiops-host-detail?var-hostname=${__field.labels.hostname}&${__url_time_range}"
             }
           ]
         },
@@ -616,6 +622,15 @@
           "legendFormat": "{{hostname}}"
         }
       ]
+    }
+  ],
+  "links": [
+    {
+      "title": "Detail d'un serveur",
+      "type": "link",
+      "url": "/d/aiops-host-detail",
+      "icon": "dashboard",
+      "keepTime": true
     }
   ]
 }
