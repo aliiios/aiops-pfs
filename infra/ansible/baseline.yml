@@ -1,0 +1,25 @@
+---
+- name: Configure AIOps infrastructure baseline
+  hosts: aiops
+  become: true
+
+  tasks:
+    - name: Verify that the dedicated SSD is mounted
+      ansible.builtin.command: mountpoint -q /srv/aiops
+      changed_when: false
+
+    - name: Ensure Docker is running and enabled
+      ansible.builtin.systemd:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Create AIOps directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: rssp
+        mode: "0755"
+      loop:
+        - /srv/aiops/project
+        - /srv/aiops/data
