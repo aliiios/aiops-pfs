@@ -1,0 +1,24 @@
+name: aiops-exporters
+
+services:
+  node-exporter:
+    image: prom/node-exporter:v1.13.1
+    restart: unless-stopped
+
+    network_mode: host
+    pid: host
+
+    command:
+      - --path.rootfs=/host
+      - --web.listen-address=${NODE_PRIVATE_IP}:9100
+
+    volumes:
+      - /:/host:ro,rslave
+
+    read_only: true
+
+    security_opt:
+      - no-new-privileges:true
+
+    cpus: 0.5
+    mem_limit: 256m

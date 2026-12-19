@@ -1,0 +1,43 @@
+---
+- name: Deploy Node Exporter
+  hosts: aiops
+  become: true
+
+  tasks:
+    - name: Verify SSD is mounted
+      ansible.builtin.command: mountpoint -q /srv/aiops
+      changed_when: false
+
+    - name: Create infrastructure directory
+      ansible.builtin.file:
+        path: /srv/aiops/project/infra
+        state: directory
+        owner: rssp
+        mode: "0755"
+
+    - name: Copy Compose configuration
+      ansible.builtin.copy:
+        src: ../compose.exporters.yml
+        dest: /srv/aiops/project/infra/compose.exporters.yml
+        mode: "0644"
+
+    - name: Configure private IP
+      ansible.builtin.copy:
+        dest: /srv/aiops/project/infra/.env.node-exporter
+        content: |
+          NODE_PRIVATE_IP={{ private_ip }}
+        mode: "0644"
+
+    - name: Deploy Node Exporter
+      ansible.builtin.command:
+        cmd: docker compose --env-file .env.node-exporter -f compose.exporters.yml up -d
+        chdir: /srv/aiops/project/infra
+
+    - name: Verify metrics endpoint
+      ansible.builtin.uri:
+        url: "http://{{ private_ip }}:9100/metrics"
+        status_code: 200
+      register: result
+      retries: 10
+      delay: 3
+      until: result.status == 200
