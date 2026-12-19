@@ -1,0 +1,83 @@
+---
+- name: Configure Docker storage on dedicated SSD
+  hosts: aiops
+  become: true
+  serial: 1
+  any_errors_fatal: true
+
+  tasks:
+    - name: Verify SSD is mounted
+      ansible.builtin.command: mountpoint -q /srv/aiops
+      changed_when: false
+
+    - name: Verify no existing containers or volumes
+      ansible.builtin.shell: docker ps -aq && docker volume ls -q
+      register: existing
+      changed_when: false
+      failed_when: existing.rc != 0 or (existing.stdout | trim | length > 0)
+
+    - name: Configure Docker data root
+      ansible.builtin.copy:
+        dest: /etc/docker/daemon.json
+        content: |
+          {
+            "data-root": "/srv/aiops/docker"
+          }
+        owner: root
+        group: root
+        mode: "0644"
+        backup: true
+      notify: Apply storage configuration
+
+    - name: Configure containerd data root
+      ansible.builtin.lineinfile:
+        path: /etc/containerd/config.toml
+        regexp: '^#?\s*root\s*='
+        line: 'root = "/srv/aiops/containerd"'
+        backup: true
+      notify: Apply storage configuration
+
+    - name: Create systemd override directories
+      ansible.builtin.file:
+        path: "/etc/systemd/system/{{ item }}.service.d"
+        state: directory
+        mode: "0755"
+      loop:
+        - docker
+        - containerd
+
+    - name: Require SSD before starting services
+      ansible.builtin.copy:
+        dest: "/etc/systemd/system/{{ item }}.service.d/storage.conf"
+        content: |
+          [Unit]
+          RequiresMountsFor=/srv/aiops
+          AssertPathIsMountPoint=/srv/aiops
+        mode: "0644"
+      loop:
+        - docker
+        - containerd
+      notify: Apply storage configuration
+
+  handlers:
+    - name: Stop Docker and its socket
+      listen: Apply storage configuration
+      ansible.builtin.systemd:
+        name: "{{ item }}"
+        state: stopped
+        daemon_reload: true
+      loop:
+        - docker.socket
+        - docker.service
+
+    - name: Restart containerd
+      listen: Apply storage configuration
+      ansible.builtin.systemd:
+        name: containerd
+        state: restarted
+
+    - name: Start Docker
+      listen: Apply storage configuration
+      ansible.builtin.systemd:
+        name: docker
+        state: started
