@@ -1,0 +1,21 @@
+name: aiops-s3
+
+services:
+  lab-api:
+    build:
+      context: ../lab/app
+
+    image: aiops-lab-api:dev
+    restart: unless-stopped
+
+    ports:
+      - "10.10.1.3:8081:8080"
+
+    cpus: 1.0
+    mem_limit: 256m
+
+    security_opt:
+      - no-new-privileges:true
+
+    cap_drop:
+      - ALL

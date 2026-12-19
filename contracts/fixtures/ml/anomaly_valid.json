@@ -1,0 +1,19 @@
+{
+  "result_id": "00000000-0000-4000-8000-000000000001",
+  "target_id": "s3.lab-api",
+  "window_end": "2026-12-18T10:00:00Z",
+  "future_ts": "2026-12-18T10:00:00Z",
+  "kind": "anomaly",
+  "metric": "cpu_pct",
+  "method": "static",
+  "score": 15.0,
+  "threshold": 0.0,
+  "value": null,
+  "unit": "pct",
+  "horizon_s": 0,
+  "eta_s": null,
+  "model_version": "baseline-dev-v1",
+  "quality": "valid",
+  "is_anomaly": true,
+  "breach_predicted": null
+}
