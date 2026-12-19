@@ -41,3 +41,12 @@
       retries: 10
       delay: 3
       until: result.status == 200
+
+    - name: Verify cAdvisor metrics endpoint
+      ansible.builtin.uri:
+        url: "http://{{ private_ip }}:8080/metrics"
+        status_code: 200
+      register: cadvisor_result
+      retries: 10
+      delay: 3
+      until: cadvisor_result.status == 200

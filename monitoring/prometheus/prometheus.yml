@@ -36,3 +36,48 @@ scrape_configs:
           hostname: node2
           kind: host
           env: lab
+
+  - job_name: cadvisor
+    static_configs:
+      - targets: ["10.10.1.1:8080"]
+        labels:
+          host_id: s1
+          hostname: node0
+          env: stable
+
+      - targets: ["10.10.1.2:8080"]
+        labels:
+          host_id: s2
+          hostname: node1
+          env: stable
+
+      - targets: ["10.10.1.3:8080"]
+        labels:
+          host_id: s3
+          hostname: node2
+          env: lab
+
+  - job_name: blackbox
+    metrics_path: /probe
+
+    params:
+      module: [http_2xx]
+
+    static_configs:
+      - targets: ["http://prometheus:9090/-/ready"]
+        labels:
+          target_id: s1.prometheus
+          host_id: s1
+          service_id: prometheus
+          kind: service
+          env: stable
+
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+
+      - source_labels: [__param_target]
+        target_label: instance
+
+      - target_label: __address__
+        replacement: blackbox:9115

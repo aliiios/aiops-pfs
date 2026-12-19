@@ -17,6 +17,7 @@
       loop:
         - /srv/aiops/project/infra
         - /srv/aiops/project/monitoring/prometheus
+        - /srv/aiops/project/monitoring/blackbox
 
     - name: Copy Prometheus configuration
       ansible.builtin.copy:
@@ -25,6 +26,13 @@
         mode: preserve
         directory_mode: "0755"
       register: prometheus_config
+
+    - name: Copy Blackbox configuration
+      ansible.builtin.copy:
+        src: ../../monitoring/blackbox/
+        dest: /srv/aiops/project/monitoring/blackbox/
+        mode: preserve
+        directory_mode: "0755"
 
     - name: Copy Docker Compose configuration
       ansible.builtin.copy:
