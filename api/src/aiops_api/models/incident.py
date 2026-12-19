@@ -17,3 +17,5 @@ class Incident(BaseModel):
     updated_at: AwareDatetime
     resolved_at: AwareDatetime | None = None
     result_id: UUID | None = None
+    reopen_count: int = Field(default=0, ge=0)
+    flapping: bool = False

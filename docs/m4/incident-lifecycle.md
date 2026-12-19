@@ -1,6 +1,6 @@
-# Cycle de vie des incidents — v0 (brouillon M4)
+# Cycle de vie des incidents — v1 (M4)
 
-> Statut : **proposition à valider** avec M1, M2 et M3. Rien n'est encore implémenté.
+> Statut : **implémenté** dans `api/src/aiops_api/services/incident_lifecycle.py` (PR #39), corrigé après relecture M1.
 > Auteur : M4 (Backend, Alerting & Visualization).
 
 ## 1. Définitions
@@ -25,7 +25,8 @@
 
 | Paramètre | Valeur proposée | Rôle |
 |---|---|---|
-| `RESOLVE_WINDOWS` | 3 | Nombre de fenêtres normales **successives** pour résoudre (hystérésis). |
+| `RESOLVE_WINDOWS` | 3 | Nombre de fenêtres normales **distinctes et consécutives** pour résoudre (hystérésis). Valeur à confirmer en équipe (2 dans le plan). |
+| `WINDOW` | 60 s | Deux fenêtres normales ne sont consécutives que si elles sont séparées d'exactement 60 s. |
 | `COOLDOWN` | 10 min | Délai après résolution pendant lequel une rechute rouvre le **même** incident. |
 | `FLAP_THRESHOLD` | 3 | Nombre de réouvertures qui marque l'incident comme **instable** (flapping). |
 | `PROBE_FAIL_THRESHOLD` | 3 | Nombre d'échecs **successifs** de la sonde HTTP avant d'ouvrir un incident (debounce). |
@@ -44,15 +45,25 @@ Contrainte : délai cible début de panne → alerte visible **≤ 120 s** (obje
 | 4 | `open` | donnée absente / périmée | `unknown` | `updated_at`, `reason = stale_data`. Compteur normal = 0. **Ne jamais fermer.** |
 | 5 | `unknown` | donnée encore absente | `unknown` | `updated_at`. |
 | 6 | `unknown` | résultat anormal (valid) | `open` | `updated_at`, `reason` mise à jour. Compteur normal = 0. |
-| 7 | `open` ou `unknown` | résultat normal (valid) | inchangé | Compteur normal + 1. |
-| 8 | `open` ou `unknown` | compteur normal = `RESOLVE_WINDOWS` **et** sonde HTTP saine | `resolved` | `resolved_at`, `reason = recovered`. |
-| 9 | `open` ou `unknown` | compteur normal = `RESOLVE_WINDOWS` **mais** sonde en échec | inchangé | Ne pas résoudre. Attendre une sonde saine. |
+| 7 | `open` ou `unknown` | résultat normal (valid) | inchangé | Compteur + 1 si la fenêtre suit **directement** la précédente fenêtre normale, sinon compteur = 1. |
+| 8 | `open` ou `unknown` | compteur = `RESOLVE_WINDOWS` **et** sonde `ok` ou `not_applicable` | `resolved` | `resolved_at`, `reason = recovered`. |
+| 9 | `open` ou `unknown` | compteur = `RESOLVE_WINDOWS` **mais** sonde `failed` ou `unknown` | inchangé | Ne pas résoudre. Attendre une sonde saine. |
+| 14 | n'importe lequel | fenêtre **déjà traitée** (même timestamp) | inchangé | Ignorée (dédoublonnage). Une fenêtre plus ancienne est refusée. |
 | 10 | `resolved` | résultat anormal **pendant** `COOLDOWN` | `open` | Rouvrir le **même** incident : `resolved_at = NULL`, `reopen_count + 1`. |
 | 11 | `open` (rouvert) | `reopen_count` ≥ `FLAP_THRESHOLD` | `open` | Marquer l'incident comme **instable** (flapping). Voir question ouverte 2. |
 | 12 | `resolved` | résultat anormal **après** `COOLDOWN` | — | Créer un **nouvel** incident (règle 1). |
 | 13 | aucun incident | sonde HTTP en échec `PROBE_FAIL_THRESHOLD` fois de suite | `open` | Créer un incident `type = availability`. |
 
-## 5. Règles de sécurité
+## 5. Sonde HTTP « target-aware »
+
+| Valeur | Signification | Résolution possible ? |
+|---|---|---|
+| `ok` | sonde Blackbox saine | oui |
+| `not_applicable` | la cible n'a pas de sonde HTTP (hôtes `*.host`) | oui |
+| `unknown` | sonde attendue mais absente / pas encore branchée | **non** |
+| `failed` | sonde en échec | **non** |
+
+## 6. Règles de sécurité
 
 1. **Une absence de données n'est jamais une guérison.** Seules des fenêtres **valides** et normales comptent.
 2. Une donnée absente au milieu des fenêtres normales **remet le compteur à 0**.
@@ -60,11 +71,11 @@ Contrainte : délai cible début de panne → alerte visible **≤ 120 s** (obje
 4. Un reçu `resolved` d'Alertmanager **ne ferme pas** un incident : la base SQL est la seule source de vérité.
 5. Un incident n'est **jamais supprimé**.
 
-## 6. Questions ouvertes (à valider en équipe)
+## 7. Questions ouvertes (à valider en équipe)
 
-1. **2 ou 3 fenêtres ?** Le plan (p.2, p.8) propose 2 fenêtres normales + sonde ; ce document propose 3. À trancher (paramètre `RESOLVE_WINDOWS`).
+1. **2 ou 3 fenêtres ?** Le plan (p.2, p.8) propose 2 ; l'implémentation utilise 3 par défaut. Paramètre `RESOLVE_WINDOWS`, changement d'une ligne (testé avec 2 et 3).
 2. **Sévérité et flapping** : le plan demande une sévérité **stable pendant un épisode** (cohérence Alertmanager). Marquer l'instabilité par un champ (`flapping = true`) plutôt qu'en changeant la sévérité ?
 3. **`quality = partial`** : compte-t-elle comme normale, comme absente, ou est-elle ignorée sans remettre le compteur à 0 ?
 4. **Historique des transitions** (M2) : proposer une table `incident_events` (`incident_id`, `ts`, `from_state`, `to_state`, `reason`, `result_id`, `run_id`) pour la future RCA. Nécessite l'accord de M2 (changement de schéma via PR).
 5. **Champs ajoutés à `incidents`** : `reopen_count`, `flapping` → à valider avec M2.
-6. **Sonde HTTP** : confirmer avec M1 l'intervalle Blackbox (15 s) et les cibles sondées.
+6. **Sonde HTTP** : confirmer avec M1 l'intervalle Blackbox (15 s) et les cibles sondées ; brancher la vraie sonde à la place de `default_probe`.

@@ -21,8 +21,8 @@ def at(minutes: int) -> datetime:
     return T0 + timedelta(minutes=minutes)
 
 
-def obs(minutes: int, signal: str, probe_ok: bool | None = True) -> Observation:
-    return Observation(ts=at(minutes), signal=signal, probe_ok=probe_ok)
+def obs(minutes: int, signal: str, probe: str = "ok") -> Observation:
+    return Observation(ts=at(minutes), signal=signal, probe=probe)
 
 
 def run(observations: list[Observation], state: EpisodeState | None = None):
@@ -140,14 +140,14 @@ def test_missing_between_normals_resets_the_counter():
 
 def test_rule9_failing_probe_blocks_resolution():
     state, _ = run([
-        obs(1, "abnormal"), obs(2, "normal"), obs(3, "normal"), obs(4, "normal", probe_ok=False),
+        obs(1, "abnormal"), obs(2, "normal"), obs(3, "normal"), obs(4, "normal", probe="failed"),
     ])
     assert state.status == "open"
 
 
 def test_unknown_probe_blocks_resolution():
     state, _ = run([
-        obs(1, "abnormal"), obs(2, "normal"), obs(3, "normal"), obs(4, "normal", probe_ok=None),
+        obs(1, "abnormal"), obs(2, "normal"), obs(3, "normal"), obs(4, "normal", probe="unknown"),
     ])
     assert state.status != "resolved"
 
@@ -210,3 +210,60 @@ def test_out_of_order_observation_is_rejected():
     state, _ = run([obs(5, "abnormal")])
     with pytest.raises(ValueError):
         step(state, obs(4, "abnormal"), CFG)
+
+
+# --- corrections relecture M1 (PR #39) -------------------------------------
+
+def test_replayed_window_is_ignored_and_cannot_resolve():
+    state, _ = run([obs(1, "abnormal"), obs(2, "normal")])
+    state, events = run([obs(2, "normal"), obs(2, "normal")], state)
+    assert events == ["noop", "noop"]
+    assert state.status == "open"
+    assert state.normal_streak == 1
+
+
+def test_gap_between_normal_windows_restarts_the_count():
+    state, _ = run([obs(1, "abnormal"), obs(2, "normal"), obs(3, "normal"), obs(6, "normal")])
+    assert state.status == "open"
+    assert state.normal_streak == 1
+
+
+def test_host_without_http_probe_can_recover():
+    state, events = run([
+        obs(1, "abnormal"),
+        obs(2, "normal", probe="not_applicable"),
+        obs(3, "normal", probe="not_applicable"),
+        obs(4, "normal", probe="not_applicable"),
+    ])
+    assert state.status == "resolved"
+    assert events[-1] == "resolved"
+
+
+def test_application_with_failed_probe_cannot_recover():
+    state, _ = run([
+        obs(1, "abnormal"),
+        obs(2, "normal", probe="failed"),
+        obs(3, "normal", probe="failed"),
+        obs(4, "normal", probe="failed"),
+    ])
+    assert state.status == "open"
+
+
+def test_recovery_happens_when_probe_becomes_healthy():
+    state, events = run([
+        obs(1, "abnormal"),
+        obs(2, "normal", probe="unknown"),
+        obs(3, "normal", probe="unknown"),
+        obs(4, "normal", probe="unknown"),
+        obs(5, "normal", probe="ok"),
+    ])
+    assert state.status == "resolved"
+    assert events[-1] == "resolved"
+
+
+def test_resolve_windows_is_configurable():
+    cfg2 = LifecycleConfig(resolve_windows=2)
+    state = EpisodeState()
+    for o in [obs(1, "abnormal"), obs(2, "normal"), obs(3, "normal")]:
+        state, _ = step(state, o, cfg2)
+    assert state.status == "resolved"
