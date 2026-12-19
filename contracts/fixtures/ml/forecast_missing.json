@@ -1,0 +1,17 @@
+{
+  "result_id": "00000000-0000-4000-8000-000000000004",
+  "target_id": "s3.lab-disk",
+  "window_end": "2026-12-18T10:02:00Z",
+  "future_ts": "2026-12-18T10:07:00Z",
+  "kind": "forecast",
+  "metric": "disk_pct",
+  "method": "linear",
+  "score": null,
+  "threshold": 80.0,
+  "value": null,
+  "unit": "pct",
+  "horizon_s": 300,
+  "eta_s": null,
+  "model_version": "lin-v1",
+  "quality": "missing"
+}
