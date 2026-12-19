@@ -115,7 +115,7 @@ def load_verified_model(
     bundle = joblib.load(io.BytesIO(payload))
 
     if not isinstance(bundle, FrozenModel):
-        raise ValueError("Invalid model bundle")
+        raise TypeError("Invalid model bundle")
 
     if bundle.model_version != manifest["model_version"]:
         raise ValueError("Model version mismatch")
