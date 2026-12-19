@@ -1,3 +1,4 @@
+import itertools
 import json
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -113,10 +114,7 @@ def forecast_disk(
 
     expected_interval = timedelta(seconds=config.sampling_interval_s)
 
-    for previous, current in zip(
-        history,
-        history[1:],
-    ):
+    for previous, current in itertools.pairwise(history):
         if current.timestamp - previous.timestamp != expected_interval:
             return _unknown(method, "partial")
 
