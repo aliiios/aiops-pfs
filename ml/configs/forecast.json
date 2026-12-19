@@ -1,0 +1,8 @@
+{
+    "version": "forecast-dev-v1",
+    "status": "provisional",
+    "sampling_interval_s": 60,
+    "history_samples": 6,
+    "horizon_s": 300,
+    "threshold_pct": 80.0
+}
