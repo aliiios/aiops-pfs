@@ -221,3 +221,63 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ========================================
+# AIOps PFS - Project-specific exclusions
+# ========================================
+
+# Secrets and credentials
+.env.*
+!.env.example
+!.env.*.example
+.ssh/
+secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+project1
+
+# Historical datasets
+/data/datasets/*
+!/data/datasets/.gitkeep
+!/data/datasets/README.md
+!/data/datasets/manifests/
+!/data/datasets/manifest*.json
+!/data/datasets/*.manifest.json
+
+# Trained ML artifacts
+/ml/models/*
+!/ml/models/manifests/
+!/ml/models/README.md
+*.joblib
+*.pkl
+*.pickle
+*.onnx
+
+# Generated ML experiment outputs
+/ml/eval/outputs/
+/ml/eval/runs/
+/mlruns/
+/artifacts/
+/outputs/
+
+# Database dumps and backup artifacts
+/data/backup/artifacts/
+*.dump
+*.sql.gz
+*.bak
+
+# Terraform local state and credentials
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+
+# Local IDE and operating system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
