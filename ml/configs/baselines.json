@@ -1,0 +1,13 @@
+{
+    "version": "baseline-dev-v1",
+    "status": "provisional",
+    "static_threshold_pct": {
+        "cpu": 80.0,
+        "disk": 80.0
+    },
+    "mad": {
+        "threshold": 3.5,
+        "min_train_samples": 5
+    },
+    "random_seed": 42
+}
