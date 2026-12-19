@@ -1,0 +1,27 @@
+
+{
+  "target_id": "s3.host",
+  "window_end": "2026-12-19T18:00:00Z",
+  "cpu_pct": 15.7,
+  "ram_pct": 22.4,
+  "disk_pct": 35.8,
+  "net_rx_Bps": 12500.0,
+  "net_tx_Bps": 8400.0,
+  "net_err_ps": 0.0,
+  "uptime_s": 86400.0,
+  "latency_ms": null,
+  "err_pct": null,
+  "availability": null,
+  "counts": {
+    "cpu_pct": 4,
+    "ram_pct": 4,
+    "disk_pct": 4,
+    "net_rx_Bps": 4,
+    "net_tx_Bps": 4,
+    "net_err_ps": 4,
+    "uptime_s": 4
+  },
+  "quality": "valid",
+  "schema_version": 1,
+  "ingested_at": "2026-12-19T18:00:20Z"
+}
