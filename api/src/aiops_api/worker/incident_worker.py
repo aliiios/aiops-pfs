@@ -6,7 +6,11 @@ Toutes les 60 s :
   3. pour chaque episode (target_id, type) : classify() puis step() ;
   4. un episode actif SANS resultat pour la fenetre recoit une observation "missing"
      (une absence de donnees n'est jamais une guerison) ;
-  5. enregistrer les incidents et l'historique des transitions.
+  5. enregistrer incidents + historique + curseur dans UNE transaction.
+
+Redemarrage : au premier passage (et apres une erreur), le worker recharge depuis
+le stockage le curseur (derniere fenetre traitee) et les episodes actifs ou resolus
+depuis moins de COOLDOWN. Une fenetre deja traitee n'est jamais rejouee.
 """
 
 import logging
@@ -17,7 +21,7 @@ from uuid import UUID, uuid4
 
 from aiops_api.models.incident import Incident
 from aiops_api.models.result import AnalysisResult
-from aiops_api.repositories.incident_store import IncidentEvent, InMemoryIncidentStore
+from aiops_api.repositories.incident_store import IncidentEvent, IncidentStore, StoredEpisode
 from aiops_api.services.incident_lifecycle import (
     EpisodeState,
     LifecycleConfig,
@@ -63,11 +67,30 @@ class _Episode:
     result_id: UUID | None = None
 
 
+def _episode_from_store(stored: StoredEpisode) -> _Episode:
+    inc = stored.incident
+    return _Episode(
+        state=EpisodeState(
+            status=inc.status,
+            normal_streak=stored.normal_streak,
+            last_normal_at=stored.last_normal_at,
+            reopen_count=inc.reopen_count,
+            flapping=inc.flapping,
+            reason=inc.reason,
+            opened_at=inc.opened_at,
+            updated_at=inc.updated_at,
+            resolved_at=inc.resolved_at,
+        ),
+        incident_id=inc.incident_id,
+        result_id=inc.result_id,
+    )
+
+
 class IncidentWorker:
     def __init__(
         self,
         fetch_results: FetchResults,
-        store: InMemoryIncidentStore,
+        store: IncidentStore,
         probe: ProbeFn = default_probe,
         config: LifecycleConfig = LifecycleConfig(),
         delay: timedelta = timedelta(seconds=40),
@@ -78,15 +101,54 @@ class IncidentWorker:
         self.config = config
         self.delay = delay
         self._episodes: dict[EpisodeKey, _Episode] = {}
+        self._restored = False
         self.last_processed_window: datetime | None = None
         self.last_success: datetime | None = None
 
+    def restore(self, now: datetime) -> None:
+        """Recharge le curseur et les episodes encore utiles depuis le stockage."""
+        self.last_processed_window = self.store.get_cursor()
+        episodes: dict[EpisodeKey, _Episode] = {}
+        for stored in self.store.load_episodes(resolved_since=now - self.config.cooldown):
+            key = (stored.incident.target_id, stored.incident.type)
+            current = episodes.get(key)
+            # Un episode actif l'emporte ; sinon le plus recemment resolu.
+            if current is not None:
+                if current.state.status in ("open", "unknown"):
+                    continue
+                if stored.incident.status == "resolved" and (
+                    stored.incident.resolved_at <= current.state.resolved_at  # type: ignore[operator]
+                ):
+                    continue
+            episodes[key] = _episode_from_store(stored)
+        self._episodes = episodes
+        self._restored = True
+        log.info(
+            "restored cursor=%s episodes=%d", self.last_processed_window, len(self._episodes)
+        )
+
     def run_once(self, now: datetime) -> list[tuple[EpisodeKey, str]]:
+        if not self._restored:
+            self.restore(now)
         window = closed_window(now, self.delay)
         # Idempotence : une meme fenetre n'est jamais traitee deux fois
         if self.last_processed_window is not None and window <= self.last_processed_window:
             return []
 
+        try:
+            changes = self._process(window)
+            self.store.commit(window)
+        except Exception:
+            # Rien n'est ecrit pour cette fenetre ; l'etat memoire est recharge au prochain tour.
+            self.store.rollback()
+            self._restored = False
+            raise
+
+        self.last_processed_window = window
+        self.last_success = now
+        return changes
+
+    def _process(self, window: datetime) -> list[tuple[EpisodeKey, str]]:
         results = [r for r in self.fetch_results(window) if r.window_end == window]
         by_key: dict[EpisodeKey, AnalysisResult] = {}
         for r in results:
@@ -104,9 +166,6 @@ class IncidentWorker:
             event = self._apply(key, obs, result)
             if event != "noop":
                 changes.append((key, event))
-
-        self.last_processed_window = window
-        self.last_success = now
         return changes
 
     def _apply(self, key: EpisodeKey, obs: Observation, result: AnalysisResult | None) -> str:
@@ -140,7 +199,7 @@ class IncidentWorker:
             reopen_count=new_state.reopen_count,
             flapping=new_state.flapping,
         )
-        self.store.save(incident)
+        self.store.save(incident, new_state.normal_streak, new_state.last_normal_at)
         self.store.add_event(
             IncidentEvent(
                 incident_id=ep.incident_id,
