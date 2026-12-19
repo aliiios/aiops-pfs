@@ -18,6 +18,7 @@ targets:
     host_id: s1
     hostname: node0
     kind: host
+    metric_profile: host
     env: stable
     private_ip: 10.10.1.1
     interface: enp6s0f0
@@ -26,6 +27,7 @@ targets:
     host_id: s2
     hostname: node1
     kind: host
+    metric_profile: host
     env: stable
     private_ip: 10.10.1.2
     interface: enp129s0f0
@@ -34,9 +36,20 @@ targets:
     host_id: s3
     hostname: node2
     kind: host
+    metric_profile: host
     env: lab
     private_ip: 10.10.1.3
     interface: enp6s0f0
+
+  - target_id: s3.lab-api
+    host_id: s3
+    hostname: node2
+    service_id: lab-api
+    kind: container
+    metric_profile: lab_api
+    env: lab
+    private_ip: 10.10.1.3
+    port: 8081
 
 metrics:
   cpu_pct:
@@ -95,3 +108,33 @@ quality:
   missing: No usable required measurements
   missing_value: null
   non_finite_values: reject
+
+
+metric_profiles:
+  host:
+    required_metrics:
+      - cpu_pct
+      - ram_pct
+      - disk_pct
+      - net_rx_Bps
+      - net_tx_Bps
+      - net_err_ps
+      - uptime_s
+    not_applicable:
+      - availability
+      - latency_ms
+      - err_pct
+
+  lab_api:
+    required_metrics:
+      - cpu_pct
+      - ram_pct
+      - availability
+      - latency_ms
+      - err_pct
+    not_applicable:
+      - disk_pct
+      - net_rx_Bps
+      - net_tx_Bps
+      - net_err_ps
+      - uptime_s
