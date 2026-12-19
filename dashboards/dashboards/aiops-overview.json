@@ -8,7 +8,7 @@
   ],
   "timezone": "utc",
   "schemaVersion": 39,
-  "version": 2,
+  "version": 3,
   "editable": false,
   "refresh": "30s",
   "time": {
@@ -26,10 +26,10 @@
           "uid": "aiops-prometheus"
         },
         "query": {
-          "query": "label_values(aiops:cpu_pct, hostname)",
+          "query": "label_values(aiops:cpu_pct{kind=\"host\"}, hostname)",
           "refId": "V"
         },
-        "definition": "label_values(aiops:cpu_pct, hostname)",
+        "definition": "label_values(aiops:cpu_pct{kind=\"host\"}, hostname)",
         "refresh": 1,
         "includeAll": true,
         "multi": true,
@@ -144,7 +144,7 @@
             "uid": "aiops-prometheus"
           },
           "refId": "A",
-          "expr": "up{job=\"node\", hostname=~\"$hostname\"}",
+          "expr": "up{job=\"node\", kind=\"host\", hostname=~\"$hostname\"}",
           "legendFormat": "{{hostname}} ({{env}})",
           "instant": true
         }
@@ -196,7 +196,7 @@
             "uid": "aiops-prometheus"
           },
           "refId": "A",
-          "expr": "aiops:uptime_s{hostname=~\"$hostname\"}",
+          "expr": "aiops:uptime_s{kind=\"host\", hostname=~\"$hostname\"}",
           "legendFormat": "{{hostname}}",
           "instant": true
         }
@@ -270,7 +270,7 @@
             "uid": "aiops-prometheus"
           },
           "refId": "A",
-          "expr": "aiops:cpu_pct{hostname=~\"$hostname\"}",
+          "expr": "aiops:cpu_pct{kind=\"host\", hostname=~\"$hostname\"}",
           "legendFormat": "{{hostname}}"
         }
       ]
@@ -343,7 +343,7 @@
             "uid": "aiops-prometheus"
           },
           "refId": "A",
-          "expr": "aiops:ram_pct{hostname=~\"$hostname\"}",
+          "expr": "aiops:ram_pct{kind=\"host\", hostname=~\"$hostname\"}",
           "legendFormat": "{{hostname}}"
         }
       ]
@@ -416,7 +416,7 @@
             "uid": "aiops-prometheus"
           },
           "refId": "A",
-          "expr": "aiops:disk_pct{hostname=~\"$hostname\"}",
+          "expr": "aiops:disk_pct{kind=\"host\", hostname=~\"$hostname\"}",
           "legendFormat": "{{hostname}}"
         }
       ]
@@ -483,7 +483,7 @@
             "uid": "aiops-prometheus"
           },
           "refId": "A",
-          "expr": "aiops:net_rx_Bps{hostname=~\"$hostname\"}",
+          "expr": "aiops:net_rx_Bps{kind=\"host\", hostname=~\"$hostname\"}",
           "legendFormat": "{{hostname}}"
         }
       ]
@@ -550,7 +550,7 @@
             "uid": "aiops-prometheus"
           },
           "refId": "A",
-          "expr": "aiops:net_tx_Bps{hostname=~\"$hostname\"}",
+          "expr": "aiops:net_tx_Bps{kind=\"host\", hostname=~\"$hostname\"}",
           "legendFormat": "{{hostname}}"
         }
       ]
@@ -618,8 +618,441 @@
             "uid": "aiops-prometheus"
           },
           "refId": "A",
-          "expr": "aiops:net_err_ps{hostname=~\"$hostname\"}",
+          "expr": "aiops:net_err_ps{kind=\"host\", hostname=~\"$hostname\"}",
           "legendFormat": "{{hostname}}"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "row",
+      "title": "Application de lab (s3.lab-api sur node2)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 38,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "Disponibilite",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "aiops-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 39,
+        "w": 6,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "UNKNOWN",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "DOWN",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "UP",
+                  "color": "green"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "aiops-prometheus"
+          },
+          "refId": "A",
+          "expr": "aiops:availability{target_id=\"s3.lab-api\"}",
+          "legendFormat": "lab-api",
+          "instant": true
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "stat",
+      "title": "Taux d'erreurs HTTP",
+      "description": "Aucune requete HTTP = aucune serie : affiche UNKNOWN, jamais 0 %.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "aiops-prometheus"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 39,
+        "w": 6,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 2,
+          "noValue": "UNKNOWN (aucune requete)",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 5
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "aiops-prometheus"
+          },
+          "refId": "A",
+          "expr": "aiops:err_pct{target_id=\"s3.lab-api\"}",
+          "legendFormat": "lab-api",
+          "instant": true
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "stat",
+      "title": "Latence actuelle",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "aiops-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 39,
+        "w": 6,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "decimals": 1,
+          "noValue": "UNKNOWN",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 200
+              },
+              {
+                "color": "red",
+                "value": 500
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "aiops-prometheus"
+          },
+          "refId": "A",
+          "expr": "aiops:latency_ms{target_id=\"s3.lab-api\"}",
+          "legendFormat": "lab-api",
+          "instant": true
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "stat",
+      "title": "Conteneur : CPU / RAM",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "aiops-prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 39,
+        "w": 6,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 2,
+          "noValue": "UNKNOWN",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "orientation": "vertical"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "aiops-prometheus"
+          },
+          "refId": "A",
+          "expr": "aiops:cpu_pct{target_id=\"s3.lab-api\"}",
+          "legendFormat": "CPU",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "aiops-prometheus"
+          },
+          "refId": "B",
+          "expr": "aiops:ram_pct{target_id=\"s3.lab-api\"}",
+          "legendFormat": "RAM",
+          "instant": true
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "Latence de l'application (ms)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "aiops-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 44,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "aiops-prometheus"
+          },
+          "refId": "A",
+          "expr": "aiops:latency_ms{target_id=\"s3.lab-api\"}",
+          "legendFormat": "latence"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "type": "timeseries",
+      "title": "Disponibilite et erreurs HTTP (%)",
+      "description": "Trous dans err_pct = aucune requete (UNKNOWN), pas 0 %.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "aiops-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 44,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "disponibilite"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "max",
+                "value": 1
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "erreurs %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "aiops-prometheus"
+          },
+          "refId": "A",
+          "expr": "aiops:availability{target_id=\"s3.lab-api\"}",
+          "legendFormat": "disponibilite"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "aiops-prometheus"
+          },
+          "refId": "B",
+          "expr": "aiops:err_pct{target_id=\"s3.lab-api\"}",
+          "legendFormat": "erreurs %"
         }
       ]
     }

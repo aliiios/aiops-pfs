@@ -8,7 +8,7 @@
   ],
   "timezone": "utc",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "editable": false,
   "refresh": "30s",
   "time": {
@@ -35,10 +35,10 @@
           "uid": "aiops-prometheus"
         },
         "query": {
-          "query": "label_values(aiops:cpu_pct, hostname)",
+          "query": "label_values(aiops:cpu_pct{kind=\"host\"}, hostname)",
           "refId": "V"
         },
-        "definition": "label_values(aiops:cpu_pct, hostname)",
+        "definition": "label_values(aiops:cpu_pct{kind=\"host\"}, hostname)",
         "refresh": 1,
         "includeAll": false,
         "multi": false,
@@ -141,7 +141,7 @@
             "uid": "aiops-prometheus"
           },
           "refId": "A",
-          "expr": "up{job=\"node\", hostname=\"$hostname\"}",
+          "expr": "up{job=\"node\", kind=\"host\", hostname=\"$hostname\"}",
           "legendFormat": "{{hostname}}",
           "instant": true
         }
@@ -192,7 +192,7 @@
             "uid": "aiops-prometheus"
           },
           "refId": "A",
-          "expr": "aiops:uptime_s{hostname=\"$hostname\"}",
+          "expr": "aiops:uptime_s{kind=\"host\", hostname=\"$hostname\"}",
           "legendFormat": "{{hostname}}",
           "instant": true
         }
@@ -257,7 +257,7 @@
             "uid": "aiops-prometheus"
           },
           "refId": "A",
-          "expr": "aiops:cpu_pct{hostname=\"$hostname\"}",
+          "expr": "aiops:cpu_pct{kind=\"host\", hostname=\"$hostname\"}",
           "legendFormat": "{{hostname}}",
           "instant": true
         }
@@ -322,7 +322,7 @@
             "uid": "aiops-prometheus"
           },
           "refId": "A",
-          "expr": "aiops:ram_pct{hostname=\"$hostname\"}",
+          "expr": "aiops:ram_pct{kind=\"host\", hostname=\"$hostname\"}",
           "legendFormat": "{{hostname}}",
           "instant": true
         }
@@ -387,7 +387,7 @@
             "uid": "aiops-prometheus"
           },
           "refId": "A",
-          "expr": "aiops:disk_pct{hostname=\"$hostname\"}",
+          "expr": "aiops:disk_pct{kind=\"host\", hostname=\"$hostname\"}",
           "legendFormat": "{{hostname}}",
           "instant": true
         }
@@ -450,7 +450,7 @@
             "uid": "aiops-prometheus"
           },
           "refId": "A",
-          "expr": "aiops:net_err_ps{hostname=\"$hostname\"}",
+          "expr": "aiops:net_err_ps{kind=\"host\", hostname=\"$hostname\"}",
           "legendFormat": "{{hostname}}",
           "instant": true
         }
@@ -520,7 +520,7 @@
             "uid": "aiops-prometheus"
           },
           "refId": "A",
-          "expr": "aiops:cpu_pct{hostname=\"$hostname\"}",
+          "expr": "aiops:cpu_pct{kind=\"host\", hostname=\"$hostname\"}",
           "legendFormat": "CPU"
         }
       ]
@@ -589,7 +589,7 @@
             "uid": "aiops-prometheus"
           },
           "refId": "A",
-          "expr": "aiops:ram_pct{hostname=\"$hostname\"}",
+          "expr": "aiops:ram_pct{kind=\"host\", hostname=\"$hostname\"}",
           "legendFormat": "RAM"
         }
       ]
@@ -688,7 +688,7 @@
             "uid": "aiops-prometheus"
           },
           "refId": "A",
-          "expr": "aiops:disk_pct{hostname=\"$hostname\"}",
+          "expr": "aiops:disk_pct{kind=\"host\", hostname=\"$hostname\"}",
           "legendFormat": "Disque reel"
         },
         {
@@ -697,7 +697,7 @@
             "uid": "aiops-prometheus"
           },
           "refId": "B",
-          "expr": "clamp(predict_linear(aiops:disk_pct{hostname=\"$hostname\"}[30m], 300), 0, 100)",
+          "expr": "clamp(predict_linear(aiops:disk_pct{kind=\"host\", hostname=\"$hostname\"}[30m], 300), 0, 100)",
           "legendFormat": "Tendance +5 min (indicative)"
         }
       ]
@@ -773,7 +773,7 @@
             "uid": "aiops-prometheus"
           },
           "refId": "A",
-          "expr": "aiops:net_rx_Bps{hostname=\"$hostname\"}",
+          "expr": "aiops:net_rx_Bps{kind=\"host\", hostname=\"$hostname\"}",
           "legendFormat": "Entrant"
         },
         {
@@ -782,7 +782,7 @@
             "uid": "aiops-prometheus"
           },
           "refId": "B",
-          "expr": "aiops:net_tx_Bps{hostname=\"$hostname\"}",
+          "expr": "aiops:net_tx_Bps{kind=\"host\", hostname=\"$hostname\"}",
           "legendFormat": "Sortant"
         }
       ]
