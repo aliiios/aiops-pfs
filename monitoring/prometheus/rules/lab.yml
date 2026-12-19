@@ -1,0 +1,54 @@
+groups:
+  - name: aiops-lab
+    interval: 15s
+    rules:
+      - record: aiops:cpu_pct
+        expr: |
+          100 * max(
+            rate(container_cpu_usage_seconds_total{job="cadvisor",host_id="s3",container_label_com_docker_compose_project="aiops-s3",container_label_com_docker_compose_service="lab-api",cpu="total"}[1m])
+            / on(id)
+            (
+              (container_spec_cpu_quota{job="cadvisor",host_id="s3",container_label_com_docker_compose_project="aiops-s3",container_label_com_docker_compose_service="lab-api"} > 0)
+              / on(id)
+              (container_spec_cpu_period{job="cadvisor",host_id="s3",container_label_com_docker_compose_project="aiops-s3",container_label_com_docker_compose_service="lab-api"} > 0)
+            )
+          )
+          and on() (up{job="cadvisor",host_id="s3"} == 1)
+        labels: &lab_labels
+          target_id: s3.lab-api
+          host_id: s3
+          hostname: node2
+          service_id: lab-api
+          kind: container
+          env: lab
+
+      - record: aiops:ram_pct
+        expr: |
+          100 * max(
+            container_memory_working_set_bytes{job="cadvisor",host_id="s3",container_label_com_docker_compose_project="aiops-s3",container_label_com_docker_compose_service="lab-api"}
+            / on(id)
+            (container_spec_memory_limit_bytes{job="cadvisor",host_id="s3",container_label_com_docker_compose_project="aiops-s3",container_label_com_docker_compose_service="lab-api"} > 0)
+          )
+          and on() (up{job="cadvisor",host_id="s3"} == 1)
+        labels: *lab_labels
+
+      - record: aiops:availability
+        expr: |
+          max(probe_success{job="blackbox",target_id="s3.lab-api"})
+          and on() (up{job="blackbox",target_id="s3.lab-api"} == 1)
+        labels: *lab_labels
+
+      - record: aiops:latency_ms
+        expr: |
+          1000 * max(probe_duration_seconds{job="blackbox",target_id="s3.lab-api"})
+          and on() (up{job="blackbox",target_id="s3.lab-api"} == 1)
+        labels: *lab_labels
+
+      - record: aiops:err_pct
+        expr: |
+          100 *
+          sum(rate(app_errors_total{job="app",target_id="s3.lab-api"}[1m]))
+          /
+          (sum(rate(app_requests_total{job="app",target_id="s3.lab-api"}[1m])) > 0)
+          and on() (up{job="app",target_id="s3.lab-api"} == 1)
+        labels: *lab_labels

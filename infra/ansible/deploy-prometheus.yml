@@ -1,0 +1,67 @@
+---
+- name: Deploy Prometheus
+  hosts: central
+  become: true
+
+  tasks:
+    - name: Verify dedicated SSD is mounted
+      ansible.builtin.command: mountpoint -q /srv/aiops
+      changed_when: false
+
+    - name: Create deployment directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: rssp
+        mode: "0755"
+      loop:
+        - /srv/aiops/project/infra
+        - /srv/aiops/project/monitoring/prometheus
+        - /srv/aiops/project/monitoring/blackbox
+
+    - name: Copy Prometheus configuration
+      ansible.builtin.copy:
+        src: ../../monitoring/prometheus/
+        dest: /srv/aiops/project/monitoring/prometheus/
+        mode: preserve
+        directory_mode: "0755"
+      register: prometheus_config
+
+    - name: Copy Blackbox configuration
+      ansible.builtin.copy:
+        src: ../../monitoring/blackbox/
+        dest: /srv/aiops/project/monitoring/blackbox/
+        mode: preserve
+        directory_mode: "0755"
+
+    - name: Copy Docker Compose configuration
+      ansible.builtin.copy:
+        src: ../compose.s1.yml
+        dest: /srv/aiops/project/infra/compose.s1.yml
+        mode: "0644"
+
+    - name: Validate Docker Compose configuration
+      ansible.builtin.command:
+        cmd: docker compose -f compose.s1.yml config --quiet
+        chdir: /srv/aiops/project/infra
+      changed_when: false
+
+    - name: Validate Prometheus configuration
+      ansible.builtin.command:
+        cmd: docker compose -f compose.s1.yml run --rm --no-deps --entrypoint /bin/promtool prometheus check config /etc/prometheus/prometheus.yml
+        chdir: /srv/aiops/project/infra
+
+    - name: Start Prometheus
+      ansible.builtin.command:
+        cmd: "docker compose -f compose.s1.yml up -d {{ '--force-recreate' if prometheus_config.changed else '' }}"
+        chdir: /srv/aiops/project/infra
+
+    - name: Verify Prometheus readiness
+      ansible.builtin.uri:
+        url: http://127.0.0.1:9090/-/ready
+        status_code: 200
+      register: readiness
+      retries: 10
+      delay: 3
+      until: readiness.status == 200
+
