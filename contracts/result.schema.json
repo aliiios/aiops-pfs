@@ -3,14 +3,33 @@
   "title": "AIOps Analysis Result V1",
   "type": "object",
   "required": [
-    "result_id", "target_id", "window_end", "future_ts",
-    "kind", "metric", "method", "score", "threshold",
-    "value", "unit", "horizon_s", "eta_s",
-    "model_version", "quality"
+    "result_id",
+    "target_id",
+    "window_end",
+    "future_ts",
+    "kind",
+    "metric",
+    "method",
+    "score",
+    "threshold",
+    "value",
+    "unit",
+    "horizon_s",
+    "eta_s",
+    "model_version",
+    "quality",
+    "is_anomaly",
+    "breach_predicted"
   ],
   "properties": {
-    "result_id": {"type": "string", "format": "uuid"},
-    "target_id": {"type": "string", "minLength": 1},
+    "result_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "target_id": {
+      "type": "string",
+      "minLength": 1
+    },
     "window_end": {
       "type": "string",
       "format": "date-time",
@@ -21,81 +40,254 @@
       "format": "date-time",
       "pattern": "Z$"
     },
-    "kind": {"enum": ["anomaly", "forecast"]},
-    "metric": {"type": "string", "minLength": 1},
-    "method": {"type": "string", "minLength": 1},
-    "score": {"type": ["number", "null"]},
-    "threshold": {"type": ["number", "null"]},
-    "value": {"type": ["number", "null"]},
-    "unit": {"type": "string", "minLength": 1},
-    "horizon_s": {"type": "integer", "enum": [0, 300]},
-    "eta_s": {"type": ["number", "null"], "minimum": 0},
-    "model_version": {"type": "string", "minLength": 1},
-    "quality": {"enum": ["valid", "partial", "missing"]}
+    "kind": {
+      "enum": [
+        "anomaly",
+        "forecast"
+      ]
+    },
+    "metric": {
+      "type": "string",
+      "minLength": 1
+    },
+    "method": {
+      "type": "string",
+      "minLength": 1
+    },
+    "score": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "threshold": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "value": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "unit": {
+      "type": "string",
+      "minLength": 1
+    },
+    "horizon_s": {
+      "type": "integer",
+      "enum": [
+        0,
+        300
+      ]
+    },
+    "eta_s": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "model_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "quality": {
+      "enum": [
+        "valid",
+        "partial",
+        "missing"
+      ]
+    },
+    "is_anomaly": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "breach_predicted": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    }
   },
   "allOf": [
     {
-      "if": {"properties": {"kind": {"const": "anomaly"}}},
-      "then": {
+      "if": {
         "properties": {
-          "horizon_s": {"const": 0},
-          "value": {"type": "null"},
-          "eta_s": {"type": "null"}
+          "kind": {
+            "const": "anomaly"
+          }
         }
-      }
-    },
-    {
-      "if": {"properties": {"kind": {"const": "forecast"}}},
+      },
       "then": {
         "properties": {
-          "horizon_s": {"const": 300},
-          "metric": {"const": "disk_pct"},
-          "unit": {"const": "pct"},
-          "score": {"type": "null"},
-          "value": {"minimum": 0, "maximum": 100},
-          "threshold": {"minimum": 0, "maximum": 100}
+          "horizon_s": {
+            "const": 0
+          },
+          "value": {
+            "type": "null"
+          },
+          "eta_s": {
+            "type": "null"
+          }
         }
       }
     },
     {
       "if": {
         "properties": {
-          "kind": {"const": "anomaly"},
-          "quality": {"const": "valid"}
+          "kind": {
+            "const": "forecast"
+          }
         }
       },
       "then": {
         "properties": {
-          "score": {"type": "number"},
-          "threshold": {"type": "number"}
+          "horizon_s": {
+            "const": 300
+          },
+          "metric": {
+            "const": "disk_pct"
+          },
+          "unit": {
+            "const": "pct"
+          },
+          "score": {
+            "type": "null"
+          },
+          "value": {
+            "minimum": 0,
+            "maximum": 100
+          },
+          "threshold": {
+            "minimum": 0,
+            "maximum": 100
+          }
         }
       }
     },
     {
       "if": {
         "properties": {
-          "kind": {"const": "forecast"},
-          "quality": {"const": "valid"}
+          "kind": {
+            "const": "anomaly"
+          },
+          "quality": {
+            "const": "valid"
+          }
         }
       },
       "then": {
         "properties": {
-          "value": {"type": "number"},
-          "threshold": {"type": "number"}
+          "score": {
+            "type": "number"
+          },
+          "threshold": {
+            "type": "number"
+          }
         }
       }
     },
     {
       "if": {
         "properties": {
-          "quality": {"enum": ["partial", "missing"]}
+          "kind": {
+            "const": "forecast"
+          },
+          "quality": {
+            "const": "valid"
+          }
         }
       },
       "then": {
         "properties": {
-          "score": {"type": "null"},
-          "value": {"type": "null"},
-          "eta_s": {"type": "null"}
+          "value": {
+            "type": "number"
+          },
+          "threshold": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "quality": {
+            "enum": [
+              "partial",
+              "missing"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "score": {
+            "type": "null"
+          },
+          "value": {
+            "type": "null"
+          },
+          "eta_s": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "anomaly"
+          },
+          "quality": {
+            "const": "valid"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "is_anomaly": {
+            "type": "boolean"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "is_anomaly": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "forecast"
+          },
+          "quality": {
+            "const": "valid"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "breach_predicted": {
+            "type": "boolean"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "breach_predicted": {
+            "type": "null"
+          }
         }
       }
     }

@@ -25,3 +25,18 @@ From the repository root:
 uv run --no-project --python 3.12 \
   --with 'jsonschema[format]==4.25.1' \
   python contracts/fixtures/ml/check_fixtures.py
+
+## ML decisions
+
+Both fields are required and nullable.
+
+- is_anomaly: true when a valid anomaly score reaches
+  or exceeds its decision threshold.
+- breach_predicted: true when valid predicted disk
+  utilization at the forecast horizon reaches or exceeds
+  the saturation threshold.
+- False represents a valid negative decision.
+- Null represents an unknown or non-applicable decision.
+- Partial and missing results have both decisions set to null.
+- The ML component computes these decisions.
+- API consumers do not need to reproduce model scoring rules.

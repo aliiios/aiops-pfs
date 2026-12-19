@@ -13,5 +13,7 @@
   "horizon_s": 0,
   "eta_s": null,
   "model_version": "baseline-dev-v1",
-  "quality": "partial"
+  "quality": "partial",
+  "is_anomaly": null,
+  "breach_predicted": null
 }

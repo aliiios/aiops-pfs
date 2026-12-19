@@ -13,5 +13,7 @@
   "horizon_s": 300,
   "eta_s": null,
   "model_version": "lin-v1",
-  "quality": "missing"
+  "quality": "missing",
+  "is_anomaly": null,
+  "breach_predicted": null
 }
