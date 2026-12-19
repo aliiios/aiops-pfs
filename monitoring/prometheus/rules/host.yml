@@ -1,0 +1,67 @@
+groups:
+  - name: aiops-host
+    interval: 15s
+
+    rules:
+      - record: aiops:cpu_pct
+        expr: |
+          (
+            100 * (1 - avg by (target_id, host_id, hostname, kind, env) (
+              rate(node_cpu_seconds_total{job="node", mode="idle"}[1m])
+            ))
+          )
+          and on(target_id) (up{job="node"} == 1)
+
+      - record: aiops:ram_pct
+        expr: |
+          (
+            avg by (target_id, host_id, hostname, kind, env) (
+              100 * (1 -
+                node_memory_MemAvailable_bytes{job="node"}
+                / node_memory_MemTotal_bytes{job="node"}
+              )
+            )
+          )
+          and on(target_id) (up{job="node"} == 1)
+
+
+
+      - record: aiops:disk_pct
+        expr: |
+          max by (target_id, host_id, hostname, kind, env) (
+            100 * (1 -
+              node_filesystem_avail_bytes{job="node", mountpoint="/srv/aiops"}
+              / node_filesystem_size_bytes{job="node", mountpoint="/srv/aiops"}
+            )
+          )
+          and on(target_id) (up{job="node"} == 1)
+
+      - record: aiops:net_rx_Bps
+        expr: |
+          sum by (target_id, host_id, hostname, kind, env) (
+            rate(node_network_receive_bytes_total{job="node", device=~"enp6s0f0|enp129s0f0"}[1m])
+          )
+          and on(target_id) (up{job="node"} == 1)
+
+      - record: aiops:net_tx_Bps
+        expr: |
+          sum by (target_id, host_id, hostname, kind, env) (
+            rate(node_network_transmit_bytes_total{job="node", device=~"enp6s0f0|enp129s0f0"}[1m])
+          )
+          and on(target_id) (up{job="node"} == 1)
+
+      - record: aiops:net_err_ps
+        expr: |
+          sum by (target_id, host_id, hostname, kind, env) (
+            rate(node_network_receive_errs_total{job="node", device=~"enp6s0f0|enp129s0f0"}[1m])
+            +
+            rate(node_network_transmit_errs_total{job="node", device=~"enp6s0f0|enp129s0f0"}[1m])
+          )
+          and on(target_id) (up{job="node"} == 1)
+
+      - record: aiops:uptime_s
+        expr: |
+          max by (target_id, host_id, hostname, kind, env) (
+            time() - node_boot_time_seconds{job="node"}
+          )
+          and on(target_id) (up{job="node"} == 1)
