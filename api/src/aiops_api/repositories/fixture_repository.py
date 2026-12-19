@@ -1,6 +1,8 @@
 """Reserve de donnees basee sur des fichiers JSON d'exemple (fixtures).
 
 Plus tard (J4), une autre reserve lira PostgreSQL avec les memes methodes.
+Regle : une source absente, illisible ou mal formee leve SourceUnavailableError
+(-> HTTP 503). Elle ne produit JAMAIS une fausse liste vide.
 """
 
 import json
@@ -13,7 +15,7 @@ from aiops_api.models.result import AnalysisResult
 
 
 class SourceUnavailableError(Exception):
-    """La source de donnees ne peut pas etre lue (fichier absent ou invalide)."""
+    """La source de donnees est absente, illisible ou mal formee."""
 
 
 class FixtureRepository:
@@ -21,17 +23,26 @@ class FixtureRepository:
         self.fixtures_dir = fixtures_dir
 
     def is_available(self) -> bool:
-        return (self.fixtures_dir / "results.json").is_file() and (
-            self.fixtures_dir / "incidents.json"
-        ).is_file()
+        """Pret seulement si les deux sources sont lisibles ET valides."""
+        try:
+            self.list_results()
+            self.list_incidents()
+        except SourceUnavailableError:
+            return False
+        return True
 
-    def _load_items(self, filename: str) -> list[dict]:
+    def _load_items(self, filename: str) -> list:
         path = self.fixtures_dir / filename
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise SourceUnavailableError(f"cannot read {filename}") from exc
-        return data.get("items", [])
+        if not isinstance(data, dict) or "items" not in data:
+            raise SourceUnavailableError(f"{filename}: missing 'items'")
+        items = data["items"]
+        if not isinstance(items, list):
+            raise SourceUnavailableError(f"{filename}: 'items' must be a list")
+        return items
 
     def list_results(self) -> list[AnalysisResult]:
         try:
