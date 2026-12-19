@@ -1,0 +1,23 @@
+"""Route des resultats ML."""
+
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, Query
+
+from aiops_api.deps import get_repository
+from aiops_api.models.page import Page
+from aiops_api.models.result import AnalysisResult
+from aiops_api.repositories.fixture_repository import FixtureRepository
+from aiops_api.services.queries import find_results
+
+router = APIRouter(prefix="/api/v1", tags=["results"])
+
+
+@router.get("/results", response_model=Page[AnalysisResult])
+def list_results(
+    repo: Annotated[FixtureRepository, Depends(get_repository)],
+    target_id: str | None = None,
+    kind: Literal["anomaly", "forecast"] | None = None,
+    limit: Annotated[int, Query(ge=1, le=500)] = 100,
+) -> Page[AnalysisResult]:
+    return Page[AnalysisResult](items=find_results(repo, target_id, kind, limit))
