@@ -45,6 +45,16 @@
                 "schema": {}
               }
             }
+          },
+          "503": {
+            "description": "L'API ne peut pas lire une source de donnees valide",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": "not_ready"
+                }
+              }
+            }
           }
         }
       }
@@ -113,6 +123,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Page_AnalysisResult_"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Source de donnees absente, illisible ou mal formee",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "source unavailable"
                 }
               }
             }
@@ -195,6 +215,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Page_Incident_"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Source de donnees absente, illisible ou mal formee",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "source unavailable"
                 }
               }
             }

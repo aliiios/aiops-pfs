@@ -8,12 +8,13 @@ from aiops_api.deps import get_repository
 from aiops_api.models.page import Page
 from aiops_api.models.result import AnalysisResult
 from aiops_api.repositories.fixture_repository import FixtureRepository
+from aiops_api.routes.responses import SOURCE_UNAVAILABLE
 from aiops_api.services.queries import find_results
 
 router = APIRouter(prefix="/api/v1", tags=["results"])
 
 
-@router.get("/results", response_model=Page[AnalysisResult])
+@router.get("/results", response_model=Page[AnalysisResult], responses=SOURCE_UNAVAILABLE)
 def list_results(
     repo: Annotated[FixtureRepository, Depends(get_repository)],
     target_id: str | None = None,
