@@ -7,7 +7,7 @@ export const options = {
             executor: "constant-arrival-rate",
             rate: 2,
             timeUnit: "1s",
-            duration: "20m",
+            duration: __ENV.AIOPS_DURATION || "20m",
             preAllocatedVUs: 2,
             maxVUs: 4,
             gracefulStop: "5s",
