@@ -10,6 +10,7 @@ dependencies = [
     "scikit-learn",
     "matplotlib",
     "joblib",
+    "psycopg[binary]>=3.3.10,<4",
 ]
 
 [dependency-groups]
