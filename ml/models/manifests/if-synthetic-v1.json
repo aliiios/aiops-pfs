@@ -1,0 +1,40 @@
+{
+  "model_version": "if-synthetic-v1",
+  "status": "synthetic_provisional",
+  "method": "isolation_forest",
+  "artifact_filename": "if-synthetic-v1.joblib",
+  "sha256": "26609cfae91717f3675558b43ee210c7b977acf8e275a4af2f5f327ef9056b4a",
+  "threshold": 0.1264734121224158,
+  "feature_names": [
+    "cpu_pct",
+    "disk_pct"
+  ],
+  "score_convention": "-decision_function",
+  "runtime": {
+    "python": "3.12",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.10.0",
+    "joblib": "1.6.0",
+    "threadpoolctl": "3.8.0"
+  },
+  "python_full_version": "3.12.16",
+  "provenance": {
+    "dataset": "synthetic-fixture",
+    "random_seed": 42,
+    "source_commit": "8c7c37c45d34ab5b0ffe7716b899a2c5748f4502",
+    "healthy_training_windows": 60,
+    "validation_windows": 60,
+    "training_data_sha256": "6cb89ec9ee608fa8f549fea4fa513def729b296655d65b57b23f0b98004b0893",
+    "validation_metrics": {
+      "tp": 24,
+      "tn": 30,
+      "fp": 5,
+      "fn": 0,
+      "unknown": 1
+    },
+    "n_estimators": 100,
+    "contamination": "auto"
+  }
+}
