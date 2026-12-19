@@ -88,3 +88,12 @@ def test_configuration_integration():
         )
         is False
     )
+
+
+@pytest.mark.parametrize("raw", [[], None, "config", 42])
+def test_invalid_root_structure(tmp_path, raw):
+    path = tmp_path / "invalid.json"
+    path.write_text(json.dumps(raw), encoding="utf-8")
+
+    with pytest.raises(ValueError):
+        load_baseline_config(path)

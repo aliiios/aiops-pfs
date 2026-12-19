@@ -47,7 +47,7 @@ def load_baseline_config(path: str | Path) -> BaselineConfig:
         raw = json.load(file)
 
     if not isinstance(raw, dict):
-        raise ValueError("Configuration must be a JSON object")
+        raise ValueError("Expected a JSON object")  # noqa: TRY004
 
     try:
         version = raw["version"]
