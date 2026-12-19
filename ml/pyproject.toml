@@ -1,0 +1,19 @@
+[project]
+name = "aiops-ml"
+version = "0.1.0"
+description = "Anomaly detection and forecasting for the AIOps PFS"
+requires-python = ">=3.12,<3.13"
+
+dependencies = [
+    "numpy",
+    "pandas",
+    "scikit-learn",
+    "matplotlib",
+    "joblib",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "ruff",
+]
