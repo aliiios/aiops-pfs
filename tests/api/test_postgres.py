@@ -288,6 +288,92 @@ def test_api_filters_and_limits_in_sql(admin, monkeypatch):
     assert [i["target_id"] for i in body["items"]] == ["s2.host"]
 
 
+# --- webhook Alertmanager -> notifications (issue #26) ---------------------
+
+def _am_message(status: str) -> dict:
+    return {
+        "version": "4", "groupKey": "g", "status": status, "receiver": "aiops-api",
+        "alerts": [{
+            "status": status,
+            "labels": {"alertname": "AIOpsIncidentActive", "target_id": "s1.host",
+                       "type": "anomaly:cpu_pct"},
+            "startsAt": "2026-12-20T10:00:00Z",
+            "fingerprint": "fp-s1-cpu",
+        }],
+    }
+
+
+def test_webhook_stores_receipts_linked_to_incident_and_never_closes_it(admin, monkeypatch):
+    insert_anomaly(admin, 0, True)
+    new_worker().run_once(now_for(0))
+    (incident_id,) = admin.execute("SELECT incident_id FROM incidents").fetchone()
+
+    monkeypatch.setenv("AIOPS_DATABASE_URL", API_URL)
+    monkeypatch.setenv("AIOPS_WEBHOOK_TOKEN", "t" * 32)
+    client = TestClient(app)
+    auth = {"Authorization": "Bearer " + "t" * 32}
+    url = "/internal/v1/notifications"
+
+    assert client.post(url, json=_am_message("firing"), headers=auth).json() == {
+        "received": 1, "duplicates": 0}
+    assert client.post(url, json=_am_message("firing"), headers=auth).json() == {
+        "received": 0, "duplicates": 1}                                   # retry
+    assert client.post(url, json=_am_message("resolved"), headers=auth).json() == {
+        "received": 1, "duplicates": 0}
+
+    rows = admin.execute(
+        "SELECT status, incident_id, alert_key, payload->'alert'->'labels'->>'target_id' "
+        "FROM notifications ORDER BY received_at, status"
+    ).fetchall()
+    assert rows == [
+        ("firing", incident_id, "fp-s1-cpu", "s1.host"),
+        ("resolved", incident_id, "fp-s1-cpu", "s1.host"),
+    ]
+    # Regle de securite : un recu "resolved" ne ferme JAMAIS l'incident
+    assert admin.execute("SELECT status FROM incidents").fetchone() == ("open",)
+
+
+def test_webhook_receipt_without_incident_is_kept(admin, monkeypatch):
+    monkeypatch.setenv("AIOPS_DATABASE_URL", API_URL)
+    monkeypatch.setenv("AIOPS_WEBHOOK_TOKEN", "t" * 32)
+    body = _am_message("firing")
+    body["alerts"][0]["labels"] = {"alertname": "AIOpsApiDown"}
+    r = TestClient(app).post("/internal/v1/notifications", json=body,
+                             headers={"Authorization": "Bearer " + "t" * 32})
+    assert r.json() == {"received": 1, "duplicates": 0}
+    assert admin.execute("SELECT incident_id FROM notifications").fetchone() == (None,)
+
+
+def test_delayed_notification_is_linked_to_its_own_episode(admin, monkeypatch):
+    """Review M1 sur #51 : 2 episodes successifs, notification en retard du 1er."""
+    old_id, new_id = "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"
+    admin.execute(
+        """INSERT INTO incidents (incident_id, target_id, type, severity, status, reason,
+               opened_at, updated_at, resolved_at)
+           VALUES (%s, 's1.host', 'anomaly:cpu_pct', 'warning', 'resolved', 'recovered',
+                   '2026-12-20T10:00:00Z', '2026-12-20T10:10:00Z', '2026-12-20T10:10:00Z'),
+                  (%s, 's1.host', 'anomaly:cpu_pct', 'warning', 'open', 'abnormal_detected',
+                   '2026-12-20T11:00:00Z', '2026-12-20T11:05:00Z', NULL)""",
+        (old_id, new_id),
+    )
+    monkeypatch.setenv("AIOPS_DATABASE_URL", API_URL)
+    monkeypatch.setenv("AIOPS_WEBHOOK_TOKEN", "t" * 32)
+    client = TestClient(app)
+    auth = {"Authorization": "Bearer " + "t" * 32}
+
+    def send(fingerprint: str, starts: str) -> None:
+        body = _am_message("firing")
+        body["alerts"][0].update(fingerprint=fingerprint, startsAt=starts)
+        assert client.post("/internal/v1/notifications", json=body, headers=auth).status_code == 200
+
+    send("fp-new", "2026-12-20T11:01:00Z")      # episode courant
+    send("fp-old", "2026-12-20T10:02:00Z")      # arrive APRES, mais concerne l'ancien episode
+    send("fp-gap", "2026-12-20T10:30:00Z")      # entre les deux : aucun lien
+
+    rows = dict(admin.execute("SELECT alert_key, incident_id::text FROM notifications").fetchall())
+    assert rows == {"fp-new": new_id, "fp-old": old_id, "fp-gap": None}
+
+
 def test_first_start_with_late_ml_does_not_skip_the_first_window(admin):
     """Review M1 sur #48, contre PostgreSQL : aucun curseur, resultat ML en retard."""
     w = new_worker()
