@@ -33,7 +33,6 @@ jobs:
 
     env:
       COMPOSE: docker compose --env-file deploy/m4/env.example -f deploy/m4/compose.yml
-      AIOPS_SECRETS_DIR: ${{ runner.temp }}/aiops-secrets
       AIOPS_PG_GRAFANA_PASSWORD: ci-dummy-password
 
     steps:
@@ -46,6 +45,9 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
+          # Contexte "runner" interdit au niveau job : on fixe le dossier ici, pour les etapes suivantes.
+          AIOPS_SECRETS_DIR="$RUNNER_TEMP/aiops-secrets"
+          echo "AIOPS_SECRETS_DIR=$AIOPS_SECRETS_DIR" >> "$GITHUB_ENV"
           mkdir -p "$AIOPS_SECRETS_DIR"
           openssl rand -hex 32 > "$AIOPS_SECRETS_DIR/aiops_webhook_token"
           openssl rand -hex 16 > "$AIOPS_SECRETS_DIR/grafana_admin_password"
@@ -73,7 +75,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(docker run --rm --entrypoint id aiops-api:dev -u)" = "10001"
-          if docker run --rm aiops-api:dev python -c "import pytest" 2>/dev/null; then
+          if docker run --rm aiops-api:dev python -c "import pytest" >/dev/null 2>&1; then
             echo "pytest must not be in the image"; exit 1
           fi
           docker run --rm -e PYTHONPATH=/app/api/src aiops-api:dev \
@@ -85,14 +87,15 @@ jobs:
       - name: Live checks
         run: |
           set -euo pipefail
-          wait_for() { for i in $(seq 1 30); do curl -fsS "$1" >/dev/null 2>&1 && return 0; sleep 2; done; echo "timeout: $1"; return 1; }
+          wait_for() { for _ in $(seq 1 30); do curl -fsS "$1" >/dev/null 2>&1 && return 0; sleep 2; done; echo "timeout: $1"; return 1; }
           wait_for http://127.0.0.1:8000/health
           wait_for http://127.0.0.1:9093/-/ready
           wait_for http://127.0.0.1:3000/api/health
 
           echo "--- API health + HEALTHCHECK de l'image"
           curl -fsS http://127.0.0.1:8000/health
-          for i in $(seq 1 20); do
+          status=starting
+          for _ in $(seq 1 40); do
             status="$(docker inspect --format '{{.State.Health.Status}}' "$($COMPOSE ps -q aiops-api)")"
             [ "$status" = "healthy" ] && break; sleep 3
           done
@@ -109,11 +112,13 @@ jobs:
           test "$code" = "503"
 
           echo "--- pas d'en-tete Server"
-          ! curl -sI http://127.0.0.1:8000/health | grep -qi '^server:'
+          headers="$(curl -s -D - -o /dev/null http://127.0.0.1:8000/health)"
+          if grep -qi '^server:' <<<"$headers"; then echo "Server header present"; exit 1; fi
 
           echo "--- Grafana : dashboards provisionnes"
-          expected="$(ls dashboards/dashboards/*.json | wc -l)"
-          for i in $(seq 1 20); do
+          expected="$(find dashboards/dashboards -maxdepth 1 -name '*.json' | wc -l)"
+          found=0
+          for _ in $(seq 1 20); do
             found="$(curl -fsS -u "admin:$(cat "$AIOPS_SECRETS_DIR/grafana_admin_password")" \
               'http://127.0.0.1:3000/api/search?type=dash-db&tag=aiops' | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')"
             [ "$found" = "$expected" ] && break; sleep 3
@@ -122,7 +127,9 @@ jobs:
           test "$found" = "$expected"
 
           echo "--- ports publies uniquement sur 127.0.0.1"
-          ! docker ps --format '{{.Ports}}' | grep -q '0.0.0.0'
+          ports="$(docker ps --format '{{.Names}} {{.Ports}}')"
+          echo "$ports"
+          if grep -q '0\.0\.0\.0' <<<"$ports"; then echo "port published on 0.0.0.0"; exit 1; fi
 
       - name: Logs on failure
         if: failure()

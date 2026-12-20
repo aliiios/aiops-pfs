@@ -158,3 +158,20 @@ def test_runbook_rollback_restores_m1_prometheus_config():
         assert needed in rollback, needed
     backup = text[text.index("## 3."):text.index("## 4.")]
     assert "m1-before-m4.commit" in backup and "up-before.json" in backup
+
+
+def test_ci_workflow_job_env_uses_only_allowed_contexts():
+    # "runner" (ou "env"/"steps") au niveau job rend le workflow INVALIDE : GitHub ne le lance pas.
+    wf = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    job_env = " ".join(str(v) for v in wf["jobs"]["deploy-kit"].get("env", {}).values())
+    for expression in re.findall(r"\$\{\{(.*?)\}\}", job_env):
+        for forbidden in ("runner.", "env.", "steps.", "job."):
+            assert forbidden not in expression, expression
+
+
+def test_ci_workflow_checks_cannot_silently_pass():
+    # Sous "set -e", une ligne "! commande" ne fait JAMAIS echouer l'etape (SC2251).
+    wf = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    for step in wf["jobs"]["deploy-kit"]["steps"]:
+        for line in step.get("run", "").splitlines():
+            assert not line.strip().startswith("! "), (step["name"], line)
