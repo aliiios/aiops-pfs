@@ -1,0 +1,27 @@
+[Unit]
+Description=AIOps M2 encrypted PostgreSQL backup replication to S2
+Wants=network-online.target
+After=network-online.target
+RequiresMountsFor=/srv/aiops
+ConditionPathIsMountPoint=/srv/aiops
+
+[Service]
+Type=oneshot
+
+User=rssp
+
+WorkingDirectory=/srv/aiops/m2/project
+
+Environment=HOME=/home/rssp
+Environment=TZ=UTC
+
+ExecStart=/usr/bin/bash /srv/aiops/m2/project/data/backup/push_backup_s2.sh
+
+UMask=0077
+
+TimeoutStartSec=10min
+
+Nice=10
+
+StandardOutput=journal
+StandardError=journal
