@@ -30,3 +30,121 @@ Execute the following commands from the repository root.
 - The synthetic ML models are provisional.
 - CloudLab feature profiles and training data will be integrated separately.
 - Model binary artifacts are not committed to Git.
+
+## Inference worker
+
+The worker consumes aggregated PostgreSQL features and writes
+contract-compliant results to analysis_results.
+
+### Runtime configuration
+
+- AIOPS_ML_DSN: PostgreSQL connection string supplied securely
+  through the environment.
+- Use a login account assigned the aiops_ml permission role.
+- Default schedule: every 60 seconds, at UTC minute +30 seconds.
+- Default bounded replay: five windows, newest first.
+- Default metrics endpoint: 127.0.0.1:9108/metrics.
+
+Never commit database credentials.
+
+To launch the provisional worker:
+
+    uv run --project ml --locked python -m ml.src.main --provisional
+
+To execute one scheduled tick:
+
+    uv run --project ml --locked python -m ml.src.main \
+      --provisional --once
+
+To manually replay a historical UTC minute:
+
+    uv run --project ml --locked python -m ml.src.main \
+      --provisional --window-end 2026-12-19T18:00:00Z
+
+The provisional runtime enables static thresholds, persistence
+and linear disk forecasting. MAD and Isolation Forest inference
+components are implemented and tested, but trained CloudLab
+models must be registered before activation.
+
+### SQL guarantees
+
+- UTC-aligned one-minute windows.
+- Data quality and schema validation.
+- Missing or malformed input produces unknown decisions.
+- Transactional processing.
+- Deterministic UUID result identity.
+- Idempotent upsert preserving existing identifiers.
+- Valid results cannot be downgraded by incomplete replays.
+
+Bounded replay is not unlimited recovery. Longer outages
+require explicit historical replay or a future durable cursor.
+
+### Monitoring
+
+Continuous mode exposes Prometheus metrics:
+
+| Metric | Meaning |
+|---|---|
+| aiops_ml_ticks_total | Worker ticks |
+| aiops_ml_failed_ticks_total | Database-interrupted ticks |
+| aiops_ml_windows_processed_total | Committed processing attempts |
+| aiops_ml_results_generated_total | Generated results, including replay |
+| aiops_ml_results_written_total | Actual inserts and updates |
+| aiops_ml_last_processed_window_timestamp_seconds | Latest committed window |
+| aiops_ml_freshness_seconds | Age of latest committed window |
+| aiops_ml_latest_unknown_results | Unknown generated results in latest window |
+| aiops_ml_latest_missing_windows | Missing target windows |
+
+Freshness is calculated at scrape time. It is NaN before the
+first successful window, and does not decrease simply because
+an older historical window is replayed.
+
+Worker freshness is not source-data health: missing windows
+can be processed successfully. Consumers must inspect quality
+metrics separately.
+
+Prometheus endpoint availability alone is not readiness.
+Do not expose the endpoint to the public network.
+
+### Docker
+
+Build from the repository root using the installed uv version:
+
+    docker build \
+      --build-arg UV_VERSION="$(uv --version | awk '{print $2}')" \
+      -t aiops-ml:dev ml
+
+The container runs as a non-root user and requires an explicit
+runtime mode.
+
+To run on the shared private application network, after the
+database DSN and network have been provisioned:
+
+    docker run --rm \
+      --network aiops-network \
+      --env AIOPS_ML_DSN \
+      aiops-ml:dev \
+      --provisional --metrics-host 0.0.0.0
+
+The network name is an example and must be coordinated with M1.
+
+### Integration verification
+
+From the repository root:
+
+    ./tests/ml/run_postgres_integration.sh
+
+    ./tests/ml/run_worker_container_smoke.sh
+
+The container smoke test uses a separate PostgreSQL instance,
+temporary credentials, an isolated Docker network, and temporary
+container resources. It validates SQL writes, idempotent replay,
+metrics exposure and graceful shutdown.
+
+### Remaining CloudLab work
+
+- Real-data training and threshold calibration.
+- Versioned MAD and Isolation Forest model activation.
+- Shared Prometheus scrape configuration.
+- M4 selection of operational detection and forecasting methods.
+- Production deployment and real-data end-to-end validation.

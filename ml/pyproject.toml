@@ -11,6 +11,7 @@ dependencies = [
     "matplotlib",
     "joblib",
     "psycopg[binary]>=3.3.10,<4",
+    "prometheus-client>=0.21,<1",
 ]
 
 [dependency-groups]
