@@ -1,0 +1,48 @@
+---
+- name: Deploy controlled lab scenarios
+  hosts: lab
+  become: true
+
+  tasks:
+    - name: Verify execution is restricted to node2
+      ansible.builtin.assert:
+        that:
+          - inventory_hostname == "node2"
+
+    - name: Verify SSD is mounted
+      ansible.builtin.command: mountpoint -q /srv/aiops
+      changed_when: false
+
+    - name: Create deployment directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - /srv/aiops/project/lab/scenarios
+        - /srv/aiops/project/lab/k6
+
+    - name: Deploy scenario files
+      ansible.builtin.copy:
+        src: "{{ item.src }}"
+        dest: "{{ item.dest }}"
+        owner: root
+        group: root
+        mode: "{{ item.mode }}"
+      loop:
+        - src: ../../lab/scenarios/cpu_pressure.py
+          dest: /srv/aiops/project/lab/scenarios/cpu_pressure.py
+          mode: "0644"
+
+        - src: ../../lab/scenarios/run-cpu.sh
+          dest: /srv/aiops/project/lab/scenarios/run-cpu.sh
+          mode: "0755"
+
+        - src: ../../lab/k6/experiment.js
+          dest: /srv/aiops/project/lab/k6/experiment.js
+          mode: "0644"
+
+    - name: Validate runner syntax
+      ansible.builtin.command:
+        cmd: bash -n /srv/aiops/project/lab/scenarios/run-cpu.sh
+      changed_when: false
