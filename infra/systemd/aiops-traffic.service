@@ -1,0 +1,25 @@
+[Unit]
+Description=AIOps Continuous Healthy Traffic Generator
+After=docker.service network-online.target
+Requires=docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/srv/aiops/project
+
+ExecStartPre=/usr/bin/curl --fail --silent --show-error --retry 12 --retry-connrefused --retry-delay 5 --max-time 5 http://10.10.1.3:8081/health
+ExecStart=/usr/bin/bash /srv/aiops/project/lab/k6/run-cycle.sh
+ExecStop=-/usr/bin/docker stop --time 15 aiops-k6-continuous
+
+Restart=on-success
+RestartSec=5s
+
+RuntimeMaxSec=65min
+TimeoutStopSec=45s
+
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
