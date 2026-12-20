@@ -50,6 +50,28 @@ class FixtureRepository:
         except ValidationError as exc:
             raise SourceUnavailableError("invalid results.json") from exc
 
+    def query_results(
+        self, target_id: str | None, kind: str | None, limit: int
+    ) -> list[AnalysisResult]:
+        items = self.list_results()
+        if target_id is not None:
+            items = [r for r in items if r.target_id == target_id]
+        if kind is not None:
+            items = [r for r in items if r.kind == kind]
+        items.sort(key=lambda r: r.window_end, reverse=True)
+        return items[:limit]
+
+    def query_incidents(
+        self, target_id: str | None, status: str | None, limit: int
+    ) -> list[Incident]:
+        items = self.list_incidents()
+        if target_id is not None:
+            items = [i for i in items if i.target_id == target_id]
+        if status is not None:
+            items = [i for i in items if i.status == status]
+        items.sort(key=lambda i: i.opened_at, reverse=True)
+        return items[:limit]
+
     def list_incidents(self) -> list[Incident]:
         try:
             return [Incident.model_validate(i) for i in self._load_items("incidents.json")]
