@@ -1,0 +1,14 @@
+[Unit]
+Description=Retrieve latest AIOps encrypted backup every ten minutes
+
+[Timer]
+OnCalendar=*-*-* *:07/10:00 UTC
+
+AccuracySec=1s
+
+Persistent=true
+
+Unit=aiops-m2-offsite.service
+
+[Install]
+WantedBy=timers.target
