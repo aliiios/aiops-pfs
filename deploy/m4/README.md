@@ -51,6 +51,20 @@ sudo docker compose --env-file .env -f compose.yml config --quiet && echo "CONFI
 
 ## 3. Modifications côté Prometheus (fichiers de M1 — proposition à valider par M1)
 
+**Avant toute modification : sauvegarde** (nécessaire au retour arrière, section 7) :
+
+```bash
+cd ~/aiops-pfs
+sudo install -d -m 700 -o rssp /srv/aiops/backup
+STAMP=$(date -u +%Y%m%dT%H%M%SZ)
+git rev-parse HEAD > /srv/aiops/backup/m1-before-m4.commit
+cp monitoring/prometheus/prometheus.yml /srv/aiops/backup/prometheus.yml.$STAMP
+cp infra/compose.s1.yml /srv/aiops/backup/compose.s1.yml.$STAMP
+echo "$STAMP" > /srv/aiops/backup/m1-before-m4.stamp
+# Etat de reference (pour comparer apres un retour arriere) :
+curl -sG http://127.0.0.1:9090/api/v1/query --data-urlencode 'query=count(up == 1)' > /srv/aiops/backup/up-before.json
+```
+
 `monitoring/prometheus/prometheus.yml` :
 
 ```yaml
@@ -132,9 +146,46 @@ Grafana : tunnel `ssh -N -L 3000:localhost:3000 ...` puis http://127.0.0.1:3000 
 - Rotation du jeton webhook : écrire un nouveau fichier `aiops_webhook_token`, puis
   `sudo docker compose -f compose.yml restart aiops-api alertmanager` (les deux lisent le même fichier).
 
-## 7. Retour arrière
+## 7. Retour arrière (complet)
+
+À faire dans l'ordre ; chaque étape a sa vérification.
+
+**1. Arrêter les services M4** (les volumes Grafana / Alertmanager sont conservés) :
 
 ```bash
-sudo docker compose -f compose.yml down          # les volumes (Grafana, Alertmanager) sont conservés
+cd ~/aiops-pfs/deploy/m4
+sudo docker compose -f compose.yml down
+sudo docker ps --filter label=com.docker.compose.project=aiops-m4 --format '{{.Names}}'   # doit être vide
 ```
-Les incidents et notifications sont dans PostgreSQL (M2) : rien n'est perdu.
+
+**2. Restaurer la configuration Prometheus de M1** (fichiers sauvegardés en section 3) :
+
+```bash
+cd ~/aiops-pfs
+STAMP=$(cat /srv/aiops/backup/m1-before-m4.stamp)
+cp /srv/aiops/backup/prometheus.yml.$STAMP monitoring/prometheus/prometheus.yml
+cp /srv/aiops/backup/compose.s1.yml.$STAMP infra/compose.s1.yml
+git diff --stat -- monitoring/prometheus/prometheus.yml infra/compose.s1.yml   # = état d'avant M4
+```
+
+**3. Valider puis redémarrer Prometheus** :
+
+```bash
+sudo docker run --rm -v "$PWD/monitoring/prometheus:/etc/prometheus:ro" \
+  --entrypoint promtool prom/prometheus:v3.17.0 check config /etc/prometheus/prometheus.yml
+sudo docker compose -f infra/compose.s1.yml up -d prometheus
+```
+
+**4. Vérifier que M1 est revenu à l'état sain** :
+
+```bash
+curl -fsS http://127.0.0.1:9090/-/ready                                            # Prometheus prêt
+curl -sG http://127.0.0.1:9090/api/v1/query --data-urlencode 'query=count(up == 1)'  # comparer à up-before.json
+curl -sG http://127.0.0.1:9090/api/v1/query --data-urlencode 'query=up{job="aiops-api"}'   # résultat vide
+curl -s http://127.0.0.1:9090/api/v1/rules | grep -c 'AIOps' || true                # 0 règle M4
+curl -s http://127.0.0.1:9090/api/v1/alertmanagers                                  # activeAlertmanagers vide
+curl -sG http://127.0.0.1:9090/api/v1/query --data-urlencode 'query=probe_success{target_id="s3.lab-api"}'   # sonde de M1 toujours là
+```
+
+**5. Données** : les incidents et notifications restent dans PostgreSQL (M2) ; rien n'est perdu.
+Pour redéployer plus tard : sections 3 → 5.

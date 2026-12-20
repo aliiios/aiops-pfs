@@ -129,3 +129,32 @@ def test_unreadable_or_empty_database_url_file_fails_loudly(monkeypatch, tmp_pat
     monkeypatch.setenv("AIOPS_DATABASE_URL_FILE", str(f))
     with pytest.raises(RuntimeError):
         get_database_url()
+
+
+# --- review M1 sur #55 : validation Docker reelle en CI + retour arriere complet ------
+
+WORKFLOW = REPO / ".github" / "workflows" / "m4-deploy.yml"
+
+
+def test_ci_workflow_really_runs_docker():
+    wf = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    assert wf["permissions"] == {"contents": "read"}
+    steps = wf["jobs"]["deploy-kit"]["steps"]
+    checkout = steps[0]
+    assert re.fullmatch(r"actions/checkout@[0-9a-f]{40}", checkout["uses"])   # action epinglee
+    assert checkout["with"]["persist-credentials"] is False
+    runs = "\n".join(step.get("run", "") for step in steps)
+    for needed in ("config --quiet", "pull alertmanager grafana", "build aiops-api",
+                   "up -d aiops-api alertmanager grafana", "amtool", "down -v"):
+        assert needed in runs, needed
+    assert steps[-1]["if"] == "always()"                                       # nettoyage garanti
+
+
+def test_runbook_rollback_restores_m1_prometheus_config():
+    text = (DEPLOY / "README.md").read_text(encoding="utf-8")
+    rollback = text[text.index("## 7. Retour arrière"):]
+    for needed in ("compose.yml down", "prometheus.yml.$STAMP", "compose.s1.yml.$STAMP",
+                   "check config", "-/ready", "count(up == 1)", 'up{job="aiops-api"}', "alertmanagers"):
+        assert needed in rollback, needed
+    backup = text[text.index("## 3."):text.index("## 4.")]
+    assert "m1-before-m4.commit" in backup and "up-before.json" in backup
