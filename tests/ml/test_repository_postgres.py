@@ -11,6 +11,7 @@ from ml.src.engine import InferenceEngine
 from ml.src.forecasting import load_forecast_config
 from ml.src.input_validation import validate_feature_window
 from ml.src.repository import PostgresRepository
+from ml.src.worker import run_window
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -215,3 +216,33 @@ def test_ml_role_cannot_modify_features(repository):
             SET quality = 'missing'
             WHERE FALSE
         """)
+
+
+def test_complete_worker_cycle(repository, engine):
+    first = run_window(repository, engine, NOW)
+
+    assert first.targets == 3
+    assert first.missing_windows == 1
+    assert first.generated_results == 9
+    assert first.unknown_results == 4
+    assert first.written_results == 9
+
+    second = run_window(repository, engine, NOW)
+
+    assert second.written_results == 0
+
+    with repository.connection.cursor() as cursor:
+        cursor.execute(
+            """
+            SELECT COUNT(*)
+            FROM public.analysis_results
+            WHERE window_end = %s
+              AND target_id = 's2.host'
+              AND quality = 'missing'
+              AND is_anomaly IS NULL
+              AND breach_predicted IS NULL
+            """,
+            (NOW,),
+        )
+
+        assert cursor.fetchone()[0] == 4
