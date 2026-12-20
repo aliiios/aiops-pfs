@@ -49,8 +49,8 @@ jobs:
           AIOPS_SECRETS_DIR="$RUNNER_TEMP/aiops-secrets"
           echo "AIOPS_SECRETS_DIR=$AIOPS_SECRETS_DIR" >> "$GITHUB_ENV"
           mkdir -p "$AIOPS_SECRETS_DIR"
-          openssl rand -hex 32 > "$AIOPS_SECRETS_DIR/aiops_webhook_token"
-          openssl rand -hex 16 > "$AIOPS_SECRETS_DIR/grafana_admin_password"
+          printf '%s' "$(openssl rand -hex 32)" > "$AIOPS_SECRETS_DIR/aiops_webhook_token"
+          printf '%s' "$(openssl rand -hex 16)" > "$AIOPS_SECRETS_DIR/grafana_admin_password"
           printf '%s' 'postgresql://ci:ci@postgres-absent:5432/aiops' > "$AIOPS_SECRETS_DIR/aiops_api_database_url"
           chmod 444 "$AIOPS_SECRETS_DIR"/*
           chmod 755 "$AIOPS_SECRETS_DIR"
@@ -71,7 +71,16 @@ jobs:
       - name: Build API image
         run: $COMPOSE build aiops-api
 
-      - name: Image checks (non-root, no dev tools, worker importable)
+      - name: Image checks (non-root, no dev tools, all modules importable)
+        env:
+          # Importe TOUS les modules presents dans l'image (sauf les points d'entree __main__) :
+          # une dependance manquante dans n'importe quel fichier fait echouer l'etape.
+          IMPORT_ALL: |
+            import importlib, pkgutil, aiops_api
+            names = [m.name for m in pkgutil.walk_packages(aiops_api.__path__, "aiops_api.") if not m.name.endswith("__main__")]
+            for name in names:
+                importlib.import_module(name)
+            print(f"{len(names)} modules importes")
         run: |
           set -euo pipefail
           test "$(docker run --rm --entrypoint id aiops-api:dev -u)" = "10001"
@@ -79,7 +88,7 @@ jobs:
             echo "pytest must not be in the image"; exit 1
           fi
           docker run --rm -e PYTHONPATH=/app/api/src aiops-api:dev \
-            python -c "import aiops_api.worker.incident_worker, aiops_api.services.blackbox_probe"
+            python -c "$IMPORT_ALL"
 
       - name: Start services (API, Alertmanager, Grafana)
         run: $COMPOSE up -d aiops-api alertmanager grafana
