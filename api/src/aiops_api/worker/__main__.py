@@ -13,7 +13,7 @@ import time
 from datetime import datetime, timezone
 
 from aiops_api.deps import get_database_url, get_repository
-from aiops_api.repositories.incident_store import InMemoryIncidentStore
+from aiops_api.repositories.incident_store import InMemoryIncidentStore, WorkerLockError
 from aiops_api.repositories.postgres_incident_store import PostgresIncidentStore
 from aiops_api.repositories.postgres_repository import PostgresRepository
 from aiops_api.worker.incident_worker import IncidentWorker
@@ -47,6 +47,11 @@ def main() -> None:
         try:
             changes = worker.run_once(now)
             logging.info("window=%s changes=%d", worker.last_processed_window, len(changes))
+        except WorkerLockError:
+            # Un autre worker tient le verrou : on reste en attente (standby), sans rien ecrire.
+            logging.warning("standby: another incident worker is running")
+            if args.once:
+                raise
         except Exception:
             # Rien n'est ecrit pour cette fenetre (rollback) ; le worker continue.
             # Une fenetre ratee casse la serie de fenetres normales consecutives :

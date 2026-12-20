@@ -48,7 +48,7 @@ def env():
 
 
 def new_worker(source, store, probe=lambda t: "ok"):
-    return IncidentWorker(source, store, probe=probe)
+    return IncidentWorker(source, store, probe=probe, ml_wait=timedelta(0))  # ml_wait=0 : simule un ML arrete depuis longtemps (fenetre sans resultat = missing)
 
 
 def test_restart_keeps_the_normal_streak(env):
@@ -176,7 +176,7 @@ def test_catch_up_is_bounded_and_never_advances_recovery():
     source = Source()
     source.results += [anomaly(0, True)] + [anomaly(m, False) for m in range(40, 43)]
     store = InMemoryIncidentStore()
-    w = IncidentWorker(source, store, probe=lambda t: "ok", max_catchup_windows=3)
+    w = IncidentWorker(source, store, probe=lambda t: "ok", max_catchup_windows=3, ml_wait=timedelta(0))
     w.run_once(now_for(0))
     w.run_once(now_for(42))                      # 41 fenetres manquees, 3 rattrapees max
     assert w.skipped_windows == 39
@@ -215,3 +215,65 @@ def test_first_start_without_cursor_processes_only_latest_window():
     store = InMemoryIncidentStore()
     w = new_worker(source, store)
     assert w.pending_windows(now_for(5)) == [window(5)]
+
+
+# --- auto-relecture : ML en retard + un seul worker ----------------------------
+
+def test_worker_waits_for_late_ml_instead_of_judging_missing():
+    """ML en retard (> 10 s) : la fenetre est attendue, pas jugee 'missing' trop tot."""
+    source = Source()
+    source.results += [anomaly(0, True)]
+    store = InMemoryIncidentStore()
+    w = IncidentWorker(source, store, probe=lambda t, w=None: "ok")      # ml_wait par defaut : 3 min
+    w.run_once(now_for(0))                                                # incident ouvert
+
+    assert w.run_once(now_for(1)) == []                                   # fenetre 1 pas encore ecrite
+    assert w.last_processed_window == window(0)                           # on attend
+    (incident,) = store.list_incidents()
+    assert incident.status == "open"                                      # PAS passe en unknown
+
+    source.results += [anomaly(1, True)]                                  # le ML ecrit enfin
+    w.run_once(now_for(1) + timedelta(seconds=20))
+    assert w.last_processed_window == window(1)
+    assert store.list_incidents()[0].status == "open"
+
+
+def test_late_ml_anomaly_is_not_missed():
+    source = Source()
+    source.results += [anomaly(0, False)]
+    store = InMemoryIncidentStore()
+    w = IncidentWorker(source, store, probe=lambda t, w=None: "ok")
+    w.run_once(now_for(0))
+    w.run_once(now_for(1))                                                # rien encore
+    source.results += [anomaly(1, True)]                                  # anomalie ecrite en retard
+    assert w.run_once(now_for(2)) == [(("s1.host", "anomaly:cpu_pct"), "opened")]
+
+
+def test_ml_stopped_window_becomes_missing_after_wait():
+    source = Source()
+    source.results += [anomaly(0, True)]
+    store = InMemoryIncidentStore()
+    w = IncidentWorker(source, store, probe=lambda t, w=None: "ok", ml_wait=timedelta(minutes=3))
+    w.run_once(now_for(0))
+    w.run_once(window(1) + timedelta(minutes=2))                          # encore dans le delai
+    assert store.list_incidents()[0].status == "open"
+    w.run_once(window(1) + timedelta(minutes=3, seconds=1))               # delai depasse : ML arrete
+    assert w.last_processed_window >= window(1)
+    assert store.list_incidents()[0].status == "unknown"                  # jamais "gueri"
+
+
+class LockedStore(InMemoryIncidentStore):
+    def acquire_lock(self) -> None:
+        from aiops_api.repositories.incident_store import WorkerLockError
+        raise WorkerLockError("another incident worker holds the lock")
+
+
+def test_second_worker_without_lock_writes_nothing():
+    from aiops_api.repositories.incident_store import WorkerLockError
+    source = Source()
+    source.results += [anomaly(0, True)]
+    store = LockedStore()
+    w = new_worker(source, store)
+    with pytest.raises(WorkerLockError):
+        w.run_once(now_for(0))
+    assert store.list_incidents() == [] and store.get_cursor() is None

@@ -53,6 +53,7 @@ def admin():
         conn.execute("DELETE FROM analysis_results")
         conn.execute("DELETE FROM cursors WHERE source = 'incident_worker'")
         yield conn
+        stop_all_workers()
 
 
 def insert_anomaly(conn, m: int, flag: bool, target: str = "s1.host") -> None:
@@ -67,11 +68,25 @@ def insert_anomaly(conn, m: int, flag: bool, target: str = "s1.host") -> None:
     )
 
 
-def new_worker() -> "IncidentWorker":
+_WORKERS: list = []
+
+
+def stop_all_workers() -> None:
+    """Simule l'arret des processus : connexions fermees, verrou PostgreSQL libere."""
+    while _WORKERS:
+        _WORKERS.pop().store.close()
+
+
+def new_worker(keep_others: bool = False) -> "IncidentWorker":
+    """Nouveau worker ; par defaut les precedents sont arretes (= un vrai redemarrage)."""
+    if not keep_others:
+        stop_all_workers()
     repo = PostgresRepository(API_URL)
-    return IncidentWorker(
+    worker = IncidentWorker(
         repo.list_results_for_window, PostgresIncidentStore(API_URL), probe=lambda t: "ok"
     )
+    _WORKERS.append(worker)
+    return worker
 
 
 def db_incidents(conn) -> list[tuple]:
@@ -172,6 +187,7 @@ def test_restart_then_relapse_reopens_same_incident(admin):
     for m in range(4):
         w1.run_once(now_for(m))
 
+    insert_anomaly(admin, 4, False)                    # le ML ecrit chaque minute
     insert_anomaly(admin, 5, True)
     assert new_worker().run_once(now_for(5)) == [(KEY, "reopened")]
     rows = admin.execute("SELECT status, reopen_count, resolved_at FROM incidents").fetchall()
@@ -237,3 +253,36 @@ def test_restart_after_downtime_catches_up_missed_windows(admin):
         "SELECT committed_until FROM cursors WHERE source = 'incident_worker'"
     ).fetchone()
     assert cursor == (window(3),)
+
+
+# --- auto-relecture : un seul worker (verrou PostgreSQL) + API filtree en SQL ----
+
+def test_only_one_worker_can_run_at_a_time(admin):
+    from aiops_api.repositories.incident_store import WorkerLockError
+
+    insert_anomaly(admin, 0, True)
+    first = new_worker()
+    second = new_worker(keep_others=True)              # lance par erreur en parallele
+    assert first.run_once(now_for(0)) == [(KEY, "opened")]
+    with pytest.raises(WorkerLockError):
+        second.run_once(now_for(0))                    # standby : n'ecrit rien
+    assert len(db_events(admin)) == 1
+
+    first.store.close()                                # le 1er s'arrete : verrou libere
+    insert_anomaly(admin, 1, True)
+    assert second.run_once(now_for(1)) == [(KEY, "updated")]   # le 2e prend le relais
+
+
+def test_api_filters_and_limits_in_sql(admin, monkeypatch):
+    for m in range(5):
+        insert_anomaly(admin, m, m % 2 == 0)
+    insert_anomaly(admin, 0, True, "s2.host")
+    repo = PostgresRepository(API_URL)
+    rows = repo.query_results(target_id="s1.host", kind="anomaly", limit=2)
+    assert [r.window_end for r in rows] == [window(4), window(3)]       # plus recents d'abord
+    assert repo.query_results(target_id=None, kind="forecast", limit=10) == []
+    assert len(repo.query_results(target_id=None, kind=None, limit=100)) == 6
+
+    monkeypatch.setenv("AIOPS_DATABASE_URL", API_URL)
+    body = TestClient(app).get("/api/v1/results", params={"target_id": "s2.host"}).json()
+    assert [i["target_id"] for i in body["items"]] == ["s2.host"]

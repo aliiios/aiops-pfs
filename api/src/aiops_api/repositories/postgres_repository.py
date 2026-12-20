@@ -47,6 +47,33 @@ class PostgresRepository:
             return False
         return True
 
+    def query_results(
+        self, target_id: str | None, kind: str | None, limit: int
+    ) -> list[AnalysisResult]:
+        """Filtre, tri et limite EN SQL : jamais toute la table en memoire."""
+        rows = self._fetch(
+            f"""SELECT {_RESULT_COLUMNS} FROM analysis_results
+                WHERE (%(t)s::text IS NULL OR target_id = %(t)s::text)
+                  AND (%(k)s::text IS NULL OR kind = %(k)s::text)
+                ORDER BY window_end DESC, result_id
+                LIMIT %(n)s""",
+            {"t": target_id, "k": kind, "n": limit},
+        )
+        return self._validate_results(rows)
+
+    def query_incidents(
+        self, target_id: str | None, status: str | None, limit: int
+    ) -> list[Incident]:
+        rows = self._fetch(
+            f"""SELECT {_INCIDENT_COLUMNS} FROM incidents
+                WHERE (%(t)s::text IS NULL OR target_id = %(t)s::text)
+                  AND (%(s)s::text IS NULL OR status = %(s)s::text)
+                ORDER BY opened_at DESC, incident_id
+                LIMIT %(n)s""",
+            {"t": target_id, "s": status, "n": limit},
+        )
+        return self._validate_incidents(rows)
+
     def list_results(self) -> list[AnalysisResult]:
         rows = self._fetch(f"SELECT {_RESULT_COLUMNS} FROM analysis_results")
         return self._validate_results(rows)
@@ -60,6 +87,10 @@ class PostgresRepository:
 
     def list_incidents(self) -> list[Incident]:
         rows = self._fetch(f"SELECT {_INCIDENT_COLUMNS} FROM incidents")
+        return self._validate_incidents(rows)
+
+    @staticmethod
+    def _validate_incidents(rows: list[dict]) -> list[Incident]:
         try:
             return [Incident.model_validate(r) for r in rows]
         except ValidationError as exc:
