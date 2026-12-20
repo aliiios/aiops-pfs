@@ -1,17 +1,23 @@
 
 #!/usr/bin/env bash
 #
-# Create a consistent PostgreSQL backup on CloudLab S1.
+# AIOps M2 - PostgreSQL consistent backup.
 #
-# Database writes may continue during the backup.
-# Row counts and dump share the same exported snapshot.
+# Creates a custom PostgreSQL archive, cluster globals,
+# snapshot metadata and SHA-256 checksums.
+#
+# Production PostgreSQL and ETL remain operational.
 
 set -Eeuo pipefail
 
 umask 077
 
-PROJECT_DIR="${AIOPS_PROJECT_DIR:-/srv/aiops/m2/project}"
+# Prevent accidental reads from the controlling terminal.
+exec </dev/null
+
 BACKUP_ROOT="${AIOPS_BACKUP_ROOT:-/srv/aiops/m2/backups}"
+
+POSTGRES_CONTAINER="${AIOPS_POSTGRES_CONTAINER:-aiops-m2-s1-postgres-1}"
 
 DB_NAME="aiops"
 DB_USER="aiops_admin"
@@ -36,8 +42,12 @@ cleanup() {
     trap - EXIT
 
     if [[ -n "$SNAPSHOT_PID" ]]; then
-        kill "$SNAPSHOT_PID" 2>/dev/null || true
-        wait "$SNAPSHOT_PID" 2>/dev/null || true
+
+        kill -TERM "$SNAPSHOT_PID" \
+            2>/dev/null || true
+
+        wait "$SNAPSHOT_PID" \
+            2>/dev/null || true
     fi
 
     if [[ -n "$STAGING_DIR" && -d "$STAGING_DIR" ]]; then
@@ -55,24 +65,22 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-# Required host-side commands.
+
+# ----------------------------------------------------------
+# 1. Prerequisites
+# ----------------------------------------------------------
+
 for cmd in \
     sudo docker python3 sha256sum \
-    flock timeout mktemp stat date
+    flock timeout mktemp stat date \
+    chmod mv rm id
 do
     command -v "$cmd" >/dev/null 2>&1 \
         || fail "Required command missing: $cmd"
 done
 
-# Verify deployment files without printing secrets.
-[[ -f "$PROJECT_DIR/data/compose.s1.yml" ]] \
-    || fail "Compose configuration not found"
-
-[[ -f "$PROJECT_DIR/.env.m2.s1" ]] \
-    || fail "S1 environment file not found"
-
 [[ -d "$BACKUP_ROOT" && ! -L "$BACKUP_ROOT" ]] \
-    || fail "Backup directory missing or invalid"
+    || fail "Invalid backup directory: $BACKUP_ROOT"
 
 [[ "$(stat -c '%a' "$BACKUP_ROOT")" == "700" ]] \
     || fail "Backup directory must use mode 700"
@@ -80,28 +88,78 @@ done
 [[ "$(stat -c '%u' "$BACKUP_ROOT")" == "$(id -u)" ]] \
     || fail "Backup directory must belong to the current user"
 
-# Fail immediately if sudo credentials are unavailable.
 sudo -n true \
-    || fail "Run sudo -v before starting the backup"
+    || fail "Non-interactive sudo unavailable"
 
-cd "$PROJECT_DIR"
 
-DC=(
-    sudo -n docker compose
-    --env-file .env.m2.s1
-    -f data/compose.s1.yml
-)
+# ----------------------------------------------------------
+# 2. Acquire exclusive backup lock
+# ----------------------------------------------------------
 
-# Prevent concurrent backup executions.
-exec 9>"$BACKUP_ROOT/.backup.lock"
+exec 9>>"$BACKUP_ROOT/.backup.lock"
 
 flock -n 9 \
     || fail "Another backup is already running"
 
+
+# ----------------------------------------------------------
+# 3. Identify production PostgreSQL
+# ----------------------------------------------------------
+
+log "Validating PostgreSQL container"
+
+CONTAINER_INFO="$(
+    timeout --kill-after=5s 15 \
+        sudo -n docker inspect \
+        --type container \
+        --format \
+        '{{.Id}}|{{index .Config.Labels "com.docker.compose.project"}}|{{index .Config.Labels "com.docker.compose.service"}}|{{.State.Running}}' \
+        "$POSTGRES_CONTAINER" \
+        </dev/null 9>&-
+)"
+
+IFS='|' read -r \
+    CONTAINER_ID \
+    COMPOSE_PROJECT \
+    COMPOSE_SERVICE \
+    CONTAINER_RUNNING \
+    <<< "$CONTAINER_INFO"
+
+[[ "$CONTAINER_ID" =~ ^[0-9a-f]{64}$ ]] \
+    || fail "Invalid PostgreSQL container ID"
+
+[[ "$COMPOSE_PROJECT" == "aiops-m2-s1" ]] \
+    || fail "Unexpected Compose project"
+
+[[ "$COMPOSE_SERVICE" == "postgres" ]] \
+    || fail "Unexpected Compose service"
+
+[[ "$CONTAINER_RUNNING" == "true" ]] \
+    || fail "PostgreSQL container is not running"
+
+DOCKER_EXEC=(
+    sudo -n docker exec
+)
+
+timeout --kill-after=5s 15 \
+    "${DOCKER_EXEC[@]}" "$CONTAINER_ID" \
+    pg_isready \
+    -U "$DB_USER" \
+    -d "$DB_NAME" \
+    -t 5 \
+    </dev/null >/dev/null 9>&- \
+    || fail "PostgreSQL is not ready"
+
+
+# ----------------------------------------------------------
+# 4. Prepare temporary backup directory
+# ----------------------------------------------------------
+
 STARTED_UTC="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
-STARTED_EPOCH="$(date +%s)"
+STARTED_SECONDS="$SECONDS"
 
 BACKUP_ID="aiops-$(date -u '+%Y%m%dT%H%M%SZ')-$$"
+
 FINAL_DIR="$BACKUP_ROOT/$BACKUP_ID"
 
 [[ ! -e "$FINAL_DIR" ]] \
@@ -109,37 +167,51 @@ FINAL_DIR="$BACKUP_ROOT/$BACKUP_ID"
 
 STAGING_DIR="$(mktemp -d "$BACKUP_ROOT/.pending.XXXXXXXX")"
 
+chmod 700 "$STAGING_DIR"
+
 log "Starting backup: $BACKUP_ID"
 
-# Check PostgreSQL readiness.
-"${DC[@]}" exec -T postgres \
-    pg_isready \
-    -U "$DB_USER" \
-    -d "$DB_NAME" >/dev/null
 
-# Keep a read-only transaction alive while pg_dump imports
-# its exported snapshot.
+# ----------------------------------------------------------
+# 5. Open read-only snapshot transaction
+# ----------------------------------------------------------
+
+# The snapshot transaction remains open until pg_dump
+# has completed.
+#
+# The lock descriptor is closed before executing Docker,
+# preventing orphaned Docker processes from retaining it.
+
 coproc BACKUP_SNAPSHOT {
-    exec timeout 600 \
-        "${DC[@]}" exec -T postgres \
-        psql -X -qAt \
+
+    exec timeout --kill-after=10s 600 \
+        "${DOCKER_EXEC[@]}" \
+        -i "$CONTAINER_ID" \
+        psql \
+        -X \
+        -qAt \
         --no-password \
         -U "$DB_USER" \
         -d "$DB_NAME" \
-        -v ON_ERROR_STOP=1
+        -v ON_ERROR_STOP=1 \
+        9>&-
 }
 
 SNAPSHOT_PID="$BACKUP_SNAPSHOT_PID"
 
 exec {SNAPSHOT_IN}>&"${BACKUP_SNAPSHOT[1]}"
+
 exec {SNAPSHOT_OUT}<&"${BACKUP_SNAPSHOT[0]}"
 
 cat >&"$SNAPSHOT_IN" <<'SQL'
 BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;
 
 SET LOCAL TIME ZONE 'UTC';
+
 SET LOCAL lock_timeout = '10s';
+
 SET LOCAL statement_timeout = '60s';
+
 SET LOCAL idle_in_transaction_session_timeout = '10min';
 
 SELECT
@@ -151,22 +223,26 @@ SELECT
 SQL
 
 if ! IFS='|' read -r -t 30 \
-    SNAPSHOT_ID SNAPSHOT_UTC \
+    SNAPSHOT_ID \
+    SNAPSHOT_UTC \
     <&"$SNAPSHOT_OUT"
 then
     fail "Could not export PostgreSQL snapshot"
 fi
 
 [[ "$SNAPSHOT_ID" =~ ^[0-9A-Fa-f]+-[0-9A-Fa-f]+-[0-9]+$ ]] \
-    || fail "Invalid PostgreSQL snapshot identifier"
+    || fail "Invalid snapshot identifier"
 
 [[ -n "$SNAPSHOT_UTC" ]] \
     || fail "Missing snapshot timestamp"
 
-log "Consistent snapshot exported at $SNAPSHOT_UTC"
+log "Snapshot exported at $SNAPSHOT_UTC"
 
-# Count every public table using the same snapshot.
-# Build a JSON document with row counts and ETL watermarks.
+
+# ----------------------------------------------------------
+# 6. Capture table counts and ETL checkpoints
+# ----------------------------------------------------------
+
 cat >&"$SNAPSHOT_IN" <<'SQL'
 SELECT format(
     'SELECT jsonb_build_object(
@@ -185,7 +261,7 @@ SELECT format(
     string_agg(
         format(
             'SELECT %L AS table_name,
-             COUNT(*) AS row_count
+                    COUNT(*) AS row_count
              FROM %I.%I',
             schemaname || '.' || tablename,
             schemaname,
@@ -204,20 +280,27 @@ if ! IFS= read -r -t 90 \
     SNAPSHOT_METADATA \
     <&"$SNAPSHOT_OUT"
 then
-    fail "Could not obtain snapshot row counts"
+    fail "Could not obtain snapshot metadata"
 fi
 
 printf '%s\n' "$SNAPSHOT_METADATA" \
     > "$STAGING_DIR/snapshot.json"
 
 python3 -m json.tool \
-    "$STAGING_DIR/snapshot.json" >/dev/null
+    "$STAGING_DIR/snapshot.json" \
+    >/dev/null
 
-# Dump the database with the exact same snapshot.
-log "Creating PostgreSQL archive"
+log "Snapshot metadata captured"
 
-timeout 300 \
-    "${DC[@]}" exec -T postgres \
+
+# ----------------------------------------------------------
+# 7. Create consistent database dump
+# ----------------------------------------------------------
+
+log "Creating PostgreSQL custom archive"
+
+timeout --kill-after=10s 300 \
+    "${DOCKER_EXEC[@]}" "$CONTAINER_ID" \
     pg_dump \
     --no-password \
     -U "$DB_USER" \
@@ -225,12 +308,20 @@ timeout 300 \
     --format=custom \
     --snapshot="$SNAPSHOT_ID" \
     --lock-wait-timeout=10s \
-    > "$STAGING_DIR/database.dump"
+    </dev/null \
+    > "$STAGING_DIR/database.dump" \
+    9>&-
 
 [[ -s "$STAGING_DIR/database.dump" ]] \
     || fail "Database archive is empty"
 
-# The archive is now complete. Release the snapshot.
+log "Database archive created"
+
+
+# ----------------------------------------------------------
+# 8. Release snapshot transaction
+# ----------------------------------------------------------
+
 printf 'COMMIT;\n\\q\n' >&"$SNAPSHOT_IN"
 
 wait "$SNAPSHOT_PID"
@@ -238,46 +329,68 @@ wait "$SNAPSHOT_PID"
 SNAPSHOT_PID=""
 
 exec {SNAPSHOT_IN}>&-
+
 exec {SNAPSHOT_OUT}<&-
 
-# Save cluster roles and global objects separately.
-# Password hashes must not be included.
-log "Exporting global objects without role passwords"
+log "Snapshot transaction released"
 
-timeout 60 \
-    "${DC[@]}" exec -T postgres \
+
+# ----------------------------------------------------------
+# 9. Export global objects without role passwords
+# ----------------------------------------------------------
+
+log "Exporting PostgreSQL global objects"
+
+timeout --kill-after=10s 60 \
+    "${DOCKER_EXEC[@]}" "$CONTAINER_ID" \
     pg_dumpall \
     --no-password \
     -U "$DB_USER" \
     --globals-only \
     --no-role-passwords \
-    > "$STAGING_DIR/globals.sql"
+    </dev/null \
+    > "$STAGING_DIR/globals.sql" \
+    9>&-
 
 [[ -s "$STAGING_DIR/globals.sql" ]] \
     || fail "Global objects export is empty"
 
-# Validate that PostgreSQL can read the archive catalog.
-log "Validating archive table of contents"
 
-timeout 60 \
-    "${DC[@]}" exec -T postgres \
+# ----------------------------------------------------------
+# 10. Validate archive table of contents
+# ----------------------------------------------------------
+
+log "Validating PostgreSQL archive"
+
+timeout --kill-after=10s 60 \
+    "${DOCKER_EXEC[@]}" \
+    -i "$CONTAINER_ID" \
     pg_restore --list \
     < "$STAGING_DIR/database.dump" \
-    > "$STAGING_DIR/database.toc"
+    > "$STAGING_DIR/database.toc" \
+    9>&-
 
 [[ -s "$STAGING_DIR/database.toc" ]] \
     || fail "Archive table of contents is empty"
 
 PG_VERSION="$(
-    "${DC[@]}" exec -T postgres pg_dump --version
+    timeout --kill-after=5s 15 \
+        "${DOCKER_EXEC[@]}" "$CONTAINER_ID" \
+        pg_dump --version \
+        </dev/null 9>&-
 )"
 
+
+# ----------------------------------------------------------
+# 11. Generate backup manifest
+# ----------------------------------------------------------
+
 COMPLETED_UTC="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
-COMPLETED_EPOCH="$(date +%s)"
 
-DURATION_S="$((COMPLETED_EPOCH - STARTED_EPOCH))"
+DURATION_S="$((SECONDS - STARTED_SECONDS))"
 
-# Generate the immutable backup manifest.
+log "Generating backup manifest"
+
 python3 - \
     "$STAGING_DIR" \
     "$BACKUP_ID" \
@@ -289,7 +402,9 @@ python3 - \
     "$PG_VERSION" <<'PY'
 import json
 import sys
+
 from pathlib import Path
+
 
 (
     directory,
@@ -302,6 +417,7 @@ from pathlib import Path
     pg_version,
 ) = sys.argv[1:]
 
+
 root = Path(directory)
 
 metadata = json.loads(
@@ -310,8 +426,23 @@ metadata = json.loads(
     )
 )
 
-if not metadata.get("table_counts"):
-    raise ValueError("Missing snapshot row counts")
+table_counts = metadata.get("table_counts")
+
+cursors = metadata.get("cursors")
+
+if not isinstance(table_counts, dict) or not table_counts:
+    raise ValueError("Missing snapshot table counts")
+
+for table_name, count in table_counts.items():
+
+    if not isinstance(count, int) or count < 0:
+        raise ValueError(
+            f"Invalid row count for {table_name}"
+        )
+
+if not isinstance(cursors, list):
+    raise ValueError("Invalid cursor metadata")
+
 
 files = {}
 
@@ -320,9 +451,20 @@ for name in (
     "database.toc",
     "globals.sql",
 ):
+
+    path = root / name
+
+    size = path.stat().st_size
+
+    if size <= 0:
+        raise ValueError(
+            f"Empty backup file: {name}"
+        )
+
     files[name] = {
-        "size_bytes": (root / name).stat().st_size,
+        "size_bytes": size,
     }
+
 
 manifest = {
     "manifest_version": 1,
@@ -338,10 +480,11 @@ manifest = {
     "snapshot_consistent": True,
     "globals_same_snapshot": False,
     "role_passwords_included": False,
-    "table_counts": metadata["table_counts"],
-    "cursors": metadata["cursors"],
+    "table_counts": table_counts,
+    "cursors": cursors,
     "files": files,
 }
+
 
 (root / "manifest.json").write_text(
     json.dumps(
@@ -354,11 +497,17 @@ manifest = {
 )
 PY
 
-# The metadata is now stored in the manifest.
 rm -- "$STAGING_DIR/snapshot.json"
 
-# Produce checksums and verify them before publication.
-log "Calculating and validating SHA-256 checksums"
+[[ -s "$STAGING_DIR/manifest.json" ]] \
+    || fail "Backup manifest is empty"
+
+
+# ----------------------------------------------------------
+# 12. Generate and verify SHA-256 checksums
+# ----------------------------------------------------------
+
+log "Generating SHA-256 checksums"
 
 (
     cd "$STAGING_DIR"
@@ -373,16 +522,28 @@ log "Calculating and validating SHA-256 checksums"
     sha256sum --check SHA256SUMS >&2
 )
 
-chmod 600 "$STAGING_DIR"/*
+
+# ----------------------------------------------------------
+# 13. Protect and publish completed backup
+# ----------------------------------------------------------
+
+chmod 600 "$STAGING_DIR/"*
+
 chmod 700 "$STAGING_DIR"
 
-# Publish only the successfully completed backup.
+[[ ! -e "$FINAL_DIR" ]] \
+    || fail "Backup destination already exists"
+
+# Publish only a complete and verified backup.
 mv -T -- "$STAGING_DIR" "$FINAL_DIR"
 
 STAGING_DIR=""
 
 log "Backup completed successfully"
+
 log "Duration: ${DURATION_S}s"
 
-# stdout contains the published directory for automation.
+log "Backup directory: $FINAL_DIR"
+
+# stdout returns only the published directory.
 printf '%s\n' "$FINAL_DIR"
