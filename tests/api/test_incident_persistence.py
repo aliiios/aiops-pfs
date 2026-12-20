@@ -277,3 +277,35 @@ def test_second_worker_without_lock_writes_nothing():
     with pytest.raises(WorkerLockError):
         w.run_once(now_for(0))
     assert store.list_incidents() == [] and store.get_cursor() is None
+
+
+# --- review M1 sur #48 : premier demarrage + ML en retard -------------------------
+
+def test_first_start_with_late_ml_keeps_the_first_window():
+    """Scenario exact de M1 : pas de curseur, le 1er resultat ML arrive en retard."""
+    source = Source()
+    store = InMemoryIncidentStore()
+    w = IncidentWorker(source, store, probe=lambda t, w=None: "ok")      # ml_wait par defaut : 3 min
+
+    assert w.run_once(now_for(0)) == []                                   # fenetre 0 pas encore ecrite
+    assert w.last_processed_window is None
+
+    source.results += [anomaly(0, True)]                                  # le ML ecrit la fenetre 0 en retard
+    changes = w.run_once(now_for(1))                                      # la "derniere fenetre" est maintenant 1
+    assert changes == [(("s1.host", "anomaly:cpu_pct"), "opened")]        # la fenetre 0 n'est PAS perdue
+    assert store.list_events()[0].ts == window(0)
+    assert w.last_processed_window == window(0)                           # la fenetre 1 attend son tour
+
+
+def test_first_window_never_written_is_released_after_the_ml_deadline():
+    source = Source()
+    store = InMemoryIncidentStore()
+    w = IncidentWorker(source, store, probe=lambda t, w=None: "ok", ml_wait=timedelta(minutes=3))
+    w.run_once(now_for(0))
+    w.run_once(window(0) + timedelta(minutes=2))
+    assert w.last_processed_window is None                                # encore dans le delai
+    source.results += [anomaly(m, True) for m in (1, 2, 3)]
+    w.run_once(window(0) + timedelta(minutes=3, seconds=50))              # delai de la fenetre 0 depasse
+    assert w.last_processed_window == window(3)                           # 0 = missing, puis 1..3 traitees
+    (incident,) = store.list_incidents()
+    assert incident.opened_at == window(1)
