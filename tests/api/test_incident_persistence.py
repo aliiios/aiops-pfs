@@ -277,3 +277,71 @@ def test_second_worker_without_lock_writes_nothing():
     with pytest.raises(WorkerLockError):
         w.run_once(now_for(0))
     assert store.list_incidents() == [] and store.get_cursor() is None
+
+
+# --- review M1 sur #48 : premier demarrage + ML en retard -------------------------
+
+def test_first_start_with_late_ml_keeps_the_first_window():
+    """Scenario exact de M1 : pas de curseur, le 1er resultat ML arrive en retard."""
+    source = Source()
+    store = InMemoryIncidentStore()
+    w = IncidentWorker(source, store, probe=lambda t, w=None: "ok")      # ml_wait par defaut : 3 min
+
+    assert w.run_once(now_for(0)) == []                                   # fenetre 0 pas encore ecrite
+    assert w.last_processed_window is None
+
+    source.results += [anomaly(0, True)]                                  # le ML ecrit la fenetre 0 en retard
+    changes = w.run_once(now_for(1))                                      # la "derniere fenetre" est maintenant 1
+    assert changes == [(("s1.host", "anomaly:cpu_pct"), "opened")]        # la fenetre 0 n'est PAS perdue
+    assert store.list_events()[0].ts == window(0)
+    assert w.last_processed_window == window(0)                           # la fenetre 1 attend son tour
+
+
+def test_first_window_never_written_is_released_after_the_ml_deadline():
+    source = Source()
+    store = InMemoryIncidentStore()
+    w = IncidentWorker(source, store, probe=lambda t, w=None: "ok", ml_wait=timedelta(minutes=3))
+    w.run_once(now_for(0))
+    w.run_once(window(0) + timedelta(minutes=2))
+    assert w.last_processed_window is None                                # encore dans le delai
+    source.results += [anomaly(m, True) for m in (1, 2, 3)]
+    w.run_once(window(0) + timedelta(minutes=3, seconds=50))              # delai de la fenetre 0 depasse
+    assert w.last_processed_window == window(3)                           # 0 = missing, puis 1..3 traitees
+    (incident,) = store.list_incidents()
+    assert incident.opened_at == window(1)
+
+
+# --- review M1 sur #48 : rechute historique rattrapee apres une longue panne --------
+
+def test_relapse_during_catch_up_reopens_incident_resolved_before_long_downtime():
+    """Incident resolu a W3, worker arrete 30 min, rechute a W4 rattrapee au redemarrage."""
+    source = Source()
+    source.results += [anomaly(0, True)] + [anomaly(m, False) for m in (1, 2, 3)]
+    store = InMemoryIncidentStore()
+    w1 = new_worker(source, store)
+    for m in range(4):
+        w1.run_once(now_for(m))
+    (resolved,) = store.list_incidents()
+    assert resolved.status == "resolved" and resolved.resolved_at == window(3)
+
+    source.results += [anomaly(4, True)] + [anomaly(m, True) for m in range(5, 34)]
+    w2 = IncidentWorker(source, store, probe=lambda t, w=None: "ok")   # redemarrage 30 min plus tard
+    changes = w2.run_once(now_for(33))
+    assert changes[0] == (("s1.host", "anomaly:cpu_pct"), "reopened")  # PAS "opened"
+    (incident,) = store.list_incidents()
+    assert incident.incident_id == resolved.incident_id
+    assert incident.reopen_count == 1
+
+
+def test_relapse_after_cooldown_during_catch_up_is_a_new_episode():
+    """Garde-fou inverse : la rechute 15 min apres la resolution reste un nouvel episode."""
+    source = Source()
+    source.results += [anomaly(0, True)] + [anomaly(m, False) for m in (1, 2, 3)]
+    store = InMemoryIncidentStore()
+    w1 = new_worker(source, store)
+    for m in range(4):
+        w1.run_once(now_for(m))
+    source.results += [anomaly(m, False) for m in range(4, 18)] + [anomaly(m, True) for m in range(18, 34)]
+    w2 = IncidentWorker(source, store, probe=lambda t, w=None: "ok")
+    w2.run_once(now_for(33))
+    assert sorted(i.status for i in store.list_incidents()) == ["open", "resolved"]

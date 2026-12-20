@@ -372,3 +372,32 @@ def test_delayed_notification_is_linked_to_its_own_episode(admin, monkeypatch):
 
     rows = dict(admin.execute("SELECT alert_key, incident_id::text FROM notifications").fetchall())
     assert rows == {"fp-new": new_id, "fp-old": old_id, "fp-gap": None}
+
+
+def test_first_start_with_late_ml_does_not_skip_the_first_window(admin):
+    """Review M1 sur #48, contre PostgreSQL : aucun curseur, resultat ML en retard."""
+    w = new_worker()
+    assert w.run_once(now_for(0)) == []                # rien d'ecrit encore pour la fenetre 0
+    insert_anomaly(admin, 0, True)                     # le ML ecrit en retard
+    assert w.run_once(now_for(1)) == [(KEY, "opened")]
+    assert [(e[0], e[1]) for e in db_events(admin)] == [(window(0), "opened")]
+    cursor = admin.execute(
+        "SELECT committed_until FROM cursors WHERE source = 'incident_worker'"
+    ).fetchone()
+    assert cursor == (window(0),)
+
+
+def test_relapse_during_catch_up_reopens_after_long_downtime(admin):
+    """Review M1 sur #48, contre PostgreSQL : chargement relatif a la 1re fenetre rattrapee."""
+    insert_anomaly(admin, 0, True)
+    for m in (1, 2, 3):
+        insert_anomaly(admin, m, False)
+    w1 = new_worker()
+    for m in range(4):
+        w1.run_once(now_for(m))
+    for m in range(4, 34):
+        insert_anomaly(admin, m, True)
+    changes = new_worker().run_once(now_for(33))       # redemarrage 30 min plus tard
+    assert changes[0] == (KEY, "reopened")
+    rows = admin.execute("SELECT status, reopen_count FROM incidents").fetchall()
+    assert rows == [("open", 1)]

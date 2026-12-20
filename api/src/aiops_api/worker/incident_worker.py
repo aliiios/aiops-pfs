@@ -121,6 +121,10 @@ class IncidentWorker:
         self.max_catchup_windows = max_catchup_windows
         self.ml_wait = ml_wait
         self.skipped_windows = 0
+        # Premier demarrage (aucun curseur) : fenetre de depart RETENUE jusqu'a ce qu'elle
+        # soit traitee (ou que l'attente du ML expire), pour ne pas la perdre si le ML est
+        # en retard (review M1 sur #48).
+        self._start_window: datetime | None = None
         self._episodes: dict[EpisodeKey, _Episode] = {}
         self._restored = False
         self.last_processed_window: datetime | None = None
@@ -129,9 +133,19 @@ class IncidentWorker:
     def restore(self, now: datetime) -> None:
         """Prend le verrou (un seul worker), puis recharge curseur et episodes utiles."""
         self.store.acquire_lock()
-        self.last_processed_window = self.store.get_cursor()
+        cursor = self.store.get_cursor()
+        self.last_processed_window = cursor
+        # Fenetre la plus ancienne qui va etre traitee (rattrapage apres une panne) : une
+        # rechute dans cette fenetre doit pouvoir rouvrir un incident resolu jusqu'a
+        # COOLDOWN avant ELLE, pas avant "maintenant" (review M1 sur #48). Charger
+        # davantage d'episodes resolus est sans risque : step() decide sur les dates.
+        if cursor is not None:
+            earliest = cursor + self.config.window
+        else:
+            earliest = self._start_window or closed_window(now, self.delay)
+        resolved_since = min(earliest, now) - self.config.cooldown
         episodes: dict[EpisodeKey, _Episode] = {}
-        for stored in self.store.load_episodes(resolved_since=now - self.config.cooldown):
+        for stored in self.store.load_episodes(resolved_since=resolved_since):
             key = (stored.incident.target_id, stored.incident.type)
             current = episodes.get(key)
             # Un episode actif l'emporte ; sinon le plus recemment resolu.
@@ -152,7 +166,8 @@ class IncidentWorker:
     def pending_windows(self, now: datetime) -> list[datetime]:
         """Fenetres a traiter, de la plus ancienne a la plus recente (rattrapage borne).
 
-        - premier demarrage (aucun curseur) : seulement la derniere fenetre fermee ;
+        - premier demarrage (aucun curseur) : a partir de la derniere fenetre fermee AU
+          PREMIER TOUR, retenue tant qu'elle n'est pas traitee (ML en retard) ;
         - sinon : toutes les fenetres apres le curseur, au plus max_catchup_windows.
           Au-dela, les plus anciennes sont sautees (journalise) : la serie de fenetres
           normales consecutives repart a zero, une resolution n'est donc jamais avancee.
@@ -160,11 +175,15 @@ class IncidentWorker:
         latest = closed_window(now, self.delay)
         last = self.last_processed_window
         if last is None:
-            return [latest]
-        if latest <= last:
+            if self._start_window is None:
+                self._start_window = latest
+            first = self._start_window
+            missed = int((latest - first) / self.config.window) + 1
+        elif latest <= last:
             return []  # idempotence : une fenetre n'est jamais traitee deux fois
-        missed = int((latest - last) / self.config.window)
-        first = last + self.config.window
+        else:
+            missed = int((latest - last) / self.config.window)
+            first = last + self.config.window
         if missed > self.max_catchup_windows:
             skipped = missed - self.max_catchup_windows
             self.skipped_windows += skipped
