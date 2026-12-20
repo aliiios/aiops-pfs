@@ -1,0 +1,40 @@
+{
+  "archive_integrity_verified": true,
+  "backup_id": "aiops-20261220T232321Z-180670",
+  "cursors_match": true,
+  "encrypted_archive_sha256": "7288a66b78f6f193cfb503587d6412eb6eeea58996e8918ed62db82180d67a75",
+  "event": "isolated_restore_verified",
+  "recovered_utc": "2026-12-20T23:42:23Z",
+  "report_version": 1,
+  "restore_environment": "local-isolated-docker",
+  "restored_cursors": [
+    {
+      "committed_until": "2026-12-20T23:23:00+00:00",
+      "source": "prometheus",
+      "updated_at": "2026-12-20T23:23:18.059491+00:00"
+    }
+  ],
+  "restored_table_counts": {
+    "public.analysis_results": 0,
+    "public.cursors": 1,
+    "public.experiment_runs": 8,
+    "public.features": 1352,
+    "public.incident_events": 0,
+    "public.incidents": 0,
+    "public.notifications": 0,
+    "public.targets": 4
+  },
+  "role_password_hashes_excluded": true,
+  "rpo_s": 1126.841,
+  "rpo_target_met": true,
+  "rpo_target_s": 3600,
+  "rto_s": 14,
+  "rto_target_met": true,
+  "rto_target_s": 900,
+  "service_privileges_verified": true,
+  "simulated_failure_utc": "2026-12-20T23:42:09Z",
+  "simulation": true,
+  "snapshot_utc": "2026-12-20T23:23:22.159333Z",
+  "source": "cloudlab-s2-encrypted-backup",
+  "table_counts_match": true
+}
