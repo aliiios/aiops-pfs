@@ -174,8 +174,12 @@ def test_incident_counters_on_known_data(grafana_db):
     assert scalar("Resolus sur la periode/A") == 1
     active = grafana_db.execute(render(queries["Incidents actifs/A"])).fetchall()
     assert len(active) == 2
-    methods = grafana_db.execute(render(queries["Score d'anomalie ($metric) par methode/A"])).fetchall()
-    assert sorted(m[1] for m in methods) == ["isolation_forest", "static"]  # missing exclu
+    static = grafana_db.execute(render(queries["Score static ($metric) : distance au seuil/A"])).fetchall()
+    assert [m[1] for m in static] == ["static"]                       # missing exclu
+    learned = grafana_db.execute(render(queries["Score ML ($metric) : mad, isolation_forest/A"])).fetchall()
+    assert [m[1] for m in learned] == ["isolation_forest"]
+    age = scalar("Fraicheur ML/A")
+    assert 0 <= age < 180
     forecast = grafana_db.execute(render(queries["Disque : reel (Prometheus) vs prevu a +5 min (ML)/B"])).fetchall()
     assert [(f[1], f[2]) for f in forecast] == [("prevu linear", 92.0)]
     targets = grafana_db.execute(render(queries["variable target"])).fetchall()
@@ -197,5 +201,38 @@ def test_unknown_is_never_shown_as_healthy():
             continue
         d = p["fieldConfig"]["defaults"]
         assert d["thresholds"]["steps"][0]["color"] not in ("green", "semi-dark-green", "light-green"), p["title"]
+        if p["title"] == "Fraicheur ML":
+            assert d["mappings"][0]["options"]["result"]["color"] == "red"   # aucun resultat = rouge
+            continue
         zero = d["mappings"][0]["options"]["0"]
         assert zero["color"] == "green", p["title"]
+
+
+def test_incident_counters_are_guarded_by_ml_freshness():
+    """Review M1 sur #52 : un 0 n'est affiche que si les donnees ML sont fraiches."""
+    for p in all_panels(dashboards()["aiops-incidents.json"]):
+        if p["type"] == "stat" and p["title"] != "Fraicheur ML":
+            raw = p["targets"][0]["rawSql"]
+            assert "max(window_end) FROM v_results" in raw and "CASE WHEN" in raw, p["title"]
+            assert p["fieldConfig"]["defaults"]["noValue"].startswith("UNKNOWN")
+
+
+@needs_db
+def test_stale_or_absent_ml_data_never_shows_zero(grafana_db):
+    """ML arrete (dernier resultat vieux de 2 h) ou jamais lance : compteurs NULL, pas 0."""
+    import psycopg
+
+    queries = dict(sql_queries(dashboards()["aiops-incidents.json"]))
+    counters = ["Incidents ouverts/A", "Incidents inconnus/A", "Instables (flapping)/A",
+                "Resolus sur la periode/A"]
+    with psycopg.connect(ADMIN_URL, autocommit=True) as admin:
+        admin.execute("UPDATE analysis_results SET window_end = window_end - interval '2 hours', "
+                      "future_ts = future_ts - interval '2 hours'")
+        for label in counters:
+            assert grafana_db.execute(render(queries[label])).fetchone()[0] is None, label
+        assert grafana_db.execute(render(queries["Fraicheur ML/A"])).fetchone()[0] > 180
+
+        admin.execute("DELETE FROM analysis_results")
+        for label in counters:
+            assert grafana_db.execute(render(queries[label])).fetchone()[0] is None, label
+        assert grafana_db.execute(render(queries["Fraicheur ML/A"])).fetchone()[0] is None

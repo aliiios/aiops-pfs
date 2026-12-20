@@ -8,7 +8,7 @@
   ],
   "timezone": "utc",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "editable": false,
   "refresh": "30s",
   "time": {
@@ -78,8 +78,8 @@
     {
       "id": 2,
       "type": "stat",
-      "title": "Incidents ouverts",
-      "description": "Incidents actifs avec un signal anormal.",
+      "title": "Fraicheur ML",
+      "description": "Age du dernier resultat ML (v_results). Vert < 180 s ; rouge au-dela ou si aucun resultat : les compteurs passent alors en UNKNOWN.",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "aiops-postgres"
@@ -87,12 +87,95 @@
       "gridPos": {
         "x": 0,
         "y": 1,
-        "w": 6,
+        "w": 4,
         "h": 4
       },
       "fieldConfig": {
         "defaults": {
-          "noValue": "UNKNOWN",
+          "unit": "s",
+          "decimals": 0,
+          "noValue": "AUCUN RESULTAT ML",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 180
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null",
+                "result": {
+                  "text": "AUCUN RESULTAT ML",
+                  "color": "red",
+                  "index": 0
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "aiops-postgres"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT EXTRACT(EPOCH FROM (now() - max(window_end))) AS \"Age\" FROM v_results"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Incidents ouverts",
+      "description": "Incidents actifs avec un signal anormal. UNKNOWN si les donnees ML ne sont pas fraiches.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "aiops-postgres"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 1,
+        "w": 5,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "UNKNOWN (ML arrete ou en retard)",
           "color": {
             "mode": "thresholds"
           },
@@ -147,12 +230,12 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT count(*) AS \"Ouverts\" FROM v_incidents WHERE status = 'open'"
+          "rawSql": "SELECT CASE WHEN (SELECT max(window_end) FROM v_results) >= now() - interval '180 seconds' THEN (SELECT count(*) FROM v_incidents WHERE status = 'open') END AS \"Ouverts\""
         }
       ]
     },
     {
-      "id": 3,
+      "id": 4,
       "type": "stat",
       "title": "Incidents inconnus",
       "description": "Incidents actifs sans donnees fiables : jamais consideres comme gueris.",
@@ -161,14 +244,14 @@
         "uid": "aiops-postgres"
       },
       "gridPos": {
-        "x": 6,
+        "x": 9,
         "y": 1,
-        "w": 6,
+        "w": 5,
         "h": 4
       },
       "fieldConfig": {
         "defaults": {
-          "noValue": "UNKNOWN",
+          "noValue": "UNKNOWN (ML arrete ou en retard)",
           "color": {
             "mode": "thresholds"
           },
@@ -223,12 +306,12 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT count(*) AS \"Inconnus\" FROM v_incidents WHERE status = 'unknown'"
+          "rawSql": "SELECT CASE WHEN (SELECT max(window_end) FROM v_results) >= now() - interval '180 seconds' THEN (SELECT count(*) FROM v_incidents WHERE status = 'unknown') END AS \"Inconnus\""
         }
       ]
     },
     {
-      "id": 4,
+      "id": 5,
       "type": "stat",
       "title": "Instables (flapping)",
       "description": "Incidents actifs rouverts au moins FLAP_THRESHOLD fois.",
@@ -237,14 +320,14 @@
         "uid": "aiops-postgres"
       },
       "gridPos": {
-        "x": 12,
+        "x": 14,
         "y": 1,
-        "w": 6,
+        "w": 5,
         "h": 4
       },
       "fieldConfig": {
         "defaults": {
-          "noValue": "UNKNOWN",
+          "noValue": "UNKNOWN (ML arrete ou en retard)",
           "color": {
             "mode": "thresholds"
           },
@@ -299,12 +382,12 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT count(*) AS \"Instables\" FROM v_incidents WHERE status IN ('open','unknown') AND flapping"
+          "rawSql": "SELECT CASE WHEN (SELECT max(window_end) FROM v_results) >= now() - interval '180 seconds' THEN (SELECT count(*) FROM v_incidents WHERE status IN ('open','unknown') AND flapping) END AS \"Instables\""
         }
       ]
     },
     {
-      "id": 5,
+      "id": 6,
       "type": "stat",
       "title": "Resolus sur la periode",
       "description": "Incidents fermes (avec preuve) pendant la periode affichee.",
@@ -313,14 +396,14 @@
         "uid": "aiops-postgres"
       },
       "gridPos": {
-        "x": 18,
+        "x": 19,
         "y": 1,
-        "w": 6,
+        "w": 5,
         "h": 4
       },
       "fieldConfig": {
         "defaults": {
-          "noValue": "UNKNOWN",
+          "noValue": "UNKNOWN (ML arrete ou en retard)",
           "color": {
             "mode": "thresholds"
           },
@@ -375,12 +458,12 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT count(*) AS \"Resolus\" FROM v_incidents WHERE status = 'resolved' AND $__timeFilter(resolved_at)"
+          "rawSql": "SELECT CASE WHEN (SELECT max(window_end) FROM v_results) >= now() - interval '180 seconds' THEN (SELECT count(*) FROM v_incidents WHERE status = 'resolved' AND $__timeFilter(resolved_at)) END AS \"Resolus\""
         }
       ]
     },
     {
-      "id": 6,
+      "id": 7,
       "type": "table",
       "title": "Incidents actifs",
       "description": "Un seul incident actif par (cible, type).",
@@ -396,7 +479,7 @@
       },
       "fieldConfig": {
         "defaults": {
-          "noValue": "Aucun incident"
+          "noValue": "Aucun incident (verifier Fraicheur ML en haut a gauche)"
         },
         "overrides": [
           {
@@ -506,7 +589,7 @@
       ]
     },
     {
-      "id": 7,
+      "id": 8,
       "type": "table",
       "title": "Historique des incidents (periode)",
       "description": "Incidents ouverts ou mis a jour pendant la periode affichee (200 max).",
@@ -522,7 +605,7 @@
       },
       "fieldConfig": {
         "defaults": {
-          "noValue": "Aucun incident"
+          "noValue": "Aucun incident (verifier Fraicheur ML en haut a gauche)"
         },
         "overrides": [
           {
@@ -632,7 +715,7 @@
       ]
     },
     {
-      "id": 8,
+      "id": 9,
       "type": "row",
       "title": "Resultats ML pour la cible $target",
       "collapsed": false,
@@ -645,18 +728,18 @@
       "panels": []
     },
     {
-      "id": 9,
+      "id": 10,
       "type": "timeseries",
-      "title": "Score d'anomalie ($metric) par methode",
+      "title": "Score static ($metric) : distance au seuil",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "aiops-postgres"
       },
-      "description": "Un point par fenetre de 60 s et par methode ML ; ligne pointillee = seuil. Seuls les resultats quality = valid sont affiches.",
+      "description": "Methode static : score = valeur - limite (points de %), seuil stocke = 0 ; au-dessus de 0 = anormal.",
       "gridPos": {
         "x": 0,
         "y": 21,
-        "w": 12,
+        "w": 8,
         "h": 9
       },
       "fieldConfig": {
@@ -715,7 +798,7 @@
           "format": "time_series",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT window_end AS time, method AS metric, score AS value FROM v_results WHERE kind = 'anomaly' AND target_id = '$target' AND metric = '$metric' AND quality = 'valid' AND $__timeFilter(window_end) ORDER BY 1"
+          "rawSql": "SELECT window_end AS time, method AS metric, score AS value FROM v_results WHERE kind = 'anomaly' AND target_id = '$target' AND metric = '$metric' AND quality = 'valid' AND method = 'static' AND $__timeFilter(window_end) ORDER BY 1"
         },
         {
           "datasource": {
@@ -726,12 +809,98 @@
           "format": "time_series",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT window_end AS time, method || ' (seuil)' AS metric, threshold AS value FROM v_results WHERE kind = 'anomaly' AND target_id = '$target' AND metric = '$metric' AND quality = 'valid' AND $__timeFilter(window_end) ORDER BY 1"
+          "rawSql": "SELECT window_end AS time, method || ' (seuil)' AS metric, threshold AS value FROM v_results WHERE kind = 'anomaly' AND target_id = '$target' AND metric = '$metric' AND quality = 'valid' AND method = 'static' AND $__timeFilter(window_end) ORDER BY 1"
         }
       ]
     },
     {
-      "id": 10,
+      "id": 11,
+      "type": "timeseries",
+      "title": "Score ML ($metric) : mad, isolation_forest",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "aiops-postgres"
+      },
+      "description": "Methodes apprises : score propre a chaque methode, compare a son seuil (pointilles).",
+      "gridPos": {
+        "x": 8,
+        "y": 21,
+        "w": 8,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "UNKNOWN (aucun resultat valide)",
+          "custom": {
+            "drawStyle": "line",
+            "showPoints": "auto",
+            "spanNulls": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*seuil.*"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "aiops-postgres"
+          },
+          "refId": "A",
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT window_end AS time, method AS metric, score AS value FROM v_results WHERE kind = 'anomaly' AND target_id = '$target' AND metric = '$metric' AND quality = 'valid' AND method IN ('mad', 'isolation_forest') AND $__timeFilter(window_end) ORDER BY 1"
+        },
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "aiops-postgres"
+          },
+          "refId": "B",
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT window_end AS time, method || ' (seuil)' AS metric, threshold AS value FROM v_results WHERE kind = 'anomaly' AND target_id = '$target' AND metric = '$metric' AND quality = 'valid' AND method IN ('mad', 'isolation_forest') AND $__timeFilter(window_end) ORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 12,
       "type": "timeseries",
       "title": "Disque : reel (Prometheus) vs prevu a +5 min (ML)",
       "datasource": {
@@ -740,9 +909,9 @@
       },
       "description": "Courbe pleine = utilisation reelle ; courbes de prevision placees a l'instant predit (future_ts) ; ligne rouge = seuil.",
       "gridPos": {
-        "x": 12,
+        "x": 16,
         "y": 21,
-        "w": 12,
+        "w": 8,
         "h": 9
       },
       "fieldConfig": {
@@ -841,7 +1010,7 @@
       ]
     },
     {
-      "id": 11,
+      "id": 13,
       "type": "piechart",
       "title": "Qualite des resultats ML (periode)",
       "datasource": {
@@ -940,7 +1109,7 @@
       ]
     },
     {
-      "id": 12,
+      "id": 14,
       "type": "table",
       "title": "Derniers resultats ML ($target)",
       "datasource": {
