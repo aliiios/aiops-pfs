@@ -1,3 +1,4 @@
+
 import csv
 import json
 import tempfile
@@ -198,6 +199,10 @@ class TestDatasetExporter(unittest.TestCase):
             )
 
         self.assertTrue(
+            (path / "phase_audit.csv").is_file()
+        )
+
+        self.assertTrue(
             (path / "manifest.json").is_file()
         )
 
@@ -215,21 +220,17 @@ class TestDatasetExporter(unittest.TestCase):
 
             reader = csv.DictReader(file)
 
-            self.assertNotIn(
-                "label", reader.fieldnames
-            )
-
-            self.assertNotIn(
-                "run_id", reader.fieldnames
-            )
-
-            self.assertNotIn(
-                "partition", reader.fieldnames
-            )
-
-            self.assertNotIn(
-                "evidence_ref", reader.fieldnames
-            )
+            for name in (
+                "label",
+                "run_id",
+                "partition",
+                "evidence_ref",
+                "phase",
+            ):
+                self.assertNotIn(
+                    name,
+                    reader.fieldnames,
+                )
 
     def test_ground_truth_separate(self):
 
@@ -250,6 +251,10 @@ class TestDatasetExporter(unittest.TestCase):
         self.assertEqual(
             row["run_id"],
             self.runs[-1].run_id,
+        )
+
+        self.assertEqual(
+            row["phase"], ""
         )
 
     def test_null_preserved(self):
@@ -281,6 +286,10 @@ class TestDatasetExporter(unittest.TestCase):
         )
 
         self.assertEqual(
+            manifest["manifest_version"], 2
+        )
+
+        self.assertEqual(
             manifest["dataset_version"],
             "dataset-v1",
         )
@@ -304,7 +313,7 @@ class TestDatasetExporter(unittest.TestCase):
         )
 
         self.assertEqual(
-            len(manifest["files"]), 6
+            len(manifest["files"]), 7
         )
 
     def test_sha256_integrity(self):
@@ -315,7 +324,7 @@ class TestDatasetExporter(unittest.TestCase):
             path / "SHA256SUMS"
         ).read_text().splitlines()
 
-        self.assertEqual(len(lines), 7)
+        self.assertEqual(len(lines), 8)
 
         for line in lines:
 

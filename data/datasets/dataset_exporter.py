@@ -1,3 +1,4 @@
+
 """Export immutable, versioned ML datasets with integrity checks."""
 
 import csv
@@ -21,8 +22,10 @@ from data.datasets.dataset_splitter import (
     SplitResult,
 )
 
+from data.datasets.window_labeler import PHASE_LABELS
 
-MANIFEST_VERSION = 1
+
+MANIFEST_VERSION = 2
 
 
 FEATURE_COLUMNS = (
@@ -42,6 +45,15 @@ GROUND_TRUTH_COLUMNS = (
     "run_id",
     "label",
     "evidence_ref",
+    "phase",
+)
+
+
+AUDIT_COLUMNS = (
+    *GROUND_TRUTH_COLUMNS,
+    "assignment_status",
+    "assignment_reason",
+    "exclusion_reason",
 )
 
 
@@ -55,7 +67,6 @@ def sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
 
     with path.open("rb") as source:
-
         for chunk in iter(
             lambda: source.read(1024 * 1024),
             b"",
@@ -166,6 +177,18 @@ def ground_truth_to_csv_row(assignment) -> dict:
             "Missing ground-truth evidence"
         )
 
+    if assignment.phase is not None and (
+        assignment.phase not in (
+            "baseline",
+            "fault",
+        )
+        or PHASE_LABELS[assignment.phase]
+        != assignment.label
+    ):
+        raise DatasetExportError(
+            "Invalid eligible phase or label"
+        )
+
     return {
         "target_id": assignment.target_id,
         "window_end": (
@@ -174,6 +197,7 @@ def ground_truth_to_csv_row(assignment) -> dict:
         "run_id": assignment.run_id,
         "label": assignment.label,
         "evidence_ref": assignment.evidence_ref,
+        "phase": assignment.phase or "",
     }
 
 
@@ -188,8 +212,10 @@ def validate_split(
         )
 
     source_features = {
-        (feature.target_id, feature.window_end):
-        feature
+        (
+            feature.target_id,
+            feature.window_end,
+        ): feature
         for feature in snapshot.features
     }
 
@@ -200,6 +226,19 @@ def validate_split(
 
     exported_keys = set()
     observed_run_partitions = {}
+
+    phased_run_ids = {
+        row.assignment.run_id
+        for rows in result.partitions.values()
+        for row in rows
+        if row.assignment.phase is not None
+    }
+
+    phased_run_ids.update(
+        row.assignment.run_id
+        for row in result.excluded_rows
+        if row.assignment.phase is not None
+    )
 
     for partition in PARTITIONS:
 
@@ -257,6 +296,25 @@ def validate_split(
                     "Training partition contains anomalies"
                 )
 
+            # Validate phase and label consistency.
+            ground_truth_to_csv_row(assignment)
+
+            if (
+                assignment.run_id in phased_run_ids
+                and assignment.phase is None
+            ):
+                raise DatasetExportError(
+                    "Mixed whole-run and phased ground truth"
+                )
+
+            if (
+                partition == "train"
+                and assignment.run_id in phased_run_ids
+            ):
+                raise DatasetExportError(
+                    "Training partition contains phased runs"
+                )
+
             previous_partition = (
                 observed_run_partitions.get(
                     assignment.run_id
@@ -282,17 +340,113 @@ def validate_split(
             "Run partition metadata is inconsistent"
         )
 
-    excluded_count = sum(
-        result.exclusion_counts.values()
-    )
+    # Validate every excluded window individually.
+    excluded_keys = set()
+    observed_exclusions = Counter()
+
+    for item in result.excluded_rows:
+
+        assignment = item.assignment
+
+        key = (
+            assignment.target_id,
+            assignment.window_end,
+        )
+
+        if key not in source_features:
+            raise DatasetExportError(
+                "Unknown excluded feature"
+            )
+
+        if key in exported_keys:
+            raise DatasetExportError(
+                "Feature is both exported and excluded"
+            )
+
+        if key in excluded_keys:
+            raise DatasetExportError(
+                "Duplicate excluded feature"
+            )
+
+        if (
+            not isinstance(item.reason, str)
+            or not item.reason.strip()
+        ):
+            raise DatasetExportError(
+                "Missing exclusion reason"
+            )
+
+        excluded_keys.add(key)
+
+        observed_exclusions[item.reason] += 1
 
     if (
-        len(exported_keys) + excluded_count
-        != len(snapshot.features)
+        dict(observed_exclusions)
+        != result.exclusion_counts
+    ):
+        raise DatasetExportError(
+            "Exclusion counts do not match audit rows"
+        )
+
+    # Every source window must be exported or audited.
+    if (
+        exported_keys | excluded_keys
+        != set(source_features)
     ):
         raise DatasetExportError(
             "Feature accounting is inconsistent"
         )
+
+
+def write_phase_audit(
+    path: Path,
+    excluded_rows: list,
+) -> None:
+    """Write every excluded window without exposing it to ML fitting."""
+
+    ordered = sorted(
+        excluded_rows,
+        key=lambda item: (
+            item.assignment.window_end,
+            item.assignment.target_id,
+        ),
+    )
+
+    with path.open(
+        "w",
+        encoding="utf-8",
+        newline="",
+    ) as file:
+
+        writer = csv.DictWriter(
+            file,
+            fieldnames=AUDIT_COLUMNS,
+            lineterminator="\n",
+        )
+
+        writer.writeheader()
+
+        for item in ordered:
+
+            assignment = item.assignment
+
+            writer.writerow({
+                "target_id": assignment.target_id,
+                "window_end": (
+                    assignment.window_end.isoformat()
+                ),
+                "run_id": assignment.run_id or "",
+                "label": assignment.label or "",
+                "evidence_ref": (
+                    assignment.evidence_ref or ""
+                ),
+                "phase": assignment.phase or "",
+                "assignment_status": assignment.status,
+                "assignment_reason": (
+                    assignment.reason or ""
+                ),
+                "exclusion_reason": item.reason,
+            })
 
 
 def write_partition(
@@ -303,10 +457,10 @@ def write_partition(
     directory.mkdir()
 
     feature_path = directory / "features.csv"
-
     truth_path = directory / "ground_truth.csv"
 
     labels = Counter()
+    phases = Counter()
     run_ids = set()
 
     ordered_rows = sorted(
@@ -360,6 +514,10 @@ def write_partition(
 
             labels[row.assignment.label] += 1
 
+            phases[
+                row.assignment.phase or "unphased"
+            ] += 1
+
             run_ids.add(
                 row.assignment.run_id
             )
@@ -370,6 +528,9 @@ def write_partition(
         "run_ids": sorted(run_ids),
         "label_counts": dict(
             sorted(labels.items())
+        ),
+        "phase_counts": dict(
+            sorted(phases.items())
         ),
         "first_window": (
             ordered_rows[0]
@@ -412,7 +573,9 @@ def build_manifest(
             "run_id": run.run_id,
             "target_id": run.target_id,
             "scenario": run.scenario,
-            "start_utc": run.start_utc.isoformat(),
+            "start_utc": (
+                run.start_utc.isoformat()
+            ),
             "end_utc": run.end_utc.isoformat(),
             "config_hash": run.config_hash,
             "partition": partition,
@@ -422,6 +585,11 @@ def build_manifest(
         raise DatasetExportError(
             "Selected run metadata is incomplete"
         )
+
+    excluded_phase_counts = Counter(
+        item.assignment.phase or "unphased"
+        for item in result.excluded_rows
+    )
 
     return {
         "manifest_version": MANIFEST_VERSION,
@@ -467,6 +635,7 @@ def build_manifest(
                 result.config.embargo.total_seconds()
             ),
             "training_labels": ["normal"],
+            "phased_runs": "evaluation_only",
         },
 
         "format": {
@@ -479,12 +648,31 @@ def build_manifest(
             "ground_truth_columns": list(
                 GROUND_TRUTH_COLUMNS
             ),
+            "phase_audit_columns": list(
+                AUDIT_COLUMNS
+            ),
         },
 
         "partitions": partition_metadata,
         "runs": selected_runs,
         "total_rows": result.total_rows,
         "exclusion_counts": result.exclusion_counts,
+
+        "phase_audit": {
+            "path": "phase_audit.csv",
+            "row_count": len(
+                result.excluded_rows
+            ),
+            "phase_counts": dict(
+                sorted(
+                    excluded_phase_counts.items()
+                )
+            ),
+            "reason_counts": (
+                result.exclusion_counts
+            ),
+        },
+
         "files": checksums,
     }
 
@@ -575,6 +763,19 @@ def export_dataset(
                     "sha256": sha256_file(path),
                     "size_bytes": path.stat().st_size,
                 }
+
+        # Export the complete exclusion audit.
+        audit_path = staging / "phase_audit.csv"
+
+        write_phase_audit(
+            audit_path,
+            result.excluded_rows,
+        )
+
+        checksums["phase_audit.csv"] = {
+            "sha256": sha256_file(audit_path),
+            "size_bytes": audit_path.stat().st_size,
+        }
 
         manifest = build_manifest(
             snapshot,
