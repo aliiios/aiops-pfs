@@ -5,9 +5,12 @@
 - AIOPS_DATABASE_URL defini -> lit analysis_results et ecrit incidents /
   incident_events / cursors dans PostgreSQL (reprise apres redemarrage) ;
 - sinon                     -> fixtures JSON + stockage en memoire (dev).
+- PROMETHEUS_URL defini     -> sonde Blackbox reelle (resolution des incidents d'application) ;
+  sinon les applications restent "unknown" (jamais de resolution sans preuve).
 """
 
 import argparse
+import os
 import logging
 import time
 from datetime import datetime, timezone
@@ -16,7 +19,14 @@ from aiops_api.deps import get_database_url, get_repository
 from aiops_api.repositories.incident_store import InMemoryIncidentStore
 from aiops_api.repositories.postgres_incident_store import PostgresIncidentStore
 from aiops_api.repositories.postgres_repository import PostgresRepository
-from aiops_api.worker.incident_worker import IncidentWorker
+from aiops_api.services.blackbox_probe import PrometheusProbe
+from aiops_api.worker.incident_worker import IncidentWorker, ProbeFn, default_probe
+
+
+def build_probe() -> ProbeFn:
+    """PROMETHEUS_URL defini -> vraie sonde Blackbox ; sinon sonde prudente (unknown)."""
+    url = os.environ.get("PROMETHEUS_URL")
+    return PrometheusProbe(url) if url else default_probe
 
 
 def build_worker() -> IncidentWorker:
@@ -26,11 +36,13 @@ def build_worker() -> IncidentWorker:
         return IncidentWorker(
             fetch_results=repo.list_results_for_window,
             store=PostgresIncidentStore(database_url),
+            probe=build_probe(),
         )
     fixtures = get_repository()
     return IncidentWorker(
         fetch_results=lambda window: fixtures.list_results(),
         store=InMemoryIncidentStore(),
+        probe=build_probe(),
     )
 
 

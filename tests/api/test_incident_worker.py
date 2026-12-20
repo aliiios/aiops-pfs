@@ -47,7 +47,7 @@ def setup():
     source = FakeSource()
     store = InMemoryIncidentStore()
     probe_state = {"value": "ok"}
-    worker = IncidentWorker(source, store, probe=lambda t: probe_state["value"])
+    worker = IncidentWorker(source, store, probe=lambda t, w=None: probe_state["value"])
     return worker, source, store, probe_state
 
 

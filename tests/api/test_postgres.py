@@ -70,7 +70,7 @@ def insert_anomaly(conn, m: int, flag: bool, target: str = "s1.host") -> None:
 def new_worker() -> "IncidentWorker":
     repo = PostgresRepository(API_URL)
     return IncidentWorker(
-        repo.list_results_for_window, PostgresIncidentStore(API_URL), probe=lambda t: "ok"
+        repo.list_results_for_window, PostgresIncidentStore(API_URL), probe=lambda t, w=None: "ok"
     )
 
 
@@ -182,7 +182,7 @@ def test_failed_window_is_fully_rolled_back(admin):
     insert_anomaly(admin, 0, True, "s1.host")
     insert_anomaly(admin, 0, True, "s2.host")
 
-    def broken(target_id: str):
+    def broken(target_id: str, window=None):
         if target_id == "s2.host":
             raise RuntimeError("probe crashed")
         return "ok"
@@ -194,7 +194,7 @@ def test_failed_window_is_fully_rolled_back(admin):
     assert db_incidents(admin) == []
     assert db_events(admin) == []
 
-    w.probe = lambda t: "ok"
+    w.probe = lambda t, w=None: "ok"
     w.run_once(now_for(0))
     assert len(db_incidents(admin)) == 2
 
