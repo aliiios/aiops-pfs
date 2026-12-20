@@ -48,7 +48,8 @@ def test_query_targets_the_window_itself_not_now():
     probe("s3.lab-api", W)
     ((url, params, timeout),) = calls
     assert url == "http://prom:9090/api/v1/query"
-    assert params["query"] == 'min_over_time(probe_success{job="blackbox", target_id="s3.lab-api"}[1m])'
+    s = 'probe_success{job="blackbox", target_id="s3.lab-api"}'
+    assert params["query"] == f"min_over_time({s}[1m]) and count_over_time({s}[1m]) >= 3"
     assert params["time"] == f"{W.timestamp():.3f}"
     assert timeout == 3.0
 
@@ -87,6 +88,23 @@ def test_missing_window_is_unknown():
     probe, calls = probe_with(body("1"))
     assert probe("s3.lab-api") == "unknown"
     assert calls == []
+
+
+# --- couverture des echantillons (review M1 sur #53) ---------------------------------
+
+def test_insufficient_probe_samples_is_unknown():
+    """Trop peu de sondes dans la minute : Prometheus ne renvoie aucune serie -> unknown."""
+    probe, calls = probe_with({"status": "success", "data": {"resultType": "vector", "result": []}})
+    assert probe("s3.lab-api", W) == "unknown"
+    assert "count_over_time(" in calls[0][1]["query"] and ">= 3" in calls[0][1]["query"]
+
+
+def test_min_samples_is_configurable_and_validated():
+    probe, calls = probe_with(body("1"))
+    PrometheusProbe("http://prom", fetch=probe.fetch, min_samples=4)("s3.lab-api", W)
+    assert calls[-1][1]["query"].endswith(">= 4")
+    with pytest.raises(ValueError):
+        PrometheusProbe("http://prom", min_samples=0)
 
 
 # --- vrai HTTP : faux Prometheus local ------------------------------------------
@@ -186,3 +204,11 @@ LIVE = os.environ.get("AIOPS_TEST_PROMETHEUS_URL")
 def test_live_prometheus_answers_for_lab_api():
     window = datetime.now(timezone.utc).replace(second=0, microsecond=0) - timedelta(minutes=1)
     assert PrometheusProbe(LIVE)("s3.lab-api", window) in ("ok", "failed")
+
+
+@pytest.mark.skipif(not LIVE, reason="AIOPS_TEST_PROMETHEUS_URL not set")
+def test_live_coverage_guard_really_filters_in_promql():
+    """Vrai Prometheus : exiger plus de sondes qu'il n'en existe (> 4/min) donne unknown."""
+    window = datetime.now(timezone.utc).replace(second=0, microsecond=0) - timedelta(minutes=1)
+    assert PrometheusProbe(LIVE, min_samples=3)("s3.lab-api", window) in ("ok", "failed")
+    assert PrometheusProbe(LIVE, min_samples=50)("s3.lab-api", window) == "unknown"

@@ -288,6 +288,7 @@ def test_api_filters_and_limits_in_sql(admin, monkeypatch):
     assert [i["target_id"] for i in body["items"]] == ["s2.host"]
 
 
+
 def test_first_start_with_late_ml_does_not_skip_the_first_window(admin):
     """Review M1 sur #48, contre PostgreSQL : aucun curseur, resultat ML en retard."""
     w = new_worker()

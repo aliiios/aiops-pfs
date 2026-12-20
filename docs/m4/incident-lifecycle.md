@@ -64,7 +64,8 @@ Contrainte : délai cible début de panne → alerte visible **≤ 120 s** (obje
 | `failed` | sonde en échec | **non** |
 
 **Branchement réel** (`services/blackbox_probe.py`, activé par `PROMETHEUS_URL`) : pour une fenêtre W,
-le worker demande à Prometheus `min_over_time(probe_success{job="blackbox", target_id="..."}[1m])`
+le worker demande à Prometheus
+`min_over_time(probe_success{...}[1m]) and count_over_time(probe_success{...}[1m]) >= 3`
 **à l'instant W** (la fenêtre elle-même, pas « maintenant » : une fenêtre rattrapée est jugée sur ce qui s'est passé pendant cette fenêtre).
 
 | Réponse de Prometheus | Sonde |
@@ -72,6 +73,9 @@ le worker demande à Prometheus `min_over_time(probe_success{job="blackbox", tar
 | 1 (toutes les sondes de la minute ont réussi) | `ok` |
 | 0 (au moins un échec pendant la minute) | `failed` |
 | aucune série, plusieurs séries, erreur, délai dépassé (3 s), Prometheus injoignable | `unknown` |
+| moins de 3 sondes dans la minute (4 attendues avec un scrape de 15 s) | `unknown` |
+
+Couverture (review M1) : sans le `count_over_time`, une seule sonde réussie sur 4 suffirait à dire `ok`.
 
 Sans `PROMETHEUS_URL`, `default_probe()` donne `unknown` aux applications : aucune résolution sans preuve.
 
