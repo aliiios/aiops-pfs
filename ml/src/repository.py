@@ -102,3 +102,112 @@ class PostgresRepository:
             )
 
             return [_normalize_row(row) for row in cursor.fetchall()]
+
+    def upsert_results(self, results: list[dict]) -> int:
+        """Persist analysis results without downgrading quality."""
+        if not results:
+            return 0
+
+        affected = 0
+
+        with self.connection.cursor() as cursor:
+            for result in results:
+                cursor.execute(
+                    """
+                    INSERT INTO public.analysis_results AS stored (
+                        result_id,
+                        target_id,
+                        window_end,
+                        future_ts,
+                        model_version,
+                        kind,
+                        metric,
+                        method,
+                        unit,
+                        quality,
+                        score,
+                        value,
+                        threshold,
+                        eta_s,
+                        horizon_s,
+                        is_anomaly,
+                        breach_predicted
+                    )
+                    VALUES (
+                        %(result_id)s::uuid,
+                        %(target_id)s,
+                        %(window_end)s::timestamptz,
+                        %(future_ts)s::timestamptz,
+                        %(model_version)s,
+                        %(kind)s,
+                        %(metric)s,
+                        %(method)s,
+                        %(unit)s,
+                        %(quality)s,
+                        %(score)s,
+                        %(value)s,
+                        %(threshold)s,
+                        %(eta_s)s,
+                        %(horizon_s)s,
+                        %(is_anomaly)s,
+                        %(breach_predicted)s
+                    )
+                    ON CONFLICT (
+                        target_id,
+                        window_end,
+                        model_version,
+                        kind,
+                        metric,
+                        method,
+                        horizon_s
+                    )
+                    DO UPDATE SET
+                        future_ts = EXCLUDED.future_ts,
+                        unit = EXCLUDED.unit,
+                        quality = EXCLUDED.quality,
+                        score = EXCLUDED.score,
+                        value = EXCLUDED.value,
+                        threshold = EXCLUDED.threshold,
+                        eta_s = EXCLUDED.eta_s,
+                        is_anomaly = EXCLUDED.is_anomaly,
+                        breach_predicted = EXCLUDED.breach_predicted
+                    WHERE
+                        CASE EXCLUDED.quality
+                            WHEN 'valid' THEN 2
+                            WHEN 'partial' THEN 1
+                            ELSE 0
+                        END
+                        >=
+                        CASE stored.quality
+                            WHEN 'valid' THEN 2
+                            WHEN 'partial' THEN 1
+                            ELSE 0
+                        END
+                    AND ROW(
+                        stored.future_ts,
+                        stored.unit,
+                        stored.quality,
+                        stored.score,
+                        stored.value,
+                        stored.threshold,
+                        stored.eta_s,
+                        stored.is_anomaly,
+                        stored.breach_predicted
+                    ) IS DISTINCT FROM ROW(
+                        EXCLUDED.future_ts,
+                        EXCLUDED.unit,
+                        EXCLUDED.quality,
+                        EXCLUDED.score,
+                        EXCLUDED.value,
+                        EXCLUDED.threshold,
+                        EXCLUDED.eta_s,
+                        EXCLUDED.is_anomaly,
+                        EXCLUDED.breach_predicted
+                    )
+                    """,
+                    result,
+                )
+
+                affected += cursor.rowcount
+
+        return affected
