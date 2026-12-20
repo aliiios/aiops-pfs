@@ -39,7 +39,12 @@ class StoredEpisode:
     last_normal_at: datetime | None = None
 
 
+class WorkerLockError(RuntimeError):
+    """Un autre worker d'incidents tient deja le verrou : celui-ci attend (standby)."""
+
+
 class IncidentStore(Protocol):
+    def acquire_lock(self) -> None: ...
     def get_cursor(self) -> datetime | None: ...
     def load_episodes(self, resolved_since: datetime) -> list[StoredEpisode]: ...
     def save(
@@ -59,6 +64,9 @@ class InMemoryIncidentStore:
         self._pending_events: list[IncidentEvent] = []
 
     # --- reprise -------------------------------------------------------
+    def acquire_lock(self) -> None:
+        """En memoire : un seul processus par definition, rien a verrouiller."""
+
     def get_cursor(self) -> datetime | None:
         return self._cursor
 

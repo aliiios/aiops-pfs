@@ -11,7 +11,16 @@ import psycopg
 from psycopg.rows import dict_row
 
 from aiops_api.models.incident import Incident
-from aiops_api.repositories.incident_store import WORKER_CURSOR, IncidentEvent, StoredEpisode
+from aiops_api.repositories.incident_store import (
+    WORKER_CURSOR,
+    IncidentEvent,
+    StoredEpisode,
+    WorkerLockError,
+)
+
+# Verrou consultatif PostgreSQL (advisory lock) de SESSION : un seul worker d'incidents
+# a la fois. Il survit aux commit/rollback et disparait avec la connexion (crash = libere).
+WORKER_LOCK_KEY = 0x41494F5053_4D34  # "AIOPS" "M4"
 
 _INCIDENT_COLUMNS = (
     "incident_id, target_id, type, severity, status, reason, opened_at, updated_at, "
@@ -63,13 +72,26 @@ class PostgresIncidentStore:
         self.conninfo = conninfo
         self.connect_timeout = connect_timeout
         self._conn: psycopg.Connection | None = None
+        self._locked = False
 
     def _connection(self) -> psycopg.Connection:
         if self._conn is None or self._conn.closed:
             self._conn = psycopg.connect(
                 self.conninfo, connect_timeout=self.connect_timeout, row_factory=dict_row
             )
+            self._locked = False  # nouvelle connexion = verrou a reprendre
         return self._conn
+
+    def acquire_lock(self) -> None:
+        """Prend le verrou du worker, sans attendre ; leve WorkerLockError s'il est deja pris."""
+        conn = self._connection()
+        if self._locked:
+            return
+        row = conn.execute("SELECT pg_try_advisory_lock(%s) AS ok", (WORKER_LOCK_KEY,)).fetchone()
+        conn.commit()  # ne pas laisser de transaction ouverte ; le verrou de session reste
+        if not row["ok"]:
+            raise WorkerLockError("another incident worker holds the lock")
+        self._locked = True
 
     # --- reprise -------------------------------------------------------
     def get_cursor(self) -> datetime | None:
@@ -112,9 +134,10 @@ class PostgresIncidentStore:
         try:
             self._conn.rollback()
         except psycopg.Error:
-            self.close()
+            self.close()  # connexion cassee : verrou perdu, il sera repris au rechargement
 
     def close(self) -> None:
         if self._conn is not None:
-            self._conn.close()
+            self._conn.close()  # libere aussi le verrou de session
             self._conn = None
+        self._locked = False

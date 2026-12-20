@@ -28,7 +28,8 @@ Inhibitions : `AIOpsApiDown` masque les alertes d'incident ; `AIOpsIncidentSourc
 ## 3. Webhook `POST /internal/v1/notifications`
 
 - **Authentification** : `Authorization: Bearer <jeton>`. Le jeton est lu dans `AIOPS_WEBHOOK_TOKEN_FILE` (recommandé) ou `AIOPS_WEBHOOK_TOKEN`. Alertmanager lit le même jeton avec `credentials_file`. **Jamais de jeton dans Git.**
-- **Aucun jeton configuré** : 503 pour tout le monde. Le webhook ne fonctionne jamais « ouvert ».
+- **Aucun jeton configuré, ou jeton de moins de 16 caractères** : 503 pour tout le monde. Le webhook ne fonctionne jamais « ouvert », ni avec un jeton devinable.
+- **Taille** : 1 000 alertes au maximum par message (sinon 422). Le webhook n'écoute que sur le réseau privé (127.0.0.1 / réseau Docker), jamais sur Internet.
 - **Déduplication** : `receipt_key = fingerprint:status:startsAt`.
   - Un nouvel essai (retry) ou un rappel du même état donne la même clé : un seul reçu.
   - `firing` puis `resolved` donnent 2 reçus.

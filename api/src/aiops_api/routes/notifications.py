@@ -3,7 +3,8 @@
 Securite :
 - jeton obligatoire : en-tete "Authorization: Bearer <jeton>" ;
 - le jeton vient de AIOPS_WEBHOOK_TOKEN_FILE (fichier, recommande) ou AIOPS_WEBHOOK_TOKEN ;
-- aucun jeton configure -> 503 pour TOUT le monde (on ne fonctionne jamais "ouvert") ;
+- aucun jeton configure, ou jeton de moins de 16 caracteres -> 503 pour TOUT le monde
+  (on ne fonctionne jamais "ouvert", ni avec un jeton devinable) ;
 - comparaison en temps constant (hmac.compare_digest).
 
 Codes renvoyes (Alertmanager reessaie sur 5xx, pas sur 4xx) :
@@ -33,6 +34,9 @@ from aiops_api.services.notifications import to_receipts
 
 router = APIRouter(prefix="/internal/v1", tags=["internal"], include_in_schema=False)
 
+# Un jeton trop court se devine : il est refuse comme s'il n'etait pas configure (503).
+MIN_TOKEN_LENGTH = 16
+
 _memory_store = InMemoryNotificationStore()  # mode dev, sans base
 
 
@@ -50,8 +54,11 @@ def get_webhook_token() -> str | None:
             token = Path(token_file).read_text(encoding="utf-8").strip()
         except OSError:
             return None
-        return token or None
-    return os.environ.get("AIOPS_WEBHOOK_TOKEN") or None
+    else:
+        token = (os.environ.get("AIOPS_WEBHOOK_TOKEN") or "").strip()
+    if len(token) < MIN_TOKEN_LENGTH:
+        return None  # absent ou trop court : le webhook refuse tout (503)
+    return token
 
 
 def require_webhook_token(

@@ -9,6 +9,15 @@ Toutes les 60 s :
      (une absence de donnees n'est jamais une guerison) ;
   5. enregistrer incidents + historique + curseur dans UNE transaction.
 
+Attente du ML : le worker ML (M3) ecrit TOUS les resultats d'une fenetre dans une seule
+transaction. Tant qu'une fenetre n'a aucun resultat, le worker l'attend (au plus ML_WAIT,
+3 min) au lieu de la juger "missing" trop tot ; passe ce delai (ML arrete), elle est
+traitee comme "missing" (-> unknown pour les incidents actifs), jamais sautee.
+
+Un seul worker : verrou consultatif PostgreSQL (advisory lock). Un 2e worker lance par
+erreur leve WorkerLockError a chaque tour et n'ecrit rien (standby) ; il prend le relais
+si le premier s'arrete.
+
 Redemarrage : au premier passage (et apres une erreur, meme pendant le rechargement),
 le worker recharge depuis le stockage le curseur (derniere fenetre traitee) et les
 episodes actifs ou resolus depuis moins de COOLDOWN. Une fenetre deja traitee n'est
@@ -99,6 +108,7 @@ class IncidentWorker:
         delay: timedelta = timedelta(seconds=40),
         method_priority: Mapping[str, tuple[str, ...]] = DEFAULT_METHOD_PRIORITY,
         max_catchup_windows: int = 30,
+        ml_wait: timedelta = timedelta(minutes=3),
     ) -> None:
         if max_catchup_windows < 1:
             raise ValueError("max_catchup_windows must be >= 1")
@@ -109,6 +119,7 @@ class IncidentWorker:
         self.delay = delay
         self.method_priority = method_priority
         self.max_catchup_windows = max_catchup_windows
+        self.ml_wait = ml_wait
         self.skipped_windows = 0
         self._episodes: dict[EpisodeKey, _Episode] = {}
         self._restored = False
@@ -116,7 +127,8 @@ class IncidentWorker:
         self.last_success: datetime | None = None
 
     def restore(self, now: datetime) -> None:
-        """Recharge le curseur et les episodes encore utiles depuis le stockage."""
+        """Prend le verrou (un seul worker), puis recharge curseur et episodes utiles."""
+        self.store.acquire_lock()
         self.last_processed_window = self.store.get_cursor()
         episodes: dict[EpisodeKey, _Episode] = {}
         for stored in self.store.load_episodes(resolved_since=now - self.config.cooldown):
@@ -177,7 +189,14 @@ class IncidentWorker:
             if not self._restored:
                 self.restore(now)
             for window in self.pending_windows(now):
-                window_changes = self._process(window)
+                results = [r for r in self.fetch_results(window) if r.window_end == window]
+                if not results and now < window + self.ml_wait:
+                    # Le ML n'a pas encore ecrit cette fenetre (il l'ecrit d'un bloc) :
+                    # on attend au lieu de la juger "missing" trop tot ; on reprendra
+                    # ici au prochain tour (les fenetres suivantes attendent aussi : ordre garanti).
+                    log.info("window %s not written by ML yet, waiting", window)
+                    break
+                window_changes = self._process(window, results)
                 self.store.commit(window)
                 self.last_processed_window = window
                 changes.extend(window_changes)
@@ -188,8 +207,9 @@ class IncidentWorker:
         self.last_success = now
         return changes
 
-    def _process(self, window: datetime) -> list[tuple[EpisodeKey, str]]:
-        results = [r for r in self.fetch_results(window) if r.window_end == window]
+    def _process(
+        self, window: datetime, results: list[AnalysisResult]
+    ) -> list[tuple[EpisodeKey, str]]:
         # Plusieurs resultats par cle (un par methode ML) : tous gardes, puis selection
         # explicite et independante de l'ordre (services/method_selection.py).
         by_key: dict[EpisodeKey, list[AnalysisResult]] = {}

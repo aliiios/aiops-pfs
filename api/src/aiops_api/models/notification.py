@@ -34,4 +34,5 @@ class AlertmanagerWebhook(BaseModel):
     commonAnnotations: dict[str, str] = Field(default_factory=dict)
     externalURL: str | None = None
     truncatedAlerts: int = 0
-    alerts: list[AlertmanagerAlert] = Field(min_length=1)
+    # Borne de securite : un message geant est refuse (422) au lieu d'etre stocke.
+    alerts: list[AlertmanagerAlert] = Field(min_length=1, max_length=1000)

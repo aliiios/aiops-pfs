@@ -15,7 +15,7 @@ from aiops_api.repositories.notification_store import InMemoryNotificationStore
 from aiops_api.routes.notifications import get_notification_store
 
 URL = "/internal/v1/notifications"
-TOKEN = "test-token-123"
+TOKEN = "test-token-1234567890"
 AUTH = {"Authorization": f"Bearer {TOKEN}"}
 REPO = Path(__file__).resolve().parents[2]
 
@@ -135,10 +135,10 @@ def test_no_token_configured_refuses_everything(client, store, monkeypatch):
 
 def test_token_from_file(client, store, monkeypatch, tmp_path):
     f = tmp_path / "webhook_token"
-    f.write_text("from-file-token\n", encoding="utf-8")
+    f.write_text("from-file-token-0123456789\n", encoding="utf-8")
     monkeypatch.setenv("AIOPS_WEBHOOK_TOKEN_FILE", str(f))
     assert client.post(URL, json=message(alert()), headers=AUTH).status_code == 401
-    ok = client.post(URL, json=message(alert()), headers={"Authorization": "Bearer from-file-token"})
+    ok = client.post(URL, json=message(alert()), headers={"Authorization": "Bearer from-file-token-0123456789"})
     assert ok.status_code == 200
 
 
@@ -229,3 +229,21 @@ def test_receipt_carries_alert_start_time(client, store):
     client.post(URL, json=message(alert(starts="2026-12-20T10:02:00Z")), headers=AUTH)
     (receipt,) = store.receipts.values()
     assert receipt.starts_at == at(10, 2)
+
+
+# --- auto-relecture securite ----------------------------------------------------
+
+@pytest.mark.parametrize("weak", ["t", "123", "short-token-15c", "   padded   "])
+def test_short_token_is_refused_like_missing(client, store, monkeypatch, weak):
+    monkeypatch.setenv("AIOPS_WEBHOOK_TOKEN", weak)
+    r = client.post(URL, json=message(alert()), headers={"Authorization": f"Bearer {weak.strip()}"})
+    assert r.status_code == 503
+    assert store.receipts == {}
+
+
+def test_too_many_alerts_in_one_message_is_refused(client, store):
+    body = message(*[alert(fingerprint=f"f{i}") for i in range(1001)])
+    assert client.post(URL, json=body, headers=AUTH).status_code == 422
+    assert store.receipts == {}
+    ok = message(*[alert(fingerprint=f"f{i}") for i in range(1000)])
+    assert client.post(URL, json=ok, headers=AUTH).json() == {"received": 1000, "duplicates": 0}
