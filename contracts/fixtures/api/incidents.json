@@ -1,0 +1,29 @@
+{
+  "synthetic": true,
+  "items": [
+    {
+      "incident_id": "00000000-0000-4000-8000-0000000000a1",
+      "target_id": "s3.lab-api",
+      "type": "cpu_anomaly",
+      "severity": "warning",
+      "status": "open",
+      "reason": "anomaly_detected",
+      "opened_at": "2026-12-18T10:00:00Z",
+      "updated_at": "2026-12-18T10:01:00Z",
+      "resolved_at": null,
+      "result_id": "00000000-0000-4000-8000-000000000001"
+    },
+    {
+      "incident_id": "00000000-0000-4000-8000-0000000000a2",
+      "target_id": "s3.lab-disk",
+      "type": "disk_risk",
+      "severity": "warning",
+      "status": "resolved",
+      "reason": "recovered",
+      "opened_at": "2026-12-18T09:00:00Z",
+      "updated_at": "2026-12-18T09:20:00Z",
+      "resolved_at": "2026-12-18T09:20:00Z",
+      "result_id": null
+    }
+  ]
+}

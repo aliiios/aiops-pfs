@@ -1,0 +1,163 @@
+"""Worker d'incidents (M4).
+
+Toutes les 60 s :
+  1. choisir la derniere fenetre "fermee" (maintenant - delai, arrondi a la minute) ;
+  2. lire les resultats ML de cette fenetre ;
+  3. pour chaque episode (target_id, type) : choisir la methode ML (select_signal,
+     liste de priorite) puis step() ;
+  4. un episode actif SANS resultat pour la fenetre recoit une observation "missing"
+     (une absence de donnees n'est jamais une guerison) ;
+  5. enregistrer les incidents et l'historique des transitions.
+"""
+
+import logging
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+from uuid import UUID, uuid4
+
+from aiops_api.models.incident import Incident
+from aiops_api.models.result import AnalysisResult
+from aiops_api.repositories.incident_store import IncidentEvent, InMemoryIncidentStore
+from aiops_api.services.incident_lifecycle import (
+    EpisodeState,
+    LifecycleConfig,
+    Observation,
+    Probe,
+    step,
+)
+from aiops_api.services.method_selection import DEFAULT_METHOD_PRIORITY, select_signal
+
+log = logging.getLogger("aiops.incident_worker")
+
+EpisodeKey = tuple[str, str]  # (target_id, type)
+FetchResults = Callable[[datetime], list[AnalysisResult]]
+ProbeFn = Callable[[str], Probe]
+
+
+def default_probe(target_id: str) -> Probe:
+    """Sonde par defaut tant que Blackbox n'est pas branchee.
+
+    Les hotes (target_id '*.host') n'ont pas de sonde HTTP : not_applicable.
+    Les applications : unknown (aucune resolution sans preuve).
+    """
+    return "not_applicable" if target_id.endswith(".host") else "unknown"
+
+
+def incident_type(result: AnalysisResult) -> str:
+    """Type stable d'incident, ex. 'anomaly:cpu_pct' ou 'forecast:disk_pct'."""
+    return f"{result.kind}:{result.metric}"
+
+
+def closed_window(now: datetime, delay: timedelta) -> datetime:
+    """Derniere fenetre de 60 s consideree comme complete."""
+    if now.tzinfo is None:
+        raise ValueError("now must be timezone-aware (UTC)")
+    t = (now - delay).astimezone(timezone.utc)
+    return t.replace(second=0, microsecond=0)
+
+
+@dataclass
+class _Episode:
+    state: EpisodeState = field(default_factory=EpisodeState)
+    incident_id: UUID | None = None
+    result_id: UUID | None = None
+
+
+class IncidentWorker:
+    def __init__(
+        self,
+        fetch_results: FetchResults,
+        store: InMemoryIncidentStore,
+        probe: ProbeFn = default_probe,
+        config: LifecycleConfig = LifecycleConfig(),
+        delay: timedelta = timedelta(seconds=40),
+        method_priority: Mapping[str, tuple[str, ...]] = DEFAULT_METHOD_PRIORITY,
+    ) -> None:
+        self.fetch_results = fetch_results
+        self.store = store
+        self.probe = probe
+        self.config = config
+        self.delay = delay
+        self.method_priority = method_priority
+        self._episodes: dict[EpisodeKey, _Episode] = {}
+        self.last_processed_window: datetime | None = None
+        self.last_success: datetime | None = None
+
+    def run_once(self, now: datetime) -> list[tuple[EpisodeKey, str]]:
+        window = closed_window(now, self.delay)
+        # Idempotence : une meme fenetre n'est jamais traitee deux fois
+        if self.last_processed_window is not None and window <= self.last_processed_window:
+            return []
+
+        results = [r for r in self.fetch_results(window) if r.window_end == window]
+        # Plusieurs resultats par cle (un par methode ML) : tous gardes, puis selection
+        # explicite et independante de l'ordre (services/method_selection.py).
+        by_key: dict[EpisodeKey, list[AnalysisResult]] = {}
+        for r in results:
+            by_key.setdefault((r.target_id, incident_type(r)), []).append(r)
+
+        changes: list[tuple[EpisodeKey, str]] = []
+        keys = set(by_key) | {
+            k for k, ep in self._episodes.items() if ep.state.status in ("open", "unknown")
+        }
+        for key in sorted(keys):
+            signal, result = select_signal(by_key.get(key, []), self.method_priority)
+            target_id, _ = key
+            obs = Observation(ts=window, signal=signal, probe=self.probe(target_id))
+            event = self._apply(key, obs, result)
+            if event != "noop":
+                changes.append((key, event))
+
+        self.last_processed_window = window
+        self.last_success = now
+        return changes
+
+    def _apply(self, key: EpisodeKey, obs: Observation, result: AnalysisResult | None) -> str:
+        ep = self._episodes.setdefault(key, _Episode())
+        before = ep.state.status
+        new_state, event = step(ep.state, obs, self.config)
+        if event == "noop":
+            ep.state = new_state
+            return event
+
+        if event in ("opened", "new_episode"):
+            ep.incident_id = uuid4()
+            ep.result_id = result.result_id if result is not None else None
+        elif result is not None and obs.signal == "abnormal":
+            ep.result_id = result.result_id
+        ep.state = new_state
+
+        assert ep.incident_id is not None and new_state.opened_at is not None
+        target_id, itype = key
+        incident = Incident(
+            incident_id=ep.incident_id,
+            target_id=target_id,
+            type=itype,
+            severity="warning",
+            status=new_state.status,  # type: ignore[arg-type]
+            reason=new_state.reason or "unknown",
+            opened_at=new_state.opened_at,
+            updated_at=new_state.updated_at or obs.ts,
+            resolved_at=new_state.resolved_at,
+            result_id=ep.result_id,
+            reopen_count=new_state.reopen_count,
+            flapping=new_state.flapping,
+        )
+        self.store.save(incident)
+        self.store.add_event(
+            IncidentEvent(
+                incident_id=ep.incident_id,
+                ts=obs.ts,
+                event=event,
+                from_status="none" if event == "new_episode" else before,
+                to_status=new_state.status,
+                reason=new_state.reason,
+                result_id=result.result_id if result is not None else None,
+            )
+        )
+        log.info(
+            "incident %s %s target=%s type=%s status=%s",
+            ep.incident_id, event, target_id, itype, new_state.status,
+        )
+        return event
