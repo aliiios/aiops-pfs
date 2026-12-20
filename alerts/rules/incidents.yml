@@ -1,0 +1,33 @@
+# Regles Prometheus des incidents AIOps (M4) -- a integrer par M1 dans prometheus.yml (rule_files).
+# Source : GET /metrics de l'API M4 (job "aiops-api").
+groups:
+  - name: aiops-incidents
+    interval: 15s
+    rules:
+      - alert: AIOpsIncidentActive
+        expr: aiops_incident_active == 1
+        labels:
+          source: aiops-worker
+        annotations:
+          summary: "Incident {{ $labels.type }} actif sur {{ $labels.target_id }}"
+          description: "Incident AIOps ouvert ou en etat UNKNOWN (severite {{ $labels.severity }}). Details : GET /api/v1/incidents?target_id={{ $labels.target_id }}"
+
+      - alert: AIOpsIncidentSourceDown
+        expr: aiops_source_up == 0
+        for: 1m
+        labels:
+          severity: critical
+          source: aiops-api
+        annotations:
+          summary: "Source des incidents illisible"
+          description: "L'API M4 ne peut pas lire une source valide : l'etat des incidents est INCONNU (ce n'est pas une guerison)."
+
+      - alert: AIOpsApiDown
+        expr: up{job="aiops-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          source: prometheus
+        annotations:
+          summary: "API AIOps injoignable"
+          description: "Prometheus ne peut plus lire /metrics : l'etat des incidents est INCONNU."
