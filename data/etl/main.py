@@ -11,6 +11,7 @@ import time
 from dataclasses import asdict
 from datetime import datetime, timezone
 from threading import Event
+from time import time as wall_time
 
 import psycopg
 
@@ -26,6 +27,7 @@ from data.etl.prometheus_client import (
     PrometheusError,
 )
 from data.etl.repository import FeatureRepository
+from data.etl.scheduler import delay_after_cycle
 
 
 logger = logging.getLogger(__name__)
@@ -61,6 +63,15 @@ def parse_args(argv=None):
     )
 
     parser.add_argument(
+        "--align-second",
+        type=int,
+        choices=range(15, 60),
+        default=None,
+        metavar="15-59",
+        help="Align ETL cycles to a UTC second",
+    )
+
+    parser.add_argument(
         "--prometheus-url",
         default=os.getenv(
             "PROMETHEUS_URL",
@@ -84,7 +95,14 @@ def parse_args(argv=None):
         metavar="1-60",
     )
 
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+
+    if args.align_second is not None and args.interval != 60:
+        parser.error(
+            "--align-second requires --interval 60"
+        )
+
+    return args
 
 
 def run_cycle(
@@ -166,6 +184,8 @@ def main(argv=None, *, stop_event=None) -> int:
         )
 
         while not stop.is_set():
+            cycle_started_at = wall_time()
+
             try:
                 result = run_cycle(
                     client,
@@ -190,17 +210,31 @@ def main(argv=None, *, stop_event=None) -> int:
                 if args.once:
                     return 1
 
-                stop.wait(args.interval)
+                delay = delay_after_cycle(
+                    started_at=cycle_started_at,
+                    finished_at=wall_time(),
+                    interval_s=args.interval,
+                    align_second=args.align_second,
+                )
+
+                stop.wait(max(1.0, delay))
                 continue
 
             if args.once:
                 return 0
 
             # Catch up faster when historical windows remain.
-            delay = (
-                1
-                if result.remaining_windows > 0
-                else args.interval
+            delay = delay_after_cycle(
+                started_at=cycle_started_at,
+                finished_at=wall_time(),
+                interval_s=args.interval,
+                align_second=args.align_second,
+                backlog=result.remaining_windows > 0,
+            )
+
+            logger.debug(
+                "Next ETL cycle in %.2f seconds",
+                delay,
             )
 
             stop.wait(delay)
