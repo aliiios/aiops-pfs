@@ -1,3 +1,4 @@
+
 """Associate metric windows with validated experimental runs."""
 
 from dataclasses import dataclass
@@ -17,25 +18,87 @@ ALLOWED_LABELS = {
     "anomaly",
 }
 
+PHASE_LABELS = {
+    "baseline": "normal",
+    "fault": "anomaly",
+    "recovery": None,
+}
+
+
+@dataclass(frozen=True)
+class PhaseApproval:
+    """Externally verified experimental phase."""
+
+    phase: str
+    start_utc: datetime
+    end_utc: datetime
+
+    def __post_init__(self):
+        if self.phase not in PHASE_LABELS:
+            raise ValueError(
+                f"Unsupported phase: {self.phase}"
+            )
+
+        if (
+            self.start_utc.utcoffset() != timedelta(0)
+            or self.end_utc.utcoffset() != timedelta(0)
+        ):
+            raise ValueError(
+                "Phase timestamps must use UTC"
+            )
+
+        if self.end_utc <= self.start_utc:
+            raise ValueError(
+                "Phase end must be after start"
+            )
+
+    @property
+    def label(self) -> str | None:
+        return PHASE_LABELS[self.phase]
+
 
 @dataclass(frozen=True)
 class RunApproval:
     """Ground-truth validation based on external evidence."""
 
-    label: str
+    label: str | None
     evidence_ref: str
     config_hash_verified: bool = False
+    phases: tuple[PhaseApproval, ...] = ()
 
     def __post_init__(self):
-
-        if self.label not in ALLOWED_LABELS:
-            raise ValueError(
-                f"Unsupported label: {self.label}"
-            )
 
         if not self.evidence_ref.strip():
             raise ValueError(
                 "Ground-truth evidence is required"
+            )
+
+        phases = tuple(self.phases)
+
+        object.__setattr__(
+            self,
+            "phases",
+            phases,
+        )
+
+        if phases:
+            if self.label is not None:
+                raise ValueError(
+                    "Phased runs must not have a whole-run label"
+                )
+
+            for previous, current in zip(
+                phases,
+                phases[1:],
+            ):
+                if current.start_utc < previous.end_utc:
+                    raise ValueError(
+                        "Phases must be ordered and non-overlapping"
+                    )
+
+        elif self.label not in ALLOWED_LABELS:
+            raise ValueError(
+                f"Unsupported label: {self.label}"
             )
 
 
@@ -55,6 +118,7 @@ class WindowAssignment:
     status: str
     reason: str | None
     evidence_ref: str | None = None
+    phase: str | None = None
 
 
 def validate_window(window: FeatureWindow) -> None:
@@ -149,6 +213,7 @@ def label_window(
         run_id: str | None = None,
         label: str | None = None,
         evidence_ref: str | None = None,
+        phase: str | None = None,
     ) -> WindowAssignment:
 
         return WindowAssignment(
@@ -159,6 +224,7 @@ def label_window(
             status=status,
             reason=reason,
             evidence_ref=evidence_ref,
+            phase=phase,
         )
 
     if window.quality != "valid":
@@ -210,6 +276,60 @@ def label_window(
             run_id=run.run_id,
         )
 
+    label = approval.label
+    phase = None
+
+    # Phase-aware labeling.
+    if approval.phases:
+
+        # All declared phases must belong to the run.
+        for item in approval.phases:
+            if (
+                item.start_utc < run.start_utc
+                or item.end_utc > run.end_utc
+            ):
+                raise ValueError(
+                    f"Phase outside run boundaries: {run.run_id}"
+                )
+
+        window_start = (
+            window.window_end - WINDOW_DURATION
+        )
+
+        covering_phases = [
+            item
+            for item in approval.phases
+            if item.start_utc <= window_start
+            and window.window_end <= item.end_utc
+        ]
+
+        # Windows crossing phase boundaries or gaps
+        # must not receive a binary ML label.
+        if not covering_phases:
+            return result(
+                "excluded",
+                "phase_transition",
+                run_id=run.run_id,
+                evidence_ref=approval.evidence_ref,
+                phase="transition",
+            )
+
+        selected = covering_phases[0]
+
+        phase = selected.phase
+        label = selected.label
+
+        # Recovery is recorded but excluded from ML.
+        if phase == "recovery":
+            return result(
+                "excluded",
+                "recovery_phase",
+                run_id=run.run_id,
+                evidence_ref=approval.evidence_ref,
+                phase=phase,
+            )
+
+    # A known and verified configuration is mandatory.
     if (
         run.config_hash == UNKNOWN_CONFIG_HASH
         or not approval.config_hash_verified
@@ -218,16 +338,18 @@ def label_window(
             "provisional",
             "configuration_not_verified",
             run_id=run.run_id,
-            label=approval.label,
+            label=label,
             evidence_ref=approval.evidence_ref,
+            phase=phase,
         )
 
     return result(
         "eligible",
         None,
         run_id=run.run_id,
-        label=approval.label,
+        label=label,
         evidence_ref=approval.evidence_ref,
+        phase=phase,
     )
 
 
