@@ -55,7 +55,7 @@ LOCAL_BACKUP="$LOCAL_ROOT/$BACKUP_ID"
 
 POSTGRES_IMAGE="postgres:17"
 
-RESTORE_USER="m2_restore_operator"
+RESTORE_USER="aiops_admin"
 
 RESTORE_DB="aiops"
 
@@ -305,6 +305,24 @@ log "PASS: Restore PostgreSQL is ready"
 
 log "Restoring PostgreSQL roles and global objects"
 
+# The bootstrap superuser already exists in the new cluster.
+# Skip only its CREATE ROLE statement.
+# Preserve all ALTER ROLE statements and original grants.
+
+BOOTSTRAP_ROLE_COUNT="$(
+    grep -xc 'CREATE ROLE aiops_admin;' \
+        "$BACKUP_DIR/globals.sql" || true
+)"
+
+[[ "$BOOTSTRAP_ROLE_COUNT" == "1" ]] \
+    || fail "Unexpected bootstrap role definition"
+
+sed '/^CREATE ROLE aiops_admin;$/d' \
+    "$BACKUP_DIR/globals.sql" \
+    > "$WORK_DIR/globals.restore.sql"
+
+chmod 600 "$WORK_DIR/globals.restore.sql"
+
 timeout --kill-after=10s 120 \
     docker exec -i "$CONTAINER_ID" \
     psql \
@@ -313,7 +331,7 @@ timeout --kill-after=10s 120 \
     -U "$RESTORE_USER" \
     -d postgres \
     -v ON_ERROR_STOP=1 \
-    < "$BACKUP_DIR/globals.sql"
+    < "$WORK_DIR/globals.restore.sql"
 
 log "PASS: Global objects restored"
 
