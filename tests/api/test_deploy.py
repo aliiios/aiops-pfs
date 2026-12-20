@@ -61,8 +61,13 @@ def test_bind_mounts_point_to_existing_repo_files(compose):
                 assert (DEPLOY / source).resolve().exists(), f"{name}: {source}"
 
 
-def test_joins_m1_network(compose):
+def test_networks_m1_and_database(compose):
     assert compose["networks"]["s1"] == {"name": "aiops-s1_default", "external": True}
+    assert compose["networks"]["data"] == {"name": "aiops-m2-s1_data_network", "external": True}
+    services = compose["services"]
+    for name in ("aiops-api", "incident-worker", "grafana"):
+        assert set(services[name]["networks"]) == {"s1", "data"}, name
+    assert services["alertmanager"]["networks"] == ["s1"]   # pas d'acces a la base
 
 
 def test_alertmanager_reaches_api_by_service_name_with_the_mounted_token(compose):

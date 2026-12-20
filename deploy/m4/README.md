@@ -1,7 +1,8 @@
 # Déploiement M4 sur S1 (node0) — guide pas à pas
 
 Services : **API** (`aiops-api`), **worker d'incidents**, **Alertmanager**, **Grafana**.
-Ils rejoignent le réseau Docker du projet M1 (`aiops-s1_default`) : tout le monde se trouve par son nom
+Ils rejoignent le réseau Docker du projet M1 (`aiops-s1_default`) et, pour l'API, le worker et Grafana, le réseau
+de la base de M2 (`aiops-m2-s1_data_network`, hôte `postgres:5432`) : tout le monde se trouve par son nom
 (`prometheus:9090`, `blackbox:9115`, `aiops-api:8000`, `alertmanager:9093`).
 Tous les ports sont publiés **uniquement sur 127.0.0.1** : on y accède par tunnel SSH.
 
@@ -18,8 +19,9 @@ Prometheus (M1) ──règles──> Alertmanager ──webhook + jeton──> A
 | Prérequis | Qui | Vérification |
 |---|---|---|
 | `infra/compose.s1.yml` lancé (Prometheus, Blackbox) | M1 | `sudo docker network ls \| grep aiops-s1_default` |
-| PostgreSQL déployé, migrations **001 → 005** appliquées | M2 | `\dt` montre `incident_events` |
-| Comptes de connexion : un membre de `aiops_api`, un membre de `aiops_grafana` | M2 | `\du` |
+| PostgreSQL déployé, migrations **001 → 005** appliquées (✅ fait par M2) | M2 | `\dt` montre `incident_events` |
+| Comptes `aiops_api_svc` (API + worker) et `aiops_grafana_svc` (Grafana) (✅ faits par M2) | M2 | `\du` |
+| Réseau de la base `aiops-m2-s1_data_network` | M2 | `sudo docker network ls \| grep aiops-m2-s1_data_network` |
 | Worker ML (#49) déployé | M3 | `analysis_results` se remplit chaque minute |
 | PR M4 fusionnées : #48, #51, #52, #53 | M4 | `git log origin/main` |
 
@@ -30,7 +32,7 @@ sudo install -d -m 700 -o rssp /srv/aiops/secrets
 cd /srv/aiops/secrets
 openssl rand -hex 32 > aiops_webhook_token              # jeton Alertmanager -> API (>= 16 caractères)
 openssl rand -base64 24 > grafana_admin_password
-printf '%s' 'postgresql://<compte_api>:<mot_de_passe>@postgres:5432/aiops' > aiops_api_database_url
+printf '%s' 'postgresql://aiops_api_svc:<mot_de_passe_donne_par_M2>@postgres:5432/aiops' > aiops_api_database_url
 chmod 444 aiops_webhook_token grafana_admin_password aiops_api_database_url
 ```
 
@@ -43,7 +45,7 @@ puissent lire le fichier monté.
 ```bash
 cd ~/aiops-pfs/deploy/m4
 cp env.example .env && chmod 600 .env
-nano .env        # AIOPS_PG_HOST, AIOPS_PG_GRAFANA_USER, AIOPS_PG_GRAFANA_PASSWORD
+nano .env        # AIOPS_PG_GRAFANA_PASSWORD (mot de passe de aiops_grafana_svc, donné par M2)
 sudo docker compose --env-file .env -f compose.yml config --quiet && echo "CONFIG OK"
 ```
 

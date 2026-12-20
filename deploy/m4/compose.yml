@@ -38,7 +38,7 @@ services:
       - aiops_webhook_token
     ports:
       - "127.0.0.1:8000:8000"
-    networks: [s1]
+    networks: [s1, data]
     cpus: 1.0
     mem_limit: 512m
 
@@ -57,7 +57,7 @@ services:
       replicas: 1
     healthcheck:
       disable: true
-    networks: [s1]
+    networks: [s1, data]
     cpus: 0.5
     mem_limit: 256m
 
@@ -114,7 +114,7 @@ services:
       - grafana_admin_password
     ports:
       - "127.0.0.1:3000:3000"
-    networks: [s1]
+    networks: [s1, data]
     cpus: 0.5
     mem_limit: 512m
 
@@ -123,6 +123,11 @@ services:
 networks:
   s1:
     name: aiops-s1_default
+    external: true
+  # Reseau de la base PostgreSQL (M2) : "postgres:5432". Seuls l'API, le worker et
+  # Grafana y ont acces ; Alertmanager n'en a pas besoin (moindre exposition).
+  data:
+    name: aiops-m2-s1_data_network
     external: true
 
 volumes:
