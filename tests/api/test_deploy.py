@@ -157,7 +157,22 @@ def test_runbook_rollback_restores_m1_prometheus_config():
                    "check config", "-/ready", "count(up == 1)", 'up{job="aiops-api"}', "alertmanagers"):
         assert needed in rollback, needed
     backup = text[text.index("## 3."):text.index("## 4.")]
-    assert "m1-before-m4.commit" in backup and "up-before.json" in backup
+    assert "m1-before-m4.sha256" in backup and "up-before.json" in backup
+    assert "sha256sum -c" in rollback and "rm -rf /srv/aiops/project/alerts" in rollback
+
+
+def test_runbook_uses_real_node0_paths():
+    # Verifie sur node0 (docker inspect) : M1 = /srv/aiops/project (copie, PAS un depot Git).
+    text = (DEPLOY / "README.md").read_text(encoding="utf-8")
+    assert "~/aiops-pfs" not in text
+    for git_only in ("git diff", "git rev-parse HEAD", "git pull"):
+        assert git_only not in text, git_only
+    assert "/srv/aiops/m4/project/deploy/m4" in text
+    assert "cd /srv/aiops/project" in text
+    # l'image promtool = celle qui tourne chez M1, jamais une version ecrite a la main
+    assert "prom/prometheus:v" not in text
+    # le dossier alerts n'est jamais ecrase (le retour arriere le supprime)
+    assert "test ! -e /srv/aiops/project/alerts && cp -r" in text
 
 
 def test_ci_workflow_job_env_uses_only_allowed_contexts():

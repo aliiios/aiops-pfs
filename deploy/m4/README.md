@@ -25,13 +25,17 @@ Prometheus (M1) ──règles──> Alertmanager ──webhook + jeton──> A
 | Worker ML (#49) déployé | M3 | `analysis_results` se remplit chaque minute |
 | PR M4 fusionnées : #48, #51, #52, #53 | M4 | `git log origin/main` |
 
+**Emplacements sur node0** (vérifiés avec `docker inspect`, label `com.docker.compose.project.working_dir`) :
+`/srv/aiops/project` = copie de M1 (`infra/`, `monitoring/`, **pas un dépôt Git**) ;
+`/srv/aiops/m2/project/data` = M2 ; **`/srv/aiops/m4/project` = kit M4** (section 1 bis).
+
 ## 1. Secrets (une seule fois, hors dépôt)
 
 ```bash
 sudo install -d -m 700 -o rssp /srv/aiops/secrets
 cd /srv/aiops/secrets
-openssl rand -hex 32 > aiops_webhook_token              # jeton Alertmanager -> API (>= 16 caractères)
-openssl rand -base64 24 > grafana_admin_password
+printf '%s' "$(openssl rand -hex 32)" > aiops_webhook_token      # jeton Alertmanager -> API (>= 16 caractères)
+printf '%s' "$(openssl rand -hex 16)" > grafana_admin_password
 printf '%s' 'postgresql://aiops_api_svc:<mot_de_passe_donne_par_M2>@postgres:5432/aiops' > aiops_api_database_url
 chmod 444 aiops_webhook_token grafana_admin_password aiops_api_database_url
 ```
@@ -40,10 +44,29 @@ Le dossier est en `700` : personne d'autre que `rssp` ne peut l'ouvrir. Les fich
 pour que les utilisateurs non-root des conteneurs (API : 10001, Alertmanager : nobody, Grafana : 472)
 puissent lire le fichier monté.
 
+## 1 bis. Copier le kit sur node0 (fichiers suivis par Git uniquement)
+
+Sur le PC (PowerShell), depuis le dépôt à jour :
+
+```powershell
+git fetch origin
+$c = git rev-parse --short origin/main
+git archive --format=tar.gz -o "$env:USERPROFILE\Downloads\m4-kit-$c.tar.gz" origin/main api alerts dashboards deploy
+scp -i <cle> "$env:USERPROFILE\Downloads\m4-kit-$c.tar.gz" rssp@<node0>:/tmp/m4-kit.tar.gz
+```
+
+Sur node0 (aucun `.venv`, aucun secret : seulement ce qui est dans Git) :
+
+```bash
+sudo install -d -m 755 -o rssp /srv/aiops/m4/project
+tar -xzf /tmp/m4-kit.tar.gz -C /srv/aiops/m4/project && rm /tmp/m4-kit.tar.gz
+ls /srv/aiops/m4/project      # alerts  api  dashboards  deploy
+```
+
 ## 2. Configuration
 
 ```bash
-cd ~/aiops-pfs/deploy/m4
+cd /srv/aiops/m4/project/deploy/m4
 cp env.example .env && chmod 600 .env
 nano .env        # AIOPS_PG_GRAFANA_PASSWORD (mot de passe de aiops_grafana_svc, donné par M2)
 sudo docker compose --env-file .env -f compose.yml config --quiet && echo "CONFIG OK"
@@ -54,15 +77,23 @@ sudo docker compose --env-file .env -f compose.yml config --quiet && echo "CONFI
 **Avant toute modification : sauvegarde** (nécessaire au retour arrière, section 7) :
 
 ```bash
-cd ~/aiops-pfs
+cd /srv/aiops/project                      # copie de M1 (pas un dépôt Git)
 sudo install -d -m 700 -o rssp /srv/aiops/backup
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
-git rev-parse HEAD > /srv/aiops/backup/m1-before-m4.commit
-cp monitoring/prometheus/prometheus.yml /srv/aiops/backup/prometheus.yml.$STAMP
-cp infra/compose.s1.yml /srv/aiops/backup/compose.s1.yml.$STAMP
+cp -p monitoring/prometheus/prometheus.yml /srv/aiops/backup/prometheus.yml.$STAMP
+cp -p infra/compose.s1.yml /srv/aiops/backup/compose.s1.yml.$STAMP
+sha256sum monitoring/prometheus/prometheus.yml infra/compose.s1.yml > /srv/aiops/backup/m1-before-m4.sha256
 echo "$STAMP" > /srv/aiops/backup/m1-before-m4.stamp
+test ! -e alerts || echo "ATTENTION : /srv/aiops/project/alerts existe déjà, ne pas l'écraser"
 # Etat de reference (pour comparer apres un retour arriere) :
 curl -sG http://127.0.0.1:9090/api/v1/query --data-urlencode 'query=count(up == 1)' > /srv/aiops/backup/up-before.json
+```
+
+Règles M4 : copier le dossier `alerts` du kit à côté de `infra/` (même disposition que dans le dépôt) :
+
+```bash
+# refuse d'ecraser : ce dossier ne peut etre que celui de M4 (le retour arriere le supprime)
+test ! -e /srv/aiops/project/alerts && cp -r /srv/aiops/m4/project/alerts /srv/aiops/project/alerts
 ```
 
 `monitoring/prometheus/prometheus.yml` :
@@ -100,16 +131,17 @@ scrape_configs:
 Vérifier, puis recharger Prometheus :
 
 ```bash
-cd ~/aiops-pfs
+cd /srv/aiops/project
+PROM_IMAGE=$(sudo docker inspect aiops-s1-prometheus-1 --format '{{.Config.Image}}')   # la version exacte de M1
 sudo docker run --rm -v "$PWD/monitoring/prometheus:/etc/prometheus:ro" -v "$PWD/alerts:/etc/aiops-alerts:ro" \
-  --entrypoint promtool prom/prometheus:v3.17.0 check config /etc/prometheus/prometheus.yml
+  --entrypoint promtool "$PROM_IMAGE" check config /etc/prometheus/prometheus.yml
 sudo docker compose -f infra/compose.s1.yml up -d prometheus
 ```
 
 ## 4. Démarrage
 
 ```bash
-cd ~/aiops-pfs/deploy/m4
+cd /srv/aiops/m4/project/deploy/m4
 sudo docker compose --env-file .env -f compose.yml up -d --build
 sudo docker compose -f compose.yml ps
 ```
@@ -137,7 +169,7 @@ Grafana : tunnel `ssh -N -L 3000:localhost:3000 ...` puis http://127.0.0.1:3000 
 |---|---|
 | Journaux | `sudo docker compose -f compose.yml logs -f --tail 50 <service>` |
 | Redémarrer un service | `sudo docker compose -f compose.yml restart <service>` |
-| Mettre à jour (après `git pull`) | `sudo docker compose --env-file .env -f compose.yml up -d --build` |
+| Mettre à jour | recopier le kit (section 1 bis, `.env` conservé), puis `sudo docker compose --env-file .env -f compose.yml up -d --build` |
 | Arrêter (garde les données) | `sudo docker compose -f compose.yml down` |
 
 - Le worker est **unique** : un 2e lancé par erreur reste en `standby` (verrou PostgreSQL), il n'écrit rien.
@@ -153,7 +185,7 @@ Grafana : tunnel `ssh -N -L 3000:localhost:3000 ...` puis http://127.0.0.1:3000 
 **1. Arrêter les services M4** (les volumes Grafana / Alertmanager sont conservés) :
 
 ```bash
-cd ~/aiops-pfs/deploy/m4
+cd /srv/aiops/m4/project/deploy/m4
 sudo docker compose -f compose.yml down
 sudo docker ps --filter label=com.docker.compose.project=aiops-m4 --format '{{.Names}}'   # doit être vide
 ```
@@ -161,18 +193,20 @@ sudo docker ps --filter label=com.docker.compose.project=aiops-m4 --format '{{.N
 **2. Restaurer la configuration Prometheus de M1** (fichiers sauvegardés en section 3) :
 
 ```bash
-cd ~/aiops-pfs
+cd /srv/aiops/project
 STAMP=$(cat /srv/aiops/backup/m1-before-m4.stamp)
-cp /srv/aiops/backup/prometheus.yml.$STAMP monitoring/prometheus/prometheus.yml
-cp /srv/aiops/backup/compose.s1.yml.$STAMP infra/compose.s1.yml
-git diff --stat -- monitoring/prometheus/prometheus.yml infra/compose.s1.yml   # = état d'avant M4
+cp -p /srv/aiops/backup/prometheus.yml.$STAMP monitoring/prometheus/prometheus.yml
+cp -p /srv/aiops/backup/compose.s1.yml.$STAMP infra/compose.s1.yml
+sha256sum -c /srv/aiops/backup/m1-before-m4.sha256     # 2 x "OK" = fichiers identiques à l'état d'avant M4
+rm -rf /srv/aiops/project/alerts                          # dossier ajouté en section 3
 ```
 
 **3. Valider puis redémarrer Prometheus** :
 
 ```bash
+PROM_IMAGE=$(sudo docker inspect aiops-s1-prometheus-1 --format '{{.Config.Image}}')
 sudo docker run --rm -v "$PWD/monitoring/prometheus:/etc/prometheus:ro" \
-  --entrypoint promtool prom/prometheus:v3.17.0 check config /etc/prometheus/prometheus.yml
+  --entrypoint promtool "$PROM_IMAGE" check config /etc/prometheus/prometheus.yml
 sudo docker compose -f infra/compose.s1.yml up -d prometheus
 ```
 
