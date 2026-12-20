@@ -1,0 +1,25 @@
+
+{
+  "target_id": "s3.lab-api",
+  "window_end": "2026-12-19T18:00:00Z",
+  "cpu_pct": 12.5,
+  "ram_pct": 18.3,
+  "disk_pct": null,
+  "net_rx_Bps": null,
+  "net_tx_Bps": null,
+  "net_err_ps": null,
+  "uptime_s": null,
+  "latency_ms": 45.2,
+  "err_pct": 0.0,
+  "availability": 1,
+  "counts": {
+    "cpu_pct": 4,
+    "ram_pct": 4,
+    "latency_ms": 4,
+    "err_pct": 4,
+    "availability": 4
+  },
+  "quality": "valid",
+  "schema_version": 1,
+  "ingested_at": "2026-12-19T18:00:20Z"
+}
