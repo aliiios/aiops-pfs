@@ -80,6 +80,31 @@ class TestMain(unittest.TestCase):
 
         self.assertEqual(code, 1)
 
+    @patch("data.etl.main.wall_time")
+    @patch("data.etl.main.load_catalog")
+    @patch("data.etl.main.run_cycle")
+    def test_aligned_continuous_mode(
+        self, cycle, catalog, clock
+    ):
+        cycle.return_value = self.result
+
+        clock.side_effect = [138, 140]
+
+        stop = Mock()
+        stop.is_set.side_effect = [False, True]
+
+        with self.assertLogs(level="INFO"):
+            code = main(
+                ["--interval", "60",
+                 "--align-second", "18"],
+                stop_event=stop,
+            )
+
+        self.assertEqual(code, 0)
+        cycle.assert_called_once()
+        stop.wait.assert_called_once_with(58)
+
+
     @patch("data.etl.main.load_catalog")
     @patch("data.etl.main.run_cycle")
     def test_continuous_mode(self, cycle, catalog):

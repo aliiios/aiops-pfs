@@ -303,3 +303,19 @@ Downstream consumers:
 
 - M3: ML training and inference.
 - M4: API, incidents and monitoring dashboards.
+
+## UTC-aligned scheduling
+
+The production ETL is scheduled at second 18 of each
+UTC minute, after the 15-second Prometheus grace period.
+
+The ML worker is scheduled at second 30 and the incident
+worker at second 40.
+
+The ETL compensates for processing duration to avoid
+schedule drift and accelerates processing during backlog
+recovery.
+
+Fixed scheduling does not guarantee downstream data
+availability. Consumers must also handle late windows
+and incomplete results.
