@@ -1,0 +1,190 @@
+"""Grafana as Code : coherence des dashboards et requetes SQL (M4).
+
+- Sans base : JSON valides, uid uniques, chaque source utilisee est provisionnee.
+- Avec AIOPS_TEST_DATABASE_URL : CHAQUE requete SQL des dashboards (panneaux et
+  variables) est executee avec le role aiops_grafana sur les vues reelles,
+  apres remplacement des macros Grafana ; les compteurs sont verifies sur des
+  donnees connues.
+"""
+
+import json
+import os
+import re
+from pathlib import Path
+
+import pytest
+import yaml
+
+REPO = Path(__file__).resolve().parents[2]
+DASH_DIR = REPO / "dashboards" / "dashboards"
+PROV_DIR = REPO / "dashboards" / "provisioning" / "datasources"
+SPECIAL_UIDS = {"-- Mixed --", "-- Grafana --", "-- Dashboard --"}
+
+
+def dashboards() -> dict[str, dict]:
+    return {p.name: json.loads(p.read_text(encoding="utf-8")) for p in sorted(DASH_DIR.glob("*.json"))}
+
+
+def provisioned_uids() -> set[str]:
+    uids = set()
+    for p in PROV_DIR.glob("*.yml"):
+        for ds in yaml.safe_load(p.read_text(encoding="utf-8"))["datasources"]:
+            uids.add(ds["uid"])
+    return uids
+
+
+def all_panels(dash: dict):
+    for p in dash.get("panels", []):
+        yield p
+        yield from p.get("panels", [])
+
+
+def sql_queries(dash: dict) -> list[tuple[str, str]]:
+    out = []
+    for p in all_panels(dash):
+        for t in p.get("targets", []):
+            if "rawSql" in t:
+                out.append((f"{p.get('title')}/{t['refId']}", t["rawSql"]))
+    for v in dash.get("templating", {}).get("list", []):
+        if v.get("datasource", {}).get("uid") == "aiops-postgres":
+            out.append((f"variable {v['name']}", v["query"]))
+    return out
+
+
+# --- sans base ---------------------------------------------------------------
+
+def test_dashboard_uids_are_unique():
+    uids = [d["uid"] for d in dashboards().values()]
+    assert len(uids) == len(set(uids))
+    assert "aiops-incidents" in uids
+
+
+def test_every_datasource_used_is_provisioned():
+    provisioned = provisioned_uids()
+    assert {"aiops-prometheus", "aiops-postgres"} <= provisioned
+    for name, dash in dashboards().items():
+        for p in all_panels(dash):
+            for obj in [p, *p.get("targets", [])]:
+                uid = obj.get("datasource", {}).get("uid")
+                if uid is not None:
+                    assert uid in provisioned | SPECIAL_UIDS, f"{name}: {p.get('title')} -> {uid}"
+
+
+def test_postgres_datasource_has_no_secret_in_git():
+    cfg = yaml.safe_load((PROV_DIR / "postgres.yml").read_text(encoding="utf-8"))
+    (ds,) = cfg["datasources"]
+    assert ds["secureJsonData"]["password"] == "${AIOPS_PG_GRAFANA_PASSWORD}"
+    assert ds["user"] == "${AIOPS_PG_GRAFANA_USER}"
+    assert ds["jsonData"]["database"] == "aiops"
+
+
+def test_incidents_dashboard_reads_only_views():
+    for label, raw in sql_queries(dashboards()["aiops-incidents.json"]):
+        tables = re.findall(r"\bFROM\s+(\w+)", raw, flags=re.IGNORECASE)
+        assert tables and all(t.startswith("v_") for t in tables), f"{label}: {tables}"
+
+
+def test_overview_links_to_incidents_dashboard():
+    links = [link["url"] for link in dashboards()["aiops-overview.json"]["links"]]
+    assert "/d/aiops-incidents" in links
+
+
+# --- avec base (role aiops_grafana) -------------------------------------------
+
+ADMIN_URL = os.environ.get("AIOPS_TEST_DATABASE_URL")
+needs_db = pytest.mark.skipif(not ADMIN_URL, reason="AIOPS_TEST_DATABASE_URL not set")
+
+
+def render(raw: str) -> str:
+    """Remplace les macros Grafana comme le ferait Grafana (periode : 7 derniers jours)."""
+    raw = re.sub(
+        r"\$__timeFilter\((\w+(?:\.\w+)?)\)",
+        r"\1 BETWEEN now() - interval '7 days' AND now() + interval '1 day'",
+        raw,
+    )
+    raw = raw.replace("$target", "s1.host").replace("$metric", "cpu_pct")
+    assert "$" not in raw, raw
+    return raw
+
+
+@pytest.fixture
+def grafana_db():
+    import psycopg
+    from psycopg.conninfo import make_conninfo
+
+    with psycopg.connect(ADMIN_URL, autocommit=True) as admin:
+        for table in ("notifications", "incidents", "analysis_results"):
+            admin.execute(f"DELETE FROM {table}")
+        admin.execute("""
+            INSERT INTO analysis_results (result_id, target_id, window_end, future_ts, model_version,
+                kind, metric, method, unit, quality, score, threshold, horizon_s, is_anomaly)
+            VALUES
+              (gen_random_uuid(), 's1.host', date_trunc('minute', now()) - interval '2 min',
+               date_trunc('minute', now()) - interval '2 min', 'v1', 'anomaly', 'cpu_pct', 'static',
+               'score', 'valid', 0.9, 0.5, 0, true),
+              (gen_random_uuid(), 's1.host', date_trunc('minute', now()) - interval '2 min',
+               date_trunc('minute', now()) - interval '2 min', 'v1', 'anomaly', 'cpu_pct', 'isolation_forest',
+               'score', 'valid', 0.2, 0.5, 0, false),
+              (gen_random_uuid(), 's1.host', date_trunc('minute', now()) - interval '1 min',
+               date_trunc('minute', now()) - interval '1 min', 'v1', 'anomaly', 'cpu_pct', 'static',
+               'score', 'missing', NULL, NULL, 0, NULL)""")
+        admin.execute("""
+            INSERT INTO analysis_results (result_id, target_id, window_end, future_ts, model_version,
+                kind, metric, method, unit, quality, value, threshold, horizon_s, breach_predicted)
+            VALUES (gen_random_uuid(), 's1.host', date_trunc('minute', now()) - interval '2 min',
+                    date_trunc('minute', now()) + interval '3 min', 'v1', 'forecast', 'disk_pct',
+                    'linear', 'pct', 'valid', 92.0, 90.0, 300, true)""")
+        admin.execute("""
+            INSERT INTO incidents (incident_id, target_id, type, severity, status, reason, opened_at,
+                                   updated_at, resolved_at, reopen_count, flapping)
+            VALUES
+              (gen_random_uuid(), 's1.host', 'anomaly:cpu_pct', 'warning', 'open', 'abnormal_detected',
+               now() - interval '10 min', now() - interval '1 min', NULL, 3, true),
+              (gen_random_uuid(), 's2.host', 'anomaly:ram_pct', 'warning', 'unknown', 'stale_data',
+               now() - interval '20 min', now() - interval '2 min', NULL, 0, false),
+              (gen_random_uuid(), 's3.host', 'forecast:disk_pct', 'warning', 'resolved', 'recovered',
+               now() - interval '2 hours', now() - interval '1 hour', now() - interval '1 hour', 0, false)""")
+        with psycopg.connect(make_conninfo(ADMIN_URL, options="-c role=aiops_grafana")) as conn:
+            yield conn
+        for table in ("notifications", "incidents", "analysis_results"):
+            admin.execute(f"DELETE FROM {table}")
+
+
+@needs_db
+def test_every_sql_query_runs_with_grafana_role(grafana_db):
+    for name, dash in dashboards().items():
+        for label, raw in sql_queries(dash):
+            try:
+                grafana_db.execute(render(raw)).fetchall()
+            except Exception as exc:  # noqa: BLE001 - message clair pour le relecteur
+                pytest.fail(f"{name} / {label}: {exc}")
+
+
+@needs_db
+def test_incident_counters_on_known_data(grafana_db):
+    dash = dashboards()["aiops-incidents.json"]
+    queries = dict(sql_queries(dash))
+
+    def scalar(label):
+        return grafana_db.execute(render(queries[label])).fetchone()[0]
+
+    assert scalar("Incidents ouverts/A") == 1
+    assert scalar("Incidents inconnus/A") == 1
+    assert scalar("Instables (flapping)/A") == 1
+    assert scalar("Resolus sur la periode/A") == 1
+    active = grafana_db.execute(render(queries["Incidents actifs/A"])).fetchall()
+    assert len(active) == 2
+    methods = grafana_db.execute(render(queries["Score d'anomalie ($metric) par methode/A"])).fetchall()
+    assert sorted(m[1] for m in methods) == ["isolation_forest", "static"]  # missing exclu
+    forecast = grafana_db.execute(render(queries["Disque : reel (Prometheus) vs prevu a +5 min (ML)/B"])).fetchall()
+    assert [(f[1], f[2]) for f in forecast] == [("prevu linear", 92.0)]
+    targets = grafana_db.execute(render(queries["variable target"])).fetchall()
+    assert targets == [("s1.host",)]
+
+
+@needs_db
+def test_grafana_role_cannot_write(grafana_db):
+    import psycopg
+
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        grafana_db.execute("DELETE FROM incidents")

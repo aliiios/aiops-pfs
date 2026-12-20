@@ -1,0 +1,28 @@
+# Source de donnees PostgreSQL (Grafana as Code, M4).
+# Grafana lit UNIQUEMENT les vues en lecture seule (v_incidents, v_results, ...)
+# avec un compte membre du role aiops_grafana (migrations 003/004 de M2) :
+# il ne peut rien modifier.
+# Tout vient de l'environnement (aucun secret dans Git) :
+#   AIOPS_PG_HOST              ex. localhost:5432 (tunnel SSH) ou postgres:5432 (Docker)
+#   AIOPS_PG_GRAFANA_USER      compte de connexion membre de aiops_grafana
+#   AIOPS_PG_GRAFANA_PASSWORD  son mot de passe
+#   AIOPS_PG_SSLMODE           disable (tunnel / reseau prive) ou require
+apiVersion: 1
+
+datasources:
+  - name: PostgreSQL AIOps
+    uid: aiops-postgres
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: ${AIOPS_PG_HOST}
+    user: ${AIOPS_PG_GRAFANA_USER}
+    editable: false
+    jsonData:
+      database: aiops
+      sslmode: ${AIOPS_PG_SSLMODE}
+      postgresVersion: 1700
+      timescaledb: false
+      maxOpenConns: 5
+      timeInterval: 60s
+    secureJsonData:
+      password: ${AIOPS_PG_GRAFANA_PASSWORD}

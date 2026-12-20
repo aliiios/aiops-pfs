@@ -8,7 +8,7 @@
   ],
   "timezone": "utc",
   "schemaVersion": 39,
-  "version": 3,
+  "version": 4,
   "editable": false,
   "refresh": "30s",
   "time": {
@@ -1062,6 +1062,13 @@
       "title": "Detail d'un serveur",
       "type": "link",
       "url": "/d/aiops-host-detail",
+      "icon": "dashboard",
+      "keepTime": true
+    },
+    {
+      "title": "Incidents et ML",
+      "type": "link",
+      "url": "/d/aiops-incidents",
       "icon": "dashboard",
       "keepTime": true
     }
