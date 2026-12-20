@@ -13,6 +13,9 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Password required}
       TZ: UTC
 
+    ports:
+      - "10.10.1.1:5432:5432"
+
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
