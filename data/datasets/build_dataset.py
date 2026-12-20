@@ -1,3 +1,4 @@
+
 """Build reproducible ML datasets from PostgreSQL and ground truth."""
 
 import argparse
@@ -21,6 +22,7 @@ from data.datasets.run_importer import (
 )
 
 from data.datasets.window_labeler import (
+    PhaseApproval,
     RunApproval,
     label_windows,
 )
@@ -39,6 +41,106 @@ from data.datasets.dataset_exporter import (
 
 class DatasetBuildError(ValueError):
     """Invalid dataset build configuration."""
+
+
+def load_phases(
+    record: dict,
+    run,
+    version: int,
+) -> tuple[PhaseApproval, ...]:
+    """Validate optional phase metadata against its completed run."""
+
+    if "phases" not in record:
+        return ()
+
+    if version != 2:
+        raise DatasetBuildError(
+            "Phases require approvals version 2"
+        )
+
+    raw_phases = record["phases"]
+
+    if (
+        not isinstance(raw_phases, list)
+        or not raw_phases
+    ):
+        raise DatasetBuildError(
+            "Phases must be a non-empty list"
+        )
+
+    if record.get("label") is not None:
+        raise DatasetBuildError(
+            "Phased runs must not have a whole-run label"
+        )
+
+    phases = []
+
+    for item in raw_phases:
+
+        if not isinstance(item, dict) or set(item) != {
+            "phase",
+            "start_utc",
+            "end_utc",
+        }:
+            raise DatasetBuildError(
+                "Invalid phase record"
+            )
+
+        if not isinstance(
+            item["phase"],
+            str,
+        ):
+            raise DatasetBuildError(
+                "Invalid phase name"
+            )
+
+        try:
+
+            phase = PhaseApproval(
+                phase=item["phase"],
+                start_utc=parse_utc(
+                    item["start_utc"],
+                    "phase.start_utc",
+                ),
+                end_utc=parse_utc(
+                    item["end_utc"],
+                    "phase.end_utc",
+                ),
+            )
+
+        except (
+            ValueError,
+            TypeError,
+        ) as exc:
+
+            raise DatasetBuildError(
+                f"Invalid phase for "
+                f"{run.run_id}: {exc}"
+            ) from exc
+
+        if (
+            run.end_utc is None
+            or phase.start_utc < run.start_utc
+            or phase.end_utc > run.end_utc
+        ):
+            raise DatasetBuildError(
+                "Phase outside run boundaries: "
+                f"{run.run_id}"
+            )
+
+        if (
+            phases
+            and phase.start_utc
+            < phases[-1].end_utc
+        ):
+            raise DatasetBuildError(
+                "Phases must be ordered "
+                "and non-overlapping"
+            )
+
+        phases.append(phase)
+
+    return tuple(phases)
 
 
 def load_approvals(
@@ -72,11 +174,13 @@ def load_approvals(
 
     if (
         type(document.get("version")) is not int
-        or document["version"] != 1
+        or document["version"] not in (1, 2)
     ):
         raise DatasetBuildError(
             "Unsupported approvals version"
         )
+
+    version = document["version"]
 
     records = document.get("runs")
 
@@ -125,11 +229,14 @@ def load_approvals(
 
         if run is None:
             raise DatasetBuildError(
-                f"Approval references an unknown "
+                "Approval references an unknown "
                 f"or unselected run: {run_id}"
             )
 
-        if run.status != "done":
+        if (
+            run.status != "done"
+            or run.end_utc is None
+        ):
             raise DatasetBuildError(
                 f"Cannot approve unfinished run: "
                 f"{run_id}"
@@ -150,9 +257,21 @@ def load_approvals(
             "config_hash"
         )
 
-        if label not in {
-            "normal", "anomaly"
-        }:
+        # Load and validate experimental phases.
+        phases = load_phases(
+            record,
+            run,
+            version,
+        )
+
+        # Traditional runs must have one label.
+        if not phases and (
+            not isinstance(label, str)
+            or label not in {
+                "normal",
+                "anomaly",
+            }
+        ):
             raise DatasetBuildError(
                 f"Invalid label: {run_id}"
             )
@@ -198,15 +317,25 @@ def load_approvals(
                 or config_hash is None
             ):
                 raise DatasetBuildError(
-                    f"Verified configuration evidence "
+                    "Verified configuration evidence "
                     f"is missing: {run_id}"
                 )
 
-        approvals[run_id] = RunApproval(
-            label=label,
-            evidence_ref=evidence_ref,
-            config_hash_verified=verified,
-        )
+        try:
+
+            approvals[run_id] = RunApproval(
+                label=label,
+                evidence_ref=evidence_ref,
+                config_hash_verified=verified,
+                phases=phases,
+            )
+
+        except ValueError as exc:
+
+            raise DatasetBuildError(
+                f"Invalid approval for "
+                f"{run_id}: {exc}"
+            ) from exc
 
     return approvals
 
@@ -265,6 +394,16 @@ def summarize(
                     for row in rows
                 )
             ),
+
+            "phase_counts": dict(
+                sorted(
+                    Counter(
+                        row.assignment.phase
+                        or "unphased"
+                        for row in rows
+                    ).items()
+                )
+            ),
         }
 
     empty_partitions = [
@@ -272,6 +411,11 @@ def summarize(
         for partition in PARTITIONS
         if not result.partitions[partition]
     ]
+
+    excluded_phase_counts = Counter(
+        item.assignment.phase or "unphased"
+        for item in result.excluded_rows
+    )
 
     return {
         "captured_at": (
@@ -308,6 +452,16 @@ def summarize(
 
         "exclusion_counts": (
             result.exclusion_counts
+        ),
+
+        "excluded_row_count": len(
+            result.excluded_rows
+        ),
+
+        "excluded_phase_counts": dict(
+            sorted(
+                excluded_phase_counts.items()
+            )
         ),
 
         "empty_partitions": empty_partitions,

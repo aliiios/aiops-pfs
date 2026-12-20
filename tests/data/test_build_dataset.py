@@ -297,7 +297,7 @@ class TestBuildDataset(unittest.TestCase):
 
         self.write_approvals(
             [self.record],
-            version=2,
+            version=3,
         )
 
         with self.assertRaises(
