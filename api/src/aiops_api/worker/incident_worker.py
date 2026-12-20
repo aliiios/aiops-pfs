@@ -3,14 +3,15 @@
 Toutes les 60 s :
   1. choisir la derniere fenetre "fermee" (maintenant - delai, arrondi a la minute) ;
   2. lire les resultats ML de cette fenetre ;
-  3. pour chaque episode (target_id, type) : classify() puis step() ;
+  3. pour chaque episode (target_id, type) : choisir la methode ML (select_signal,
+     liste de priorite) puis step() ;
   4. un episode actif SANS resultat pour la fenetre recoit une observation "missing"
      (une absence de donnees n'est jamais une guerison) ;
   5. enregistrer les incidents et l'historique des transitions.
 """
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from uuid import UUID, uuid4
@@ -23,9 +24,9 @@ from aiops_api.services.incident_lifecycle import (
     LifecycleConfig,
     Observation,
     Probe,
-    classify,
     step,
 )
+from aiops_api.services.method_selection import DEFAULT_METHOD_PRIORITY, select_signal
 
 log = logging.getLogger("aiops.incident_worker")
 
@@ -71,12 +72,14 @@ class IncidentWorker:
         probe: ProbeFn = default_probe,
         config: LifecycleConfig = LifecycleConfig(),
         delay: timedelta = timedelta(seconds=40),
+        method_priority: Mapping[str, tuple[str, ...]] = DEFAULT_METHOD_PRIORITY,
     ) -> None:
         self.fetch_results = fetch_results
         self.store = store
         self.probe = probe
         self.config = config
         self.delay = delay
+        self.method_priority = method_priority
         self._episodes: dict[EpisodeKey, _Episode] = {}
         self.last_processed_window: datetime | None = None
         self.last_success: datetime | None = None
@@ -88,17 +91,18 @@ class IncidentWorker:
             return []
 
         results = [r for r in self.fetch_results(window) if r.window_end == window]
-        by_key: dict[EpisodeKey, AnalysisResult] = {}
+        # Plusieurs resultats par cle (un par methode ML) : tous gardes, puis selection
+        # explicite et independante de l'ordre (services/method_selection.py).
+        by_key: dict[EpisodeKey, list[AnalysisResult]] = {}
         for r in results:
-            by_key[(r.target_id, incident_type(r))] = r
+            by_key.setdefault((r.target_id, incident_type(r)), []).append(r)
 
         changes: list[tuple[EpisodeKey, str]] = []
         keys = set(by_key) | {
             k for k, ep in self._episodes.items() if ep.state.status in ("open", "unknown")
         }
         for key in sorted(keys):
-            result = by_key.get(key)
-            signal = classify(result) if result is not None else "missing"
+            signal, result = select_signal(by_key.get(key, []), self.method_priority)
             target_id, _ = key
             obs = Observation(ts=window, signal=signal, probe=self.probe(target_id))
             event = self._apply(key, obs, result)
