@@ -133,9 +133,19 @@ class IncidentWorker:
     def restore(self, now: datetime) -> None:
         """Prend le verrou (un seul worker), puis recharge curseur et episodes utiles."""
         self.store.acquire_lock()
-        self.last_processed_window = self.store.get_cursor()
+        cursor = self.store.get_cursor()
+        self.last_processed_window = cursor
+        # Fenetre la plus ancienne qui va etre traitee (rattrapage apres une panne) : une
+        # rechute dans cette fenetre doit pouvoir rouvrir un incident resolu jusqu'a
+        # COOLDOWN avant ELLE, pas avant "maintenant" (review M1 sur #48). Charger
+        # davantage d'episodes resolus est sans risque : step() decide sur les dates.
+        if cursor is not None:
+            earliest = cursor + self.config.window
+        else:
+            earliest = self._start_window or closed_window(now, self.delay)
+        resolved_since = min(earliest, now) - self.config.cooldown
         episodes: dict[EpisodeKey, _Episode] = {}
-        for stored in self.store.load_episodes(resolved_since=now - self.config.cooldown):
+        for stored in self.store.load_episodes(resolved_since=resolved_since):
             key = (stored.incident.target_id, stored.incident.type)
             current = episodes.get(key)
             # Un episode actif l'emporte ; sinon le plus recemment resolu.
