@@ -116,3 +116,102 @@ def test_failure_writes_nothing_and_next_window_still_works(env):
     w.run_once(now_for(0))                        # meme fenetre, retentee
     assert {i.target_id for i in store.list_incidents()} == {"s1.host", "s2.host"}
     assert store.get_cursor() == window(0)
+
+
+# --- review M1 sur #48 : erreur pendant restore() + rattrapage des fenetres ----
+
+class FlakyStore(InMemoryIncidentStore):
+    """Stockage dont le rechargement echoue un certain nombre de fois."""
+
+    def __init__(self, failures: int) -> None:
+        super().__init__()
+        self.failures = failures
+        self.rollbacks = 0
+
+    def get_cursor(self):
+        if self.failures > 0:
+            self.failures -= 1
+            raise ConnectionError("database down during restore")
+        return super().get_cursor()
+
+    def rollback(self) -> None:
+        self.rollbacks += 1
+        super().rollback()
+
+
+def test_failure_during_restore_rolls_back_and_retries():
+    source = Source()
+    source.results += [anomaly(0, True)]
+    store = FlakyStore(failures=1)
+    w = new_worker(source, store)
+
+    with pytest.raises(ConnectionError):
+        w.run_once(now_for(0))
+    assert store.rollbacks == 1                  # rollback appele (bug signale par M1)
+    assert store.list_incidents() == []
+
+    # Base revenue : le tour suivant recharge puis traite normalement
+    assert w.run_once(now_for(0)) == [(("s1.host", "anomaly:cpu_pct"), "opened")]
+
+
+def test_missed_windows_are_caught_up_in_order():
+    """Une anomalie survenue pendant une panne du worker n'est pas perdue."""
+    source = Source()
+    source.results += [anomaly(0, False), anomaly(1, True), anomaly(2, False)]
+    store = InMemoryIncidentStore()
+    w = new_worker(source, store)
+    w.run_once(now_for(0))                       # fenetre 0 traitee
+
+    # Le worker "dort" pendant les fenetres 1 et 2, puis repart a la fenetre 3
+    source.results += [anomaly(3, False)]
+    changes = w.run_once(now_for(3))
+    assert changes[0] == (("s1.host", "anomaly:cpu_pct"), "opened")   # fenetre 1 : rattrapee
+    assert w.last_processed_window == window(3)
+    events = [(e.ts, e.event) for e in store.list_events()]
+    assert events[0] == (window(1), "opened")
+    assert store.get_cursor() == window(3)
+
+
+def test_catch_up_is_bounded_and_never_advances_recovery():
+    source = Source()
+    source.results += [anomaly(0, True)] + [anomaly(m, False) for m in range(40, 43)]
+    store = InMemoryIncidentStore()
+    w = IncidentWorker(source, store, probe=lambda t: "ok", max_catchup_windows=3)
+    w.run_once(now_for(0))
+    w.run_once(now_for(42))                      # 41 fenetres manquees, 3 rattrapees max
+    assert w.skipped_windows == 39
+    (incident,) = store.list_incidents()
+    assert incident.status == "resolved"         # 40, 41, 42 : 3 normales consecutives
+    assert store.get_cursor() == window(42)
+
+
+def test_failure_in_the_middle_of_catch_up_keeps_committed_windows():
+    source = Source()
+    source.results += [anomaly(0, False), anomaly(1, True), anomaly(2, True, "s2.host")]
+    store = InMemoryIncidentStore()
+    w = new_worker(source, store)
+    w.run_once(now_for(0))
+
+    def probe(target_id: str):
+        if target_id == "s2.host":
+            raise RuntimeError("probe crashed")
+        return "ok"
+
+    w.probe = probe
+    with pytest.raises(RuntimeError):
+        w.run_once(now_for(2))
+    assert store.get_cursor() == window(1)       # fenetre 1 validee, 2 non
+    assert [i.target_id for i in store.list_incidents()] == ["s1.host"]
+
+    w.probe = lambda t: "ok"
+    w.run_once(now_for(2))                       # la fenetre 2 est reprise
+    assert store.get_cursor() == window(2)
+    assert {i.target_id for i in store.list_incidents()} == {"s1.host", "s2.host"}
+
+
+def test_first_start_without_cursor_processes_only_latest_window():
+    source = Source()
+    source.results += [anomaly(0, True), anomaly(5, True)]
+    store = InMemoryIncidentStore()
+    w = new_worker(source, store)
+    assert w.pending_windows(now_for(5)) == [window(5)]

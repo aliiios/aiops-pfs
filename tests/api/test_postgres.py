@@ -221,3 +221,19 @@ def test_grafana_reads_views_but_cannot_write(admin):
         assert g.execute("SELECT count(*) FROM v_incidents").fetchone() == (1,)
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
             g.execute("UPDATE incidents SET reason = 'hack'")
+
+
+
+def test_restart_after_downtime_catches_up_missed_windows(admin):
+    insert_anomaly(admin, 0, False)
+    new_worker().run_once(now_for(0))
+    for m, flag in ((1, True), (2, False), (3, False)):
+        insert_anomaly(admin, m, flag)
+
+    changes = new_worker().run_once(now_for(3))   # redemarrage apres 3 minutes d'arret
+    assert changes[0] == (KEY, "opened")
+    assert [(e[0], e[1]) for e in db_events(admin)][0] == (window(1), "opened")
+    cursor = admin.execute(
+        "SELECT committed_until FROM cursors WHERE source = 'incident_worker'"
+    ).fetchone()
+    assert cursor == (window(3),)

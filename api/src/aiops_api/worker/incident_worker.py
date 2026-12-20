@@ -9,9 +9,11 @@ Toutes les 60 s :
      (une absence de donnees n'est jamais une guerison) ;
   5. enregistrer incidents + historique + curseur dans UNE transaction.
 
-Redemarrage : au premier passage (et apres une erreur), le worker recharge depuis
-le stockage le curseur (derniere fenetre traitee) et les episodes actifs ou resolus
-depuis moins de COOLDOWN. Une fenetre deja traitee n'est jamais rejouee.
+Redemarrage : au premier passage (et apres une erreur, meme pendant le rechargement),
+le worker recharge depuis le stockage le curseur (derniere fenetre traitee) et les
+episodes actifs ou resolus depuis moins de COOLDOWN. Une fenetre deja traitee n'est
+jamais rejouee. Apres une panne, les fenetres manquees sont RATTRAPEES dans l'ordre
+(au plus max_catchup_windows, 30 par defaut), une transaction par fenetre.
 """
 
 import logging
@@ -96,13 +98,18 @@ class IncidentWorker:
         config: LifecycleConfig = LifecycleConfig(),
         delay: timedelta = timedelta(seconds=40),
         method_priority: Mapping[str, tuple[str, ...]] = DEFAULT_METHOD_PRIORITY,
+        max_catchup_windows: int = 30,
     ) -> None:
+        if max_catchup_windows < 1:
+            raise ValueError("max_catchup_windows must be >= 1")
         self.fetch_results = fetch_results
         self.store = store
         self.probe = probe
         self.config = config
         self.delay = delay
         self.method_priority = method_priority
+        self.max_catchup_windows = max_catchup_windows
+        self.skipped_windows = 0
         self._episodes: dict[EpisodeKey, _Episode] = {}
         self._restored = False
         self.last_processed_window: datetime | None = None
@@ -130,24 +137,54 @@ class IncidentWorker:
             "restored cursor=%s episodes=%d", self.last_processed_window, len(self._episodes)
         )
 
-    def run_once(self, now: datetime) -> list[tuple[EpisodeKey, str]]:
-        if not self._restored:
-            self.restore(now)
-        window = closed_window(now, self.delay)
-        # Idempotence : une meme fenetre n'est jamais traitee deux fois
-        if self.last_processed_window is not None and window <= self.last_processed_window:
-            return []
+    def pending_windows(self, now: datetime) -> list[datetime]:
+        """Fenetres a traiter, de la plus ancienne a la plus recente (rattrapage borne).
 
+        - premier demarrage (aucun curseur) : seulement la derniere fenetre fermee ;
+        - sinon : toutes les fenetres apres le curseur, au plus max_catchup_windows.
+          Au-dela, les plus anciennes sont sautees (journalise) : la serie de fenetres
+          normales consecutives repart a zero, une resolution n'est donc jamais avancee.
+        """
+        latest = closed_window(now, self.delay)
+        last = self.last_processed_window
+        if last is None:
+            return [latest]
+        if latest <= last:
+            return []  # idempotence : une fenetre n'est jamais traitee deux fois
+        missed = int((latest - last) / self.config.window)
+        first = last + self.config.window
+        if missed > self.max_catchup_windows:
+            skipped = missed - self.max_catchup_windows
+            self.skipped_windows += skipped
+            log.warning("catch-up limited: skipping %d old windows before %s", skipped, latest)
+            first = latest - (self.max_catchup_windows - 1) * self.config.window
+        windows = []
+        w = first
+        while w <= latest:
+            windows.append(w)
+            w += self.config.window
+        return windows
+
+    def run_once(self, now: datetime) -> list[tuple[EpisodeKey, str]]:
+        """Traite toutes les fenetres en attente, une transaction par fenetre.
+
+        En cas d'erreur (y compris PENDANT le rechargement depuis la base) :
+        rollback, etat memoire marque a recharger, et l'erreur remonte. Les fenetres
+        deja validees restent validees ; les suivantes seront rattrapees au prochain tour.
+        """
+        changes: list[tuple[EpisodeKey, str]] = []
         try:
-            changes = self._process(window)
-            self.store.commit(window)
+            if not self._restored:
+                self.restore(now)
+            for window in self.pending_windows(now):
+                window_changes = self._process(window)
+                self.store.commit(window)
+                self.last_processed_window = window
+                changes.extend(window_changes)
         except Exception:
-            # Rien n'est ecrit pour cette fenetre ; l'etat memoire est recharge au prochain tour.
             self.store.rollback()
             self._restored = False
             raise
-
-        self.last_processed_window = window
         self.last_success = now
         return changes
 
