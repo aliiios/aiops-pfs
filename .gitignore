@@ -245,7 +245,7 @@ project1
 !/data/datasets/manifests/
 !/data/datasets/manifest*.json
 !/data/datasets/*.manifest.json
-
+!/data/datasets/*.py
 # Trained ML artifacts
 /ml/models/*
 !/ml/models/manifests/
