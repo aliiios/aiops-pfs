@@ -286,3 +286,16 @@ def test_api_filters_and_limits_in_sql(admin, monkeypatch):
     monkeypatch.setenv("AIOPS_DATABASE_URL", API_URL)
     body = TestClient(app).get("/api/v1/results", params={"target_id": "s2.host"}).json()
     assert [i["target_id"] for i in body["items"]] == ["s2.host"]
+
+
+def test_first_start_with_late_ml_does_not_skip_the_first_window(admin):
+    """Review M1 sur #48, contre PostgreSQL : aucun curseur, resultat ML en retard."""
+    w = new_worker()
+    assert w.run_once(now_for(0)) == []                # rien d'ecrit encore pour la fenetre 0
+    insert_anomaly(admin, 0, True)                     # le ML ecrit en retard
+    assert w.run_once(now_for(1)) == [(KEY, "opened")]
+    assert [(e[0], e[1]) for e in db_events(admin)] == [(window(0), "opened")]
+    cursor = admin.execute(
+        "SELECT committed_until FROM cursors WHERE source = 'incident_worker'"
+    ).fetchone()
+    assert cursor == (window(0),)
