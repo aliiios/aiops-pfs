@@ -1,0 +1,41 @@
+# Alertmanager -- configuration AIOps (M4, issue #26)
+# Doc : docs/m4/alerting.md
+#
+# Un seul destinataire : le webhook PRIVE de l'API (/internal/v1/notifications).
+# L'API enregistre chaque recu dans la table notifications (dedupliquee).
+# Un recu "resolved" ne ferme JAMAIS un incident : la base reste la source de verite.
+
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: aiops-api
+  # Regroupement STABLE : une notification par (regle, cible, type d'incident).
+  # Jamais de label qui change pendant un episode (ex. status, severity, valeur).
+  group_by: ["alertname", "target_id", "type"]
+  group_wait: 30s       # attendre 30 s pour regrouper les alertes d'une meme panne
+  group_interval: 5m    # changements dans un groupe : au plus toutes les 5 min
+  repeat_interval: 4h   # rappel si l'alerte dure (deduplique cote API)
+
+receivers:
+  - name: aiops-api
+    webhook_configs:
+      # Meme serveur que l'API (S1). A adapter au deploiement (M1),
+      # ex. http://aiops-api:8000/... dans un reseau Docker. Jamais expose sur Internet.
+      - url: http://127.0.0.1:8000/internal/v1/notifications
+        send_resolved: true
+        max_alerts: 0
+        http_config:
+          authorization:
+            type: Bearer
+            # Fichier lisible seulement par Alertmanager ; le meme jeton est donne
+            # a l'API par AIOPS_WEBHOOK_TOKEN_FILE. Jamais de jeton dans Git.
+            credentials_file: /etc/aiops/webhook_token
+
+inhibit_rules:
+  # API en panne : inutile d'annoncer en plus les incidents qu'elle publie.
+  - source_matchers: ['alertname="AIOpsApiDown"']
+    target_matchers: ['alertname=~"AIOpsIncidentActive|AIOpsIncidentSourceDown"']
+  # Base d'incidents illisible : les alertes d'incident ne sont plus fiables.
+  - source_matchers: ['alertname="AIOpsIncidentSourceDown"']
+    target_matchers: ['alertname="AIOpsIncidentActive"']

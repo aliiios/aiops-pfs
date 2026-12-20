@@ -221,3 +221,59 @@ def test_grafana_reads_views_but_cannot_write(admin):
         assert g.execute("SELECT count(*) FROM v_incidents").fetchone() == (1,)
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
             g.execute("UPDATE incidents SET reason = 'hack'")
+
+
+# --- webhook Alertmanager -> notifications (issue #26) ---------------------
+
+def _am_message(status: str) -> dict:
+    return {
+        "version": "4", "groupKey": "g", "status": status, "receiver": "aiops-api",
+        "alerts": [{
+            "status": status,
+            "labels": {"alertname": "AIOpsIncidentActive", "target_id": "s1.host",
+                       "type": "anomaly:cpu_pct"},
+            "startsAt": "2026-12-20T10:00:00Z",
+            "fingerprint": "fp-s1-cpu",
+        }],
+    }
+
+
+def test_webhook_stores_receipts_linked_to_incident_and_never_closes_it(admin, monkeypatch):
+    insert_anomaly(admin, 0, True)
+    new_worker().run_once(now_for(0))
+    (incident_id,) = admin.execute("SELECT incident_id FROM incidents").fetchone()
+
+    monkeypatch.setenv("AIOPS_DATABASE_URL", API_URL)
+    monkeypatch.setenv("AIOPS_WEBHOOK_TOKEN", "t")
+    client = TestClient(app)
+    auth = {"Authorization": "Bearer t"}
+    url = "/internal/v1/notifications"
+
+    assert client.post(url, json=_am_message("firing"), headers=auth).json() == {
+        "received": 1, "duplicates": 0}
+    assert client.post(url, json=_am_message("firing"), headers=auth).json() == {
+        "received": 0, "duplicates": 1}                                   # retry
+    assert client.post(url, json=_am_message("resolved"), headers=auth).json() == {
+        "received": 1, "duplicates": 0}
+
+    rows = admin.execute(
+        "SELECT status, incident_id, alert_key, payload->'alert'->'labels'->>'target_id' "
+        "FROM notifications ORDER BY received_at, status"
+    ).fetchall()
+    assert rows == [
+        ("firing", incident_id, "fp-s1-cpu", "s1.host"),
+        ("resolved", incident_id, "fp-s1-cpu", "s1.host"),
+    ]
+    # Regle de securite : un recu "resolved" ne ferme JAMAIS l'incident
+    assert admin.execute("SELECT status FROM incidents").fetchone() == ("open",)
+
+
+def test_webhook_receipt_without_incident_is_kept(admin, monkeypatch):
+    monkeypatch.setenv("AIOPS_DATABASE_URL", API_URL)
+    monkeypatch.setenv("AIOPS_WEBHOOK_TOKEN", "t")
+    body = _am_message("firing")
+    body["alerts"][0]["labels"] = {"alertname": "AIOpsApiDown"}
+    r = TestClient(app).post("/internal/v1/notifications", json=body,
+                             headers={"Authorization": "Bearer t"})
+    assert r.json() == {"received": 1, "duplicates": 0}
+    assert admin.execute("SELECT incident_id FROM notifications").fetchone() == (None,)
