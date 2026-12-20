@@ -1,0 +1,138 @@
+# Déploiement M4 sur S1 (node0) — guide pas à pas
+
+Services : **API** (`aiops-api`), **worker d'incidents**, **Alertmanager**, **Grafana**.
+Ils rejoignent le réseau Docker du projet M1 (`aiops-s1_default`) : tout le monde se trouve par son nom
+(`prometheus:9090`, `blackbox:9115`, `aiops-api:8000`, `alertmanager:9093`).
+Tous les ports sont publiés **uniquement sur 127.0.0.1** : on y accède par tunnel SSH.
+
+```
+Prometheus (M1) ──règles──> Alertmanager ──webhook + jeton──> API ──> notifications
+     │                                                         │
+     └── sonde Blackbox <── worker d'incidents ──> incidents ──┘──> Grafana (lecture seule)
+                              ▲
+                  analysis_results (ML, M3)
+```
+
+## 0. Prérequis (autres membres)
+
+| Prérequis | Qui | Vérification |
+|---|---|---|
+| `infra/compose.s1.yml` lancé (Prometheus, Blackbox) | M1 | `sudo docker network ls \| grep aiops-s1_default` |
+| PostgreSQL déployé, migrations **001 → 005** appliquées | M2 | `\dt` montre `incident_events` |
+| Comptes de connexion : un membre de `aiops_api`, un membre de `aiops_grafana` | M2 | `\du` |
+| Worker ML (#49) déployé | M3 | `analysis_results` se remplit chaque minute |
+| PR M4 fusionnées : #48, #51, #52, #53 | M4 | `git log origin/main` |
+
+## 1. Secrets (une seule fois, hors dépôt)
+
+```bash
+sudo install -d -m 700 -o rssp /srv/aiops/secrets
+cd /srv/aiops/secrets
+openssl rand -hex 32 > aiops_webhook_token              # jeton Alertmanager -> API (>= 16 caractères)
+openssl rand -base64 24 > grafana_admin_password
+printf '%s' 'postgresql://<compte_api>:<mot_de_passe>@postgres:5432/aiops' > aiops_api_database_url
+chmod 444 aiops_webhook_token grafana_admin_password aiops_api_database_url
+```
+
+Le dossier est en `700` : personne d'autre que `rssp` ne peut l'ouvrir. Les fichiers sont en `444`
+pour que les utilisateurs non-root des conteneurs (API : 10001, Alertmanager : nobody, Grafana : 472)
+puissent lire le fichier monté.
+
+## 2. Configuration
+
+```bash
+cd ~/aiops-pfs/deploy/m4
+cp env.example .env && chmod 600 .env
+nano .env        # AIOPS_PG_HOST, AIOPS_PG_GRAFANA_USER, AIOPS_PG_GRAFANA_PASSWORD
+sudo docker compose --env-file .env -f compose.yml config --quiet && echo "CONFIG OK"
+```
+
+## 3. Modifications côté Prometheus (fichiers de M1 — proposition à valider par M1)
+
+`monitoring/prometheus/prometheus.yml` :
+
+```yaml
+rule_files:
+  - /etc/prometheus/rules/*.yml
+  - /etc/aiops-alerts/rules/*.yml        # règles d'incidents M4 (alerts/rules/incidents.yml)
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
+scrape_configs:
+  # ... jobs existants ...
+  - job_name: aiops-api                   # nom attendu par l'alerte AIOpsApiDown
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["aiops-api:8000"]
+        labels:
+          target_id: s1.aiops-api
+          host_id: s1
+          service_id: aiops-api
+          kind: service
+          env: stable
+```
+
+`infra/compose.s1.yml`, service `prometheus`, ajouter un volume :
+
+```yaml
+      - ../alerts:/etc/aiops-alerts:ro
+```
+
+Vérifier, puis recharger Prometheus :
+
+```bash
+cd ~/aiops-pfs
+sudo docker run --rm -v "$PWD/monitoring/prometheus:/etc/prometheus:ro" -v "$PWD/alerts:/etc/aiops-alerts:ro" \
+  --entrypoint promtool prom/prometheus:v3.17.0 check config /etc/prometheus/prometheus.yml
+sudo docker compose -f infra/compose.s1.yml up -d prometheus
+```
+
+## 4. Démarrage
+
+```bash
+cd ~/aiops-pfs/deploy/m4
+sudo docker compose --env-file .env -f compose.yml up -d --build
+sudo docker compose -f compose.yml ps
+```
+
+## 5. Vérifications (chacune doit passer avant la suivante)
+
+```bash
+curl -s http://127.0.0.1:8000/health                       # {"status":"ok"}
+curl -s http://127.0.0.1:8000/ready                        # 200 = base lisible
+curl -s http://127.0.0.1:8000/metrics | grep aiops_source_up   # aiops_source_up 1.0
+sudo docker compose -f compose.yml logs --tail 20 incident-worker   # "restored cursor=..."
+curl -s http://127.0.0.1:9093/-/ready                      # Alertmanager prêt
+curl -sG http://127.0.0.1:9090/api/v1/query --data-urlencode 'query=up{job="aiops-api"}'   # valeur "1"
+curl -s http://127.0.0.1:9090/api/v1/rules | grep -o 'AIOps[A-Za-z]*' | sort -u   # 3 règles M4
+curl -s -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8000/internal/v1/notifications \
+  -H 'Content-Type: application/json' -d '{}'               # 401 (jeton exigé)
+```
+
+Grafana : tunnel `ssh -N -L 3000:localhost:3000 ...` puis http://127.0.0.1:3000 (admin / contenu de
+`grafana_admin_password`) → dossier AIOps → 3 dashboards. **Fraîcheur ML** doit être verte.
+
+## 6. Exploitation
+
+| Action | Commande |
+|---|---|
+| Journaux | `sudo docker compose -f compose.yml logs -f --tail 50 <service>` |
+| Redémarrer un service | `sudo docker compose -f compose.yml restart <service>` |
+| Mettre à jour (après `git pull`) | `sudo docker compose --env-file .env -f compose.yml up -d --build` |
+| Arrêter (garde les données) | `sudo docker compose -f compose.yml down` |
+
+- Le worker est **unique** : un 2e lancé par erreur reste en `standby` (verrou PostgreSQL), il n'écrit rien.
+- Après une panne, le worker **rattrape** jusqu'à 30 minutes manquées ; il attend le ML (3 min max) avant
+  de juger une minute « missing ».
+- Rotation du jeton webhook : écrire un nouveau fichier `aiops_webhook_token`, puis
+  `sudo docker compose -f compose.yml restart aiops-api alertmanager` (les deux lisent le même fichier).
+
+## 7. Retour arrière
+
+```bash
+sudo docker compose -f compose.yml down          # les volumes (Grafana, Alertmanager) sont conservés
+```
+Les incidents et notifications sont dans PostgreSQL (M2) : rien n'est perdu.

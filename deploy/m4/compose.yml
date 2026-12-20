@@ -1,0 +1,139 @@
+# Services M4 sur S1 (node0) : API, worker d'incidents, Alertmanager, Grafana.
+# Guide : deploy/m4/README.md
+#
+# Lancement (depuis deploy/m4, APRES infra/compose.s1.yml de M1) :
+#   docker compose --env-file .env -f compose.yml up -d --build
+#
+# Principes (memes que M1) : images a version fixe, ports publies UNIQUEMENT sur
+# 127.0.0.1 (acces par tunnel SSH), limites CPU/RAM, no-new-privileges, aucun secret
+# dans ce fichier (fichiers montes en lecture seule via "secrets").
+name: aiops-m4
+
+x-hardening: &hardening
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  read_only: true
+  tmpfs:
+    - /tmp
+
+x-api-env: &api-env
+  AIOPS_DATABASE_URL_FILE: /run/secrets/aiops_api_database_url
+  TZ: UTC
+
+services:
+  aiops-api:
+    <<: *hardening
+    build:
+      context: ../..
+      dockerfile: api/Dockerfile
+    image: aiops-api:${AIOPS_API_TAG:-dev}
+    environment:
+      <<: *api-env
+      AIOPS_WEBHOOK_TOKEN_FILE: /run/secrets/aiops_webhook_token
+    secrets:
+      - aiops_api_database_url
+      - aiops_webhook_token
+    ports:
+      - "127.0.0.1:8000:8000"
+    networks: [s1]
+    cpus: 1.0
+    mem_limit: 512m
+
+  incident-worker:
+    <<: *hardening
+    image: aiops-api:${AIOPS_API_TAG:-dev}
+    command: ["python", "-m", "aiops_api.worker"]
+    environment:
+      <<: *api-env
+      PROMETHEUS_URL: http://prometheus:9090
+      PYTHONPATH: /app/api/src
+    secrets:
+      - aiops_api_database_url
+    # Une seule instance : un 2e worker resterait en "standby" (verrou PostgreSQL)
+    deploy:
+      replicas: 1
+    healthcheck:
+      disable: true
+    networks: [s1]
+    cpus: 0.5
+    mem_limit: 256m
+
+  alertmanager:
+    <<: *hardening
+    image: prom/alertmanager:v0.35.1
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+      - --web.listen-address=:9093
+      - --cluster.listen-address=
+    volumes:
+      - ../../alerts/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager_data:/alertmanager
+    secrets:
+      - source: aiops_webhook_token
+        target: /etc/aiops/webhook_token
+    ports:
+      - "127.0.0.1:9093:9093"
+    networks: [s1]
+    cpus: 0.25
+    mem_limit: 128m
+
+  grafana:
+    # Pas de read_only : Grafana ecrit sa base interne et ses journaux dans /var/lib/grafana.
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    image: grafana/grafana:${GRAFANA_VERSION:-13.3.0}
+    environment:
+      GF_SERVER_HTTP_ADDR: 0.0.0.0
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin_password
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_PATHS_PROVISIONING: /etc/grafana/provisioning
+      PROMETHEUS_URL: http://prometheus:9090
+      DASHBOARDS_DIR: /var/lib/grafana/dashboards
+      AIOPS_PG_HOST: ${AIOPS_PG_HOST:?AIOPS_PG_HOST required (ex. postgres:5432)}
+      AIOPS_PG_SSLMODE: ${AIOPS_PG_SSLMODE:-disable}
+      AIOPS_PG_GRAFANA_USER: ${AIOPS_PG_GRAFANA_USER:?AIOPS_PG_GRAFANA_USER required}
+      # Lu dans .env (hors depot, chmod 600) : les fichiers de provisioning Grafana
+      # interpolent des variables d'environnement, pas des fichiers *_FILE.
+      AIOPS_PG_GRAFANA_PASSWORD: ${AIOPS_PG_GRAFANA_PASSWORD:?AIOPS_PG_GRAFANA_PASSWORD required}
+    volumes:
+      - ../../dashboards/provisioning:/etc/grafana/provisioning:ro
+      - ../../dashboards/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    secrets:
+      - grafana_admin_password
+    ports:
+      - "127.0.0.1:3000:3000"
+    networks: [s1]
+    cpus: 0.5
+    mem_limit: 512m
+
+# Les services M4 rejoignent le reseau du projet M1 (aiops-s1) : Prometheus, Blackbox,
+# l'API et Alertmanager se trouvent par leur NOM (prometheus:9090, aiops-api:8000...).
+networks:
+  s1:
+    name: aiops-s1_default
+    external: true
+
+volumes:
+  alertmanager_data:
+  grafana_data:
+
+# Secrets : fichiers HORS du depot (chemins dans .env), lisibles seulement par l'equipe.
+secrets:
+  aiops_api_database_url:
+    file: ${AIOPS_SECRETS_DIR:?AIOPS_SECRETS_DIR required}/aiops_api_database_url
+  aiops_webhook_token:
+    file: ${AIOPS_SECRETS_DIR:?AIOPS_SECRETS_DIR required}/aiops_webhook_token
+  grafana_admin_password:
+    file: ${AIOPS_SECRETS_DIR:?AIOPS_SECRETS_DIR required}/grafana_admin_password
