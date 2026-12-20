@@ -1,15 +1,17 @@
+
 """Prometheus query_range client for AIOps M2."""
+
 import json
+import math
+import re
 import time
 
+from datetime import datetime, timezone
 from http.client import HTTPException
+from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
-
-import math
-from datetime import datetime, timezone
-from typing import Any
 
 
 WINDOW_SECONDS = 60
@@ -37,7 +39,9 @@ def last_closed_window(now: datetime | None = None) -> int:
 
 def parse_matrix(
     payload: dict[str, Any],
-) -> dict[str, dict[int, float | None]]:
+    *,
+    minute_aligned: bool = True,
+) -> dict[str, dict[int | float, float | None]]:
     """Parse Prometheus matrix results by target and timestamp."""
 
     if not isinstance(payload, dict):
@@ -107,11 +111,15 @@ def parse_matrix(
                 isinstance(timestamp, bool)
                 or not isinstance(timestamp, (int, float))
                 or not math.isfinite(timestamp)
-                or timestamp % STEP_SECONDS != 0
+                or (
+                    minute_aligned
+                    and timestamp % STEP_SECONDS != 0
+                )
             ):
                 raise PrometheusError("Invalid sample timestamp")
 
-            timestamp = int(timestamp)
+            if minute_aligned:
+                timestamp = int(timestamp)
 
             if timestamp in samples:
                 raise PrometheusError("Duplicate timestamp")
@@ -135,8 +143,10 @@ def parse_matrix(
         parsed[target_id] = samples
 
     return parsed
+
+
 class PrometheusClient:
-    """HTTP client for Prometheus range queries."""
+    """HTTP client for Prometheus range and raw sample queries."""
 
     RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
 
@@ -196,17 +206,90 @@ class PrometheusClient:
         if end > last_closed_window():
             raise ValueError("End exceeds the latest closed window")
 
-        params = urlencode({
-            "query": query,
-            "start": start,
-            "end": end,
-            "step": STEP_SECONDS,
-            "timeout": "5s",
-        })
+        result = self._request_matrix(
+            endpoint="query_range",
+            params={
+                "query": query,
+                "start": start,
+                "end": end,
+                "step": STEP_SECONDS,
+                "timeout": "5s",
+            },
+        )
+
+        for samples in result.values():
+            for timestamp in samples:
+                if not start <= timestamp <= end:
+                    raise PrometheusError(
+                        "Sample outside requested time range"
+                    )
+
+        return result
+
+    def query_raw_range(
+        self,
+        metric_name: str,
+        start: int,
+        end: int,
+    ) -> dict[str, dict[int | float, float | None]]:
+        """Retrieve individual samples within (start, end]."""
+
+        if not isinstance(metric_name, str) or not re.fullmatch(
+            r"[a-zA-Z_:][a-zA-Z0-9_:]*",
+            metric_name,
+        ):
+            raise ValueError("Invalid Prometheus metric name")
+
+        if type(start) is not int or type(end) is not int:
+            raise ValueError("Timestamps must be integers")
+
+        if start >= end:
+            raise ValueError("Invalid raw sample range")
+
+        if start % STEP_SECONDS or end % STEP_SECONDS:
+            raise ValueError("Range must be minute-aligned")
+
+        if end > last_closed_window():
+            raise ValueError("End exceeds the latest closed window")
+
+        duration = end - start
+
+        if duration > 3600:
+            raise ValueError("Raw sample range must not exceed one hour")
+
+        result = self._request_matrix(
+            endpoint="query",
+            params={
+                "query": f"{metric_name}[{duration}s]",
+                "time": end,
+                "timeout": "5s",
+            },
+            minute_aligned=False,
+        )
+
+        for samples in result.values():
+            for timestamp in samples:
+                if not start < timestamp <= end:
+                    raise PrometheusError(
+                        "Sample outside requested raw time range"
+                    )
+
+        return result
+
+    def _request_matrix(
+        self,
+        endpoint: str,
+        params: dict[str, Any],
+        *,
+        minute_aligned: bool = True,
+    ) -> dict[str, dict[int | float, float | None]]:
+        """Execute an HTTP request and parse a matrix response."""
+
+        encoded_params = urlencode(params)
 
         url = (
-            f"{self.base_url}/api/v1/query_range"
-            f"?{params}"
+            f"{self.base_url}/api/v1/{endpoint}"
+            f"?{encoded_params}"
         )
 
         request = Request(
@@ -256,16 +339,10 @@ class PrometheusClient:
                         "Invalid Prometheus JSON response"
                     ) from exc
 
-                result = parse_matrix(payload)
-
-                for samples in result.values():
-                    for timestamp in samples:
-                        if not start <= timestamp <= end:
-                            raise PrometheusError(
-                                "Sample outside requested time range"
-                            )
-
-                return result
+                return parse_matrix(
+                    payload,
+                    minute_aligned=minute_aligned,
+                )
 
             delay = min(
                 self.backoff_s * 2 ** (attempt - 1),
