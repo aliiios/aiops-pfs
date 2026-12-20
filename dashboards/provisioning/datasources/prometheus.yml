@@ -1,0 +1,16 @@
+# Source de donnees Prometheus (Grafana as Code, M4).
+# PROMETHEUS_URL vient de l'environnement :
+#   - en local (PC) : http://localhost:9090 via tunnel SSH
+#   - sur node0     : http://prometheus:9090 (reseau Docker)
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: aiops-prometheus
+    type: prometheus
+    access: proxy
+    url: ${PROMETHEUS_URL}
+    isDefault: true
+    editable: false
+    jsonData:
+      timeInterval: 15s

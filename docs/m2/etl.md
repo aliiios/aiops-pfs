@@ -1,0 +1,321 @@
+
+# M2 — Incremental ETL Pipeline
+
+## 1. Overview
+
+The AIOps ETL pipeline collects standardized metrics from
+Prometheus, aggregates them into 60-second feature windows
+and stores them in PostgreSQL.
+
+The pipeline provides idempotent ingestion, transactional
+checkpoint management and automatic recovery after outages.
+
+## 2. Architecture
+
+Prometheus
+    |
+    v
+Prometheus Client
+    |
+    v
+Extraction and Normalization
+    |
+    v
+ETL Pipeline
+    |
+    v
+PostgreSQL (features + cursors)
+    |
+    v
+ML Inference and API Services
+
+Production deployment is planned on node0 (S1).
+
+## 3. Components
+
+| File | Responsibility |
+|---|---|
+| catalog.py | Load and validate the metric catalog |
+| prometheus_client.py | Retrieve Prometheus metrics |
+| normalization.py | Validate and aggregate metric samples |
+| extraction.py | Build feature batches |
+| repository.py | PostgreSQL persistence and checkpoints |
+| pipeline.py | Incremental ETL orchestration |
+| main.py | CLI and continuous execution |
+
+The metric catalog is defined in contracts/metric.yml.
+
+## 4. Monitored targets
+
+| Target ID | Hostname | Profile |
+|---|---|---|
+| s1.host | node0 | host |
+| s2.host | node1 | host |
+| s3.host | node2 | host |
+| s3.lab-api | node2 | lab_api |
+
+Ten standardized metrics are supported across two profiles.
+
+## 5. Window aggregation
+
+- Prometheus scrape interval: 15 seconds.
+- Window duration: 60 seconds.
+- Window step: 60 seconds.
+- Timezone: UTC.
+- Grace period: 15 seconds.
+- Expected samples per metric: 4.
+- Minimum samples per required metric: 3.
+
+Each window represents the interval (window_end - 60s,
+window_end].
+
+Raw range-vector samples are retrieved through the
+Prometheus instant query API to calculate usable sample
+counts and aggregation values.
+
+Aggregation methods are defined in the metric catalog.
+
+## 6. Data quality
+
+Each feature window has one of three quality levels:
+
+| Quality | Definition |
+|---|---|
+| valid | Every required metric has enough usable samples |
+| partial | Some usable samples exist, but coverage is insufficient |
+| missing | No usable required metric samples exist |
+
+Non-applicable metrics are stored as SQL NULL.
+
+Missing or invalid samples are excluded from aggregation.
+
+The counts JSONB field stores the number of usable samples
+for each applicable metric.
+
+Data quality describes measurement completeness, not
+whether a target is healthy.
+
+## 7. PostgreSQL persistence
+
+The features table uses the following composite primary key:
+
+    (target_id, window_end)
+
+The ETL uses INSERT ON CONFLICT DO UPDATE.
+
+Identical replays do not modify existing rows.
+
+Existing valid windows are protected against lower-quality
+replays.
+
+## 8. Checkpoint management
+
+The cursors table stores the last committed window for
+each ingestion source.
+
+The default source is prometheus.
+
+Features and checkpoints are written within the same
+PostgreSQL transaction.
+
+An advisory transaction lock prevents concurrent workers
+from advancing the same checkpoint simultaneously.
+
+The checkpoint advances only after successful persistence.
+
+Any failed database transaction rolls back its changes.
+
+## 9. Incremental execution
+
+At first startup, the ETL processes the latest five
+closed windows by default.
+
+After restart, processing resumes from:
+
+    checkpoint + 60 seconds
+
+Each batch contains at most 60 consecutive windows.
+
+When a backlog exists, the service processes subsequent
+batches with a short delay.
+
+When there are no new closed windows, no feature writes
+are performed.
+
+Historical recovery depends on Prometheus data retention.
+
+## 10. Local development
+
+Requirements:
+
+- Python 3.12
+- PostgreSQL 17
+- Docker Compose
+- Access to Prometheus
+
+Install dependencies:
+
+    python3 -m venv data/etl/.venv
+    source data/etl/.venv/bin/activate
+    pip install -r data/etl/requirements.txt
+
+Apply the PostgreSQL migrations and seed the target catalog
+according to docs/m2/postgresql.md.
+
+For local development, start the SSH tunnel in a separate
+terminal:
+
+    ssh -o ExitOnForwardFailure=yes -N \
+      -L 127.0.0.1:19090:127.0.0.1:9090 node-0
+
+Configure the environment:
+
+    export PROMETHEUS_URL=http://127.0.0.1:19090
+    export PGHOST=127.0.0.1
+    export PGPORT=15432
+    export PGDATABASE=aiops
+    export PGUSER=aiops_ingest_local
+
+Supply PGPASSWORD securely at runtime.
+
+Passwords must never be committed to the repository.
+
+## 11. Execution
+
+Single batch:
+
+    python -m data.etl.main --once
+
+Continuous execution:
+
+    python -m data.etl.main --interval 60
+
+Custom batch configuration:
+
+    python -m data.etl.main \
+      --bootstrap-windows 5 \
+      --max-batch-windows 60 \
+      --interval 60
+
+Use Ctrl+C or SIGTERM to request service shutdown.
+
+## 12. Logging
+
+The service produces UTC timestamps and structured batch
+statistics, including:
+
+- Previous checkpoint.
+- New checkpoint.
+- Batch start and end.
+- Extracted and affected rows.
+- Quality distribution.
+- Remaining closed windows.
+
+The remaining_windows field measures the backlog relative
+to the latest closed window identified during the cycle.
+
+Events include:
+
+- batch_committed
+- no_new_windows
+
+Temporary network and database connection failures are
+retried in continuous mode.
+
+## 13. Tests
+
+Unit tests:
+
+    python -m unittest discover \
+      -s tests/data -p 'test_*.py' -v
+
+Unit and PostgreSQL integration tests:
+
+    M2_RUN_PG_INTEGRATION=1 \
+    python -m unittest discover \
+      -s tests/data -p 'test_*.py' -v
+
+The integration test uses deterministic Prometheus data
+and a real local PostgreSQL database.
+
+Synthetic data is rolled back after testing.
+
+Validation results:
+
+- 62 unit tests passed.
+- 1 PostgreSQL integration test passed.
+- 63 tests passed in total.
+- All ten standardized metrics queried successfully.
+- Idempotent replay verified.
+- Atomic rollback verified.
+- Incremental checkpoint verified.
+
+## 14. Real CloudLab recovery evidence
+
+Date: 2026-12-20 (UTC).
+
+A temporary Prometheus communication failure occurred
+during continuous ETL execution.
+
+Last committed checkpoint before failure:
+
+    2026-12-20T04:27:00Z
+
+The checkpoint remained unchanged during the failure.
+
+After connectivity was restored, the ETL recovered:
+
+- First recovered window: 04:28 UTC.
+- Last recovered window: 04:33 UTC.
+- Recovered windows: 6.
+- Monitored targets: 4.
+- Recovered feature rows: 24.
+- Valid rows: 18 (75%).
+- Partial rows: 6 (25%).
+- Missing rows: 0.
+- Remaining windows: 0.
+- Exit code: 0.
+
+The recovered batch covered every expected target and
+window in the tested interval.
+
+No manual checkpoint adjustment was required.
+
+## 15. Known limitations
+
+- Deployment on node0 remains to be completed.
+- Docker packaging and health endpoints are tracked
+  separately in issue #15.
+- Historical recovery is limited by Prometheus retention.
+- Previously committed partial or missing windows are
+  not automatically reconciled by incremental execution.
+- Dataset generation is tracked in issue #13.
+- The root cause of the observed temporary network
+  failure was not established.
+
+## 16. Ownership
+
+Component: M2 — Data Engineering.
+
+Related issues: #10, #11, #12, #13, #15.
+
+Downstream consumers:
+
+- M3: ML training and inference.
+- M4: API, incidents and monitoring dashboards.
+
+## UTC-aligned scheduling
+
+The production ETL is scheduled at second 18 of each
+UTC minute, after the 15-second Prometheus grace period.
+
+The ML worker is scheduled at second 30 and the incident
+worker at second 40.
+
+The ETL compensates for processing duration to avoid
+schedule drift and accelerates processing during backlog
+recovery.
+
+Fixed scheduling does not guarantee downstream data
+availability. Consumers must also handle late windows
+and incomplete results.
