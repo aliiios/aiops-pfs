@@ -95,14 +95,20 @@ ADMIN_URL = os.environ.get("AIOPS_TEST_DATABASE_URL")
 needs_db = pytest.mark.skipif(not ADMIN_URL, reason="AIOPS_TEST_DATABASE_URL not set")
 
 
-def render(raw: str) -> str:
-    """Remplace les macros Grafana comme le ferait Grafana (periode : 7 derniers jours)."""
+def sqlstring(value: str) -> str:
+    """Format Grafana ${var:sqlstring} : entoure de quotes et double les quotes internes."""
+    return "'" + value.replace("'", "''") + "'"
+
+
+def render(raw: str, target: str = "s1.host", metric: str = "cpu_pct") -> str:
+    """Remplace les macros et variables comme le ferait Grafana (periode : 7 derniers jours)."""
     raw = re.sub(
         r"\$__timeFilter\((\w+(?:\.\w+)?)\)",
         r"\1 BETWEEN now() - interval '7 days' AND now() + interval '1 day'",
         raw,
     )
-    raw = raw.replace("$target", "s1.host").replace("$metric", "cpu_pct")
+    raw = raw.replace("${target:sqlstring}", sqlstring(target))
+    raw = raw.replace("${metric:sqlstring}", sqlstring(metric))
     assert "$" not in raw, raw
     return raw
 
@@ -236,3 +242,22 @@ def test_stale_or_absent_ml_data_never_shows_zero(grafana_db):
         for label in counters:
             assert grafana_db.execute(render(queries[label])).fetchone()[0] is None, label
         assert grafana_db.execute(render(queries["Fraicheur ML/A"])).fetchone()[0] is None
+
+
+def test_template_variables_are_always_sql_escaped():
+    """Auto-relecture : une variable modifiable dans l'URL ne doit jamais etre collee brute dans le SQL."""
+    for name, dash in dashboards().items():
+        for label, raw in sql_queries(dash):
+            unsafe = re.findall(r"(?<!\{)\$(target|metric)\b", raw)
+            assert not unsafe, f"{name} / {label}: ${unsafe} sans :sqlstring"
+
+
+@needs_db
+def test_sql_injection_through_url_variable_is_harmless(grafana_db):
+    """var-target=x' OR '1'='1 dans l'URL : traite comme un simple texte, aucune ligne."""
+    queries = dict(sql_queries(dashboards()["aiops-incidents.json"]))
+    evil = "x' OR '1'='1"
+    for label in ("Derniers resultats ML ($target)/A", "variable metric",
+                  "Score static ($metric) : distance au seuil/A"):
+        rows = grafana_db.execute(render(queries[label], target=evil, metric=evil)).fetchall()
+        assert rows == [], label

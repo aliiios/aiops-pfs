@@ -8,7 +8,7 @@
   ],
   "timezone": "utc",
   "schemaVersion": 39,
-  "version": 2,
+  "version": 3,
   "editable": false,
   "refresh": "30s",
   "time": {
@@ -51,8 +51,8 @@
           "type": "grafana-postgresql-datasource",
           "uid": "aiops-postgres"
         },
-        "query": "SELECT DISTINCT metric FROM v_results WHERE kind = 'anomaly' AND target_id = '$target' ORDER BY 1",
-        "definition": "SELECT DISTINCT metric FROM v_results WHERE kind = 'anomaly' AND target_id = '$target' ORDER BY 1",
+        "query": "SELECT DISTINCT metric FROM v_results WHERE kind = 'anomaly' AND target_id = ${target:sqlstring} ORDER BY 1",
+        "definition": "SELECT DISTINCT metric FROM v_results WHERE kind = 'anomaly' AND target_id = ${target:sqlstring} ORDER BY 1",
         "refresh": 1,
         "includeAll": false,
         "multi": false
@@ -798,7 +798,7 @@
           "format": "time_series",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT window_end AS time, method AS metric, score AS value FROM v_results WHERE kind = 'anomaly' AND target_id = '$target' AND metric = '$metric' AND quality = 'valid' AND method = 'static' AND $__timeFilter(window_end) ORDER BY 1"
+          "rawSql": "SELECT window_end AS time, method AS metric, score AS value FROM v_results WHERE kind = 'anomaly' AND target_id = ${target:sqlstring} AND metric = ${metric:sqlstring} AND quality = 'valid' AND method = 'static' AND $__timeFilter(window_end) ORDER BY 1"
         },
         {
           "datasource": {
@@ -809,7 +809,7 @@
           "format": "time_series",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT window_end AS time, method || ' (seuil)' AS metric, threshold AS value FROM v_results WHERE kind = 'anomaly' AND target_id = '$target' AND metric = '$metric' AND quality = 'valid' AND method = 'static' AND $__timeFilter(window_end) ORDER BY 1"
+          "rawSql": "SELECT window_end AS time, method || ' (seuil)' AS metric, threshold AS value FROM v_results WHERE kind = 'anomaly' AND target_id = ${target:sqlstring} AND metric = ${metric:sqlstring} AND quality = 'valid' AND method = 'static' AND $__timeFilter(window_end) ORDER BY 1"
         }
       ]
     },
@@ -884,7 +884,7 @@
           "format": "time_series",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT window_end AS time, method AS metric, score AS value FROM v_results WHERE kind = 'anomaly' AND target_id = '$target' AND metric = '$metric' AND quality = 'valid' AND method IN ('mad', 'isolation_forest') AND $__timeFilter(window_end) ORDER BY 1"
+          "rawSql": "SELECT window_end AS time, method AS metric, score AS value FROM v_results WHERE kind = 'anomaly' AND target_id = ${target:sqlstring} AND metric = ${metric:sqlstring} AND quality = 'valid' AND method IN ('mad', 'isolation_forest') AND $__timeFilter(window_end) ORDER BY 1"
         },
         {
           "datasource": {
@@ -895,7 +895,7 @@
           "format": "time_series",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT window_end AS time, method || ' (seuil)' AS metric, threshold AS value FROM v_results WHERE kind = 'anomaly' AND target_id = '$target' AND metric = '$metric' AND quality = 'valid' AND method IN ('mad', 'isolation_forest') AND $__timeFilter(window_end) ORDER BY 1"
+          "rawSql": "SELECT window_end AS time, method || ' (seuil)' AS metric, threshold AS value FROM v_results WHERE kind = 'anomaly' AND target_id = ${target:sqlstring} AND metric = ${metric:sqlstring} AND quality = 'valid' AND method IN ('mad', 'isolation_forest') AND $__timeFilter(window_end) ORDER BY 1"
         }
       ]
     },
@@ -994,7 +994,7 @@
           "format": "time_series",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT future_ts AS time, 'prevu ' || method AS metric, value FROM v_results WHERE kind = 'forecast' AND target_id = '$target' AND quality = 'valid' AND $__timeFilter(future_ts) ORDER BY 1"
+          "rawSql": "SELECT future_ts AS time, 'prevu ' || method AS metric, value FROM v_results WHERE kind = 'forecast' AND target_id = ${target:sqlstring} AND quality = 'valid' AND $__timeFilter(future_ts) ORDER BY 1"
         },
         {
           "datasource": {
@@ -1005,7 +1005,7 @@
           "format": "time_series",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT future_ts AS time, 'seuil' AS metric, max(threshold) AS value FROM v_results WHERE kind = 'forecast' AND target_id = '$target' AND quality = 'valid' AND $__timeFilter(future_ts) GROUP BY 1 ORDER BY 1"
+          "rawSql": "SELECT future_ts AS time, 'seuil' AS metric, max(threshold) AS value FROM v_results WHERE kind = 'forecast' AND target_id = ${target:sqlstring} AND quality = 'valid' AND $__timeFilter(future_ts) GROUP BY 1 ORDER BY 1"
         }
       ]
     },
@@ -1104,7 +1104,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT quality AS \"Qualite\", count(*) AS \"Resultats\" FROM v_results WHERE target_id = '$target' AND $__timeFilter(window_end) GROUP BY quality ORDER BY quality"
+          "rawSql": "SELECT quality AS \"Qualite\", count(*) AS \"Resultats\" FROM v_results WHERE target_id = ${target:sqlstring} AND $__timeFilter(window_end) GROUP BY quality ORDER BY quality"
         }
       ]
     },
@@ -1142,7 +1142,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT window_end AS \"Fenetre\", kind AS \"Type\", metric AS \"Metrique\", method AS \"Methode\", quality AS \"Qualite\", score AS \"Score\", value AS \"Valeur\", threshold AS \"Seuil\", COALESCE(is_anomaly, breach_predicted) AS \"Alerte ML\", model_version AS \"Modele\" FROM v_results WHERE target_id = '$target' AND $__timeFilter(window_end) ORDER BY window_end DESC, kind, metric, method LIMIT 100"
+          "rawSql": "SELECT window_end AS \"Fenetre\", kind AS \"Type\", metric AS \"Metrique\", method AS \"Methode\", quality AS \"Qualite\", score AS \"Score\", value AS \"Valeur\", threshold AS \"Seuil\", COALESCE(is_anomaly, breach_predicted) AS \"Alerte ML\", model_version AS \"Modele\" FROM v_results WHERE target_id = ${target:sqlstring} AND $__timeFilter(window_end) ORDER BY window_end DESC, kind, metric, method LIMIT 100"
         }
       ]
     }
