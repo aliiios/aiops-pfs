@@ -7,7 +7,7 @@ services:
     command: ["run", "--quiet", "/scripts/continuous.js"]
 
     volumes:
-      - ../lab/k6/continuous.js:/scripts/continuous.js:ro
+      - "${AIOPS_TRAFFIC_SCRIPT:-../lab/k6/continuous.js}:/scripts/continuous.js:ro"
 
     cpus: 0.5
     mem_limit: 256m
