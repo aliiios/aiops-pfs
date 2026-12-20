@@ -188,3 +188,14 @@ def test_grafana_role_cannot_write(grafana_db):
 
     with pytest.raises(psycopg.errors.InsufficientPrivilege):
         grafana_db.execute("DELETE FROM incidents")
+
+
+def test_unknown_is_never_shown_as_healthy():
+    """Sans donnee (noValue), un compteur ne doit jamais etre vert : seul 0 l'est."""
+    for p in all_panels(dashboards()["aiops-incidents.json"]):
+        if p["type"] != "stat":
+            continue
+        d = p["fieldConfig"]["defaults"]
+        assert d["thresholds"]["steps"][0]["color"] not in ("green", "semi-dark-green", "light-green"), p["title"]
+        zero = d["mappings"][0]["options"]["0"]
+        assert zero["color"] == "green", p["title"]
