@@ -71,11 +71,30 @@ Contrainte : délai cible début de panne → alerte visible **≤ 120 s** (obje
 4. Un reçu `resolved` d'Alertmanager **ne ferme pas** un incident : la base SQL est la seule source de vérité.
 5. Un incident n'est **jamais supprimé**.
 
-## 7. Questions ouvertes (à valider en équipe)
+## 7. Sélection de la méthode ML (review M1)
 
-1. **2 ou 3 fenêtres ?** Le plan (p.2, p.8) propose 2 ; l'implémentation utilise 3 par défaut. Paramètre `RESOLVE_WINDOWS`, changement d'une ligne (testé avec 2 et 3).
+Le worker ML (M3, PR #49) écrit **un résultat par méthode** pour la même clé et la même fenêtre. Le choix de la méthode opérationnelle revient à M4 (README `ml/`). Règle implémentée dans `services/method_selection.py` :
+
+| `kind` | Priorité (de la première à la dernière) |
+|---|---|
+| `anomaly` | `isolation_forest` → `mad` → `static` |
+| `forecast` | `linear` → `persistence` |
+
+1. On prend la **première méthode de la liste qui a un résultat exploitable** (`quality = valid` et drapeau non nul) pour la fenêtre.
+2. Si cette méthode a plusieurs résultats (plusieurs `model_version`), **`abnormal` l'emporte**.
+3. Aucune méthode exploitable → `missing` (jamais `normal`).
+4. Une méthode absente de la liste est **ignorée** (avertissement dans le journal).
+5. La décision **ne dépend jamais de l'ordre** de réception (tests de permutation).
+6. Le `result_id` retenu est tracé dans l'incident et dans l'historique.
+
+Conséquence : tant que M3 n'active que `static` et les prévisions, c'est `static` qui décide ; dès que `isolation_forest` produit des résultats valides, il prend le relais sans changement de code. Les seuils « durs » restent couverts par le chemin d'alerte rapide de M1 (règles Prometheus). La liste est un paramètre du worker (`method_priority`).
+
+## 8. Questions ouvertes (à valider en équipe)
+
+1. **2 ou 3 fenêtres ?** Le plan (p.2, p.8) propose 2 ; l'implémentation utilise 3 par défaut. Paramètre `RESOLVE_WINDOWS`, changement d'une ligne (testé avec 2 et 3). M1 accepte 3 si l'équipe valide l'écart avec le plan.
 2. **Sévérité et flapping** : le plan demande une sévérité **stable pendant un épisode** (cohérence Alertmanager). Marquer l'instabilité par un champ (`flapping = true`) plutôt qu'en changeant la sévérité ?
 3. **`quality = partial`** : compte-t-elle comme normale, comme absente, ou est-elle ignorée sans remettre le compteur à 0 ?
 4. **Historique des transitions** (M2) : proposer une table `incident_events` (`incident_id`, `ts`, `from_state`, `to_state`, `reason`, `result_id`, `run_id`) pour la future RCA. Nécessite l'accord de M2 (changement de schéma via PR).
 5. **Champs ajoutés à `incidents`** : `reopen_count`, `flapping` → à valider avec M2.
 6. **Sonde HTTP** : confirmer avec M1 l'intervalle Blackbox (15 s) et les cibles sondées ; brancher la vraie sonde à la place de `default_probe`.
+7. **Priorité des méthodes** (section 7) : à confirmer avec M3.
