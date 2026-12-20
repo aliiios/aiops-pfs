@@ -487,6 +487,17 @@
               }
             ],
             "title": "Result Id"
+          },
+          "reopen_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Reopen Count",
+            "default": 0
+          },
+          "flapping": {
+            "type": "boolean",
+            "title": "Flapping",
+            "default": false
           }
         },
         "type": "object",
