@@ -1,10 +1,10 @@
-"""Parse and validate experimental run metadata from CloudLab."""
 
-import argparse
+"""Parse and validate experimental run metadata."""
+
 import json
 import re
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 from uuid import UUID
@@ -16,10 +16,6 @@ STATUS_MAP = {
     "completed": "done",
     "failed_or_interrupted": "aborted",
 }
-
-
-class RunImportError(ValueError):
-    """Invalid experimental run metadata."""
 
 
 @dataclass(frozen=True)
@@ -35,139 +31,147 @@ class ExperimentRun:
 
 
 def read_record(path: Path) -> dict:
-    """Read exactly one JSON object from an NDJSON file."""
+    lines = [
+        line.strip()
+        for line in path.read_text(
+            encoding="utf-8"
+        ).splitlines()
+        if line.strip()
+    ]
+
+    if len(lines) != 1:
+        raise ValueError(
+            f"{path}: expected exactly one JSON record"
+        )
 
     try:
-        lines = [
-            line
-            for line in path.read_text(
-                encoding="utf-8"
-            ).splitlines()
-            if line.strip()
-        ]
-
-        if len(lines) != 1:
-            raise RunImportError(
-                f"{path}: expected exactly one JSON record"
-            )
-
         record = json.loads(lines[0])
-
-    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
-        raise RunImportError(
-            f"Cannot read {path}: {exc}"
+    except json.JSONDecodeError as exc:
+        raise ValueError(
+            f"{path}: invalid JSON"
         ) from exc
 
     if not isinstance(record, dict):
-        raise RunImportError(
+        raise ValueError(
             f"{path}: expected a JSON object"
         )
 
     return record
 
 
-def require_text(record: dict, field: str) -> str:
-    value = record.get(field)
-
+def require_text(value, field: str) -> str:
     if not isinstance(value, str) or not value.strip():
-        raise RunImportError(
-            f"Missing or invalid field: {field}"
-        )
+        raise ValueError(f"Invalid {field}")
 
-    return value
+    return value.strip()
 
 
-def parse_uuid(value: str) -> str:
+def parse_uuid(value) -> str:
+    value = require_text(value, "run_id")
+
     try:
         return str(UUID(value))
-    except (ValueError, TypeError, AttributeError) as exc:
-        raise RunImportError(
-            f"Invalid run UUID: {value}"
+    except ValueError as exc:
+        raise ValueError(
+            f"Invalid run_id: {value}"
         ) from exc
 
 
-def parse_utc(value: str) -> datetime:
+def parse_utc(value, field: str = "timestamp") -> datetime:
+    value = require_text(value, field)
+
     try:
         timestamp = datetime.fromisoformat(
             value.replace("Z", "+00:00")
         )
-    except (ValueError, AttributeError) as exc:
-        raise RunImportError(
-            f"Invalid timestamp: {value}"
+    except ValueError as exc:
+        raise ValueError(
+            f"Invalid timestamp for {field}"
         ) from exc
 
-    if timestamp.utcoffset() != timedelta(0):
-        raise RunImportError(
-            f"Timestamp must use UTC: {value}"
+    if (
+        timestamp.tzinfo is None
+        or timestamp.utcoffset() != timedelta(0)
+    ):
+        raise ValueError(
+            f"{field} must use UTC"
         )
 
     return timestamp
 
 
-def parse_config_hash(record: dict) -> str:
-    value = record.get("config_hash")
-
-    if value is None:
+def parse_config_hash(value) -> str:
+    if value is None or value == UNKNOWN_CONFIG_HASH:
         return UNKNOWN_CONFIG_HASH
 
-    if not isinstance(value, str) or not re.fullmatch(
-        r"[0-9a-fA-F]{64}", value
-    ):
-        raise RunImportError(
-            "config_hash must be a SHA256 hexadecimal digest"
+    if not isinstance(value, str):
+        raise ValueError("Invalid config_hash")
+
+    if not re.fullmatch(r"[0-9a-fA-F]{64}", value):
+        raise ValueError(
+            "config_hash must be a SHA-256 digest"
         )
 
     return value.lower()
 
 
-def parse_expected_symptoms(record: dict) -> list[str]:
-    value = record.get("expected_symptoms", [])
+def parse_expected_symptoms(value) -> list[str]:
+    if value is None:
+        return []
 
-    if not isinstance(value, list) or not all(
-        isinstance(item, str) and item.strip()
-        for item in value
-    ):
-        raise RunImportError(
-            "expected_symptoms must be a list of strings"
+    if not isinstance(value, list):
+        raise ValueError(
+            "expected_symptoms must be a list"
         )
 
-    return value
+    return [
+        require_text(item, "expected_symptom")
+        for item in value
+    ]
 
 
 def parse_run_directory(run_dir: Path) -> ExperimentRun:
-    """Parse the start record and optional completion record."""
-
     run_dir = Path(run_dir)
 
-    started = read_record(
-        run_dir / "run.started.ndjson"
-    )
+    started_path = run_dir / "run.started.ndjson"
+    finished_path = run_dir / "run.finished.ndjson"
 
-    run_id = parse_uuid(
-        require_text(started, "run_id")
-    )
+    started = read_record(started_path)
 
-    if run_id != parse_uuid(run_dir.name):
-        raise RunImportError(
-            "Run UUID does not match directory name"
+    run_id = parse_uuid(started.get("run_id"))
+
+    if run_dir.name != run_id:
+        raise ValueError(
+            "Run directory does not match run_id"
         )
 
     if started.get("status") != "running":
-        raise RunImportError(
-            "Start record must have running status"
+        raise ValueError(
+            "Started record must have running status"
         )
 
-    target_id = require_text(started, "target_id")
-    scenario = require_text(started, "scenario")
-
-    start_utc = parse_utc(
-        require_text(started, "start_utc")
+    target_id = require_text(
+        started.get("target_id"),
+        "target_id",
     )
 
-    config_hash = parse_config_hash(started)
-    symptoms = parse_expected_symptoms(started)
+    scenario = require_text(
+        started.get("scenario"),
+        "scenario",
+    )
 
-    finished_path = run_dir / "run.finished.ndjson"
+    start_utc = parse_utc(
+        started.get("start_utc"),
+        "start_utc",
+    )
+
+    config_hash = parse_config_hash(
+        started.get("config_hash")
+    )
+
+    expected_symptoms = parse_expected_symptoms(
+        started.get("expected_symptoms")
+    )
 
     status = "running"
     end_utc = None
@@ -175,62 +179,88 @@ def parse_run_directory(run_dir: Path) -> ExperimentRun:
     if finished_path.exists():
         finished = read_record(finished_path)
 
-        finished_id = parse_uuid(
-            require_text(finished, "run_id")
-        )
-
-        if finished_id != run_id:
-            raise RunImportError(
-                "Start and finish run IDs differ"
+        if parse_uuid(finished.get("run_id")) != run_id:
+            raise ValueError(
+                "Finished record has a different run_id"
             )
 
-        source_status = require_text(
-            finished, "status"
-        )
+        raw_status = finished.get("status")
 
-        if source_status not in STATUS_MAP:
-            raise RunImportError(
-                f"Unknown completion status: {source_status}"
+        if raw_status not in STATUS_MAP:
+            raise ValueError(
+                f"Unknown finished status: {raw_status}"
             )
 
-        status = STATUS_MAP[source_status]
+        status = STATUS_MAP[raw_status]
 
         end_utc = parse_utc(
-            require_text(finished, "end_utc")
+            finished.get("end_utc"),
+            "end_utc",
         )
 
         if end_utc <= start_utc:
-            raise RunImportError(
-                "Run end must be after its start"
+            raise ValueError(
+                "end_utc must be after start_utc"
             )
 
-        duration = finished.get("duration_s")
-        exit_code = finished.get("exit_code")
+        duration_s = finished.get("duration_s")
 
-        if type(duration) is not int or duration <= 0:
-            raise RunImportError(
-                "Invalid duration_s"
+        if (
+            type(duration_s) is not int
+            or duration_s <= 0
+        ):
+            raise ValueError(
+                "duration_s must be a positive integer"
             )
 
-        if type(exit_code) is not int or exit_code < 0:
-            raise RunImportError(
-                "Invalid exit_code"
-            )
-
-        elapsed = (
+        elapsed_s = (
             end_utc - start_utc
         ).total_seconds()
 
-        # Separate shell timestamp calls may differ slightly.
-        if abs(elapsed - duration) > 5:
-            raise RunImportError(
-                "Duration does not match timestamps"
+        if abs(elapsed_s - duration_s) > 5:
+            raise ValueError(
+                "duration_s does not match timestamps"
+            )
+
+        if "exit_code" not in finished:
+            raise ValueError("Missing exit_code")
+
+        exit_code = finished["exit_code"]
+
+        # An interrupted run may have an unknown exit code.
+        # A completed run must always have a known exit code.
+        if exit_code is None:
+            if status != "aborted":
+                raise ValueError(
+                    "Only aborted runs may have null exit_code"
+                )
+        elif (
+            type(exit_code) is not int
+            or exit_code < 0
+        ):
+            raise ValueError(
+                "Invalid exit_code"
             )
 
         if status == "done" and exit_code != 0:
-            raise RunImportError(
-                "Completed run has non-zero exit code"
+            raise ValueError(
+                "Completed runs must have exit_code 0"
             )
+
+        finished_hash = parse_config_hash(
+            finished.get("config_hash")
+        )
+
+        if finished_hash != UNKNOWN_CONFIG_HASH:
+            if config_hash not in (
+                UNKNOWN_CONFIG_HASH,
+                finished_hash,
+            ):
+                raise ValueError(
+                    "Started and finished config_hash mismatch"
+                )
+
+            config_hash = finished_hash
 
     return ExperimentRun(
         run_id=run_id,
@@ -238,70 +268,36 @@ def parse_run_directory(run_dir: Path) -> ExperimentRun:
         scenario=scenario,
         start_utc=start_utc,
         end_utc=end_utc,
-        expected_symptoms=symptoms,
+        expected_symptoms=expected_symptoms,
         status=status,
         config_hash=config_hash,
     )
 
 
 def scan_runs(
-    root: Path,
+    runs_dir: Path,
 ) -> tuple[list[ExperimentRun], list[str]]:
-    """Return valid runs and errors without database writes."""
+    runs_dir = Path(runs_dir)
+
+    if not runs_dir.is_dir():
+        raise ValueError(
+            f"Runs directory not found: {runs_dir}"
+        )
 
     runs = []
     errors = []
 
-    for run_dir in sorted(Path(root).iterdir()):
-
+    for run_dir in sorted(runs_dir.iterdir()):
         if not run_dir.is_dir():
             continue
 
         try:
-            run = parse_run_directory(run_dir)
-            runs.append(run)
-
-        except RunImportError as exc:
-            errors.append(f"{run_dir.name}: {exc}")
-
-    runs.sort(key=lambda run: (
-        run.start_utc,
-        run.run_id,
-    ))
+            runs.append(
+                parse_run_directory(run_dir)
+            )
+        except (ValueError, OSError) as exc:
+            errors.append(
+                f"{run_dir.name}: {exc}"
+            )
 
     return runs, errors
-
-
-def main() -> int:
-    parser = argparse.ArgumentParser(
-        description="Preview experimental run imports"
-    )
-
-    parser.add_argument(
-        "runs_dir",
-        type=Path,
-        help="Directory containing experimental runs",
-    )
-
-    args = parser.parse_args()
-
-    runs, errors = scan_runs(args.runs_dir)
-
-    print(json.dumps(
-        {
-            "valid_records": len(runs),
-            "errors": errors,
-            "runs": [
-                asdict(run)
-                for run in runs
-            ],
-        },
-        indent=2,
-        default=lambda value: value.isoformat(),
-    ))
-
-    return 1 if errors else 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
