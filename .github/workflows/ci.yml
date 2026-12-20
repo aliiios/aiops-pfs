@@ -89,3 +89,44 @@ jobs:
         if: ${{ hashFiles('api/pyproject.toml') != '' }}
         working-directory: api
         run: uv run --locked python -m pytest -q
+
+
+  data:
+    name: Data validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Run Prometheus client tests
+        run: |
+          python3 -m unittest discover -s tests/data -p 'test_prometheus*.py' -v
+
+
+
+  postgres:
+    name: PostgreSQL integration tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Run PostgreSQL schema smoke tests
+        env:
+          SQL_FIXTURE_REF: HEAD
+          ML_FIXTURE_REF: HEAD
+        run: |
+          set -euo pipefail
+          umask 077
+          trap 'rm -f .env.m2.local' EXIT
+          printf 'POSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 24)" > .env.m2.local
+
+          bash tests/data/run_schema_smoke.sh
