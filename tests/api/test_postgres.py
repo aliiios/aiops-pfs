@@ -60,7 +60,7 @@ def insert_anomaly(conn, m: int, flag: bool, target: str = "s1.host") -> None:
         """INSERT INTO analysis_results (result_id, target_id, window_end, future_ts,
                model_version, kind, metric, method, unit, quality, score, threshold,
                horizon_s, is_anomaly)
-           VALUES (%s, %s, %s, %s, 'if-v1', 'anomaly', 'cpu_pct', 'iforest', 'score',
+           VALUES (%s, %s, %s, %s, 'if-v1', 'anomaly', 'cpu_pct', 'isolation_forest', 'score',
                    'valid', %s, 0.5, 0, %s)""",
         (f"00000000-0000-4000-8000-{m:04d}{abs(hash(target)) % 10**8:08d}", target,
          window(m), window(m), 0.9 if flag else 0.1, flag),

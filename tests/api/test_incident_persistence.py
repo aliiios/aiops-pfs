@@ -27,7 +27,7 @@ def anomaly(m: int, flag: bool, target: str = "s1.host") -> AnalysisResult:
     return AnalysisResult.model_validate({
         "result_id": f"00000000-0000-4000-8000-{m:012d}",
         "target_id": target, "window_end": w, "future_ts": w,
-        "kind": "anomaly", "metric": "cpu_pct", "method": "iforest",
+        "kind": "anomaly", "metric": "cpu_pct", "method": "isolation_forest",
         "score": 0.9 if flag else 0.1, "threshold": 0.5, "value": None,
         "unit": "score", "horizon_s": 0, "eta_s": None, "model_version": "if-v1",
         "quality": "valid", "is_anomaly": flag, "breach_predicted": None,
