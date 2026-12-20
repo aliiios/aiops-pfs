@@ -123,6 +123,11 @@ db \
     -v forecast_missing="$FORECAST_MISSING" \
     < tests/data/test_constraints_and_ml.sql
 
+# Test migration 005 and incident worker permissions.
+
+echo "Testing migration 005"
+
+db < tests/data/test_migration_005.sql
 
 # Verify that synthetic rows were rolled back.
 

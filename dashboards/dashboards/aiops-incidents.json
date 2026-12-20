@@ -1,0 +1,1150 @@
+{
+  "uid": "aiops-incidents",
+  "title": "AIOps \u2014 Incidents et ML",
+  "tags": [
+    "aiops",
+    "m4",
+    "niveau-1"
+  ],
+  "timezone": "utc",
+  "schemaVersion": 39,
+  "version": 3,
+  "editable": false,
+  "refresh": "30s",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "annotations": {
+    "list": []
+  },
+  "links": [
+    {
+      "title": "Vue globale",
+      "type": "link",
+      "url": "/d/aiops-overview",
+      "icon": "dashboard",
+      "keepTime": true
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "target",
+        "label": "Cible",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "aiops-postgres"
+        },
+        "query": "SELECT DISTINCT target_id FROM v_results ORDER BY 1",
+        "definition": "SELECT DISTINCT target_id FROM v_results ORDER BY 1",
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false
+      },
+      {
+        "name": "metric",
+        "label": "Metrique (anomalie)",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "aiops-postgres"
+        },
+        "query": "SELECT DISTINCT metric FROM v_results WHERE kind = 'anomaly' AND target_id = ${target:sqlstring} ORDER BY 1",
+        "definition": "SELECT DISTINCT metric FROM v_results WHERE kind = 'anomaly' AND target_id = ${target:sqlstring} ORDER BY 1",
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**Incidents et ML** \u2014 source : PostgreSQL (vues lecture seule, role `aiops_grafana`). Un incident n'est ferme que par le worker (jamais par Alertmanager)."
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Fraicheur ML",
+      "description": "Age du dernier resultat ML (v_results). Vert < 180 s ; rouge au-dela ou si aucun resultat : les compteurs passent alors en UNKNOWN.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "aiops-postgres"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 0,
+          "noValue": "AUCUN RESULTAT ML",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 180
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null",
+                "result": {
+                  "text": "AUCUN RESULTAT ML",
+                  "color": "red",
+                  "index": 0
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "aiops-postgres"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT EXTRACT(EPOCH FROM (now() - max(window_end))) AS \"Age\" FROM v_results"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Incidents ouverts",
+      "description": "Incidents actifs avec un signal anormal. UNKNOWN si les donnees ML ne sont pas fraiches.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "aiops-postgres"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 1,
+        "w": 5,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "UNKNOWN (ML arrete ou en retard)",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "0",
+                  "color": "green",
+                  "index": 0
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "aiops-postgres"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT CASE WHEN (SELECT max(window_end) FROM v_results) >= now() - interval '180 seconds' THEN (SELECT count(*) FROM v_incidents WHERE status = 'open') END AS \"Ouverts\""
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Incidents inconnus",
+      "description": "Incidents actifs sans donnees fiables : jamais consideres comme gueris.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "aiops-postgres"
+      },
+      "gridPos": {
+        "x": 9,
+        "y": 1,
+        "w": 5,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "UNKNOWN (ML arrete ou en retard)",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "0",
+                  "color": "green",
+                  "index": 0
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "aiops-postgres"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT CASE WHEN (SELECT max(window_end) FROM v_results) >= now() - interval '180 seconds' THEN (SELECT count(*) FROM v_incidents WHERE status = 'unknown') END AS \"Inconnus\""
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Instables (flapping)",
+      "description": "Incidents actifs rouverts au moins FLAP_THRESHOLD fois.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "aiops-postgres"
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 1,
+        "w": 5,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "UNKNOWN (ML arrete ou en retard)",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "0",
+                  "color": "green",
+                  "index": 0
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "aiops-postgres"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT CASE WHEN (SELECT max(window_end) FROM v_results) >= now() - interval '180 seconds' THEN (SELECT count(*) FROM v_incidents WHERE status IN ('open','unknown') AND flapping) END AS \"Instables\""
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Resolus sur la periode",
+      "description": "Incidents fermes (avec preuve) pendant la periode affichee.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "aiops-postgres"
+      },
+      "gridPos": {
+        "x": 19,
+        "y": 1,
+        "w": 5,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "UNKNOWN (ML arrete ou en retard)",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              },
+              {
+                "color": "blue",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "0",
+                  "color": "green",
+                  "index": 0
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "aiops-postgres"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT CASE WHEN (SELECT max(window_end) FROM v_results) >= now() - interval '180 seconds' THEN (SELECT count(*) FROM v_incidents WHERE status = 'resolved' AND $__timeFilter(resolved_at)) END AS \"Resolus\""
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Incidents actifs",
+      "description": "Un seul incident actif par (cible, type).",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "aiops-postgres"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Aucun incident (verifier Fraicheur ML en haut a gauche)"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Statut"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "open": {
+                        "text": "OPEN",
+                        "color": "red",
+                        "index": 0
+                      },
+                      "unknown": {
+                        "text": "UNKNOWN",
+                        "color": "orange",
+                        "index": 1
+                      },
+                      "resolved": {
+                        "text": "RESOLVED",
+                        "color": "green",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Instable"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "true": {
+                        "text": "OUI",
+                        "color": "orange"
+                      },
+                      "false": {
+                        "text": "non",
+                        "color": "transparent"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Duree (s)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "aiops-postgres"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT i.hostname AS \"Serveur\", i.target_id AS \"Cible\", i.type AS \"Type\", i.status AS \"Statut\", i.reason AS \"Raison\", i.opened_at AS \"Ouvert a\", i.updated_at AS \"Mis a jour\", i.resolved_at AS \"Resolu a\", EXTRACT(EPOCH FROM (COALESCE(i.resolved_at, now()) - i.opened_at)) AS \"Duree (s)\", i.reopen_count AS \"Reouvertures\", i.flapping AS \"Instable\" FROM v_incidents i WHERE i.status IN ('open','unknown') ORDER BY i.opened_at DESC"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "Historique des incidents (periode)",
+      "description": "Incidents ouverts ou mis a jour pendant la periode affichee (200 max).",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "aiops-postgres"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 24,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Aucun incident (verifier Fraicheur ML en haut a gauche)"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Statut"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "open": {
+                        "text": "OPEN",
+                        "color": "red",
+                        "index": 0
+                      },
+                      "unknown": {
+                        "text": "UNKNOWN",
+                        "color": "orange",
+                        "index": 1
+                      },
+                      "resolved": {
+                        "text": "RESOLVED",
+                        "color": "green",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Instable"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "true": {
+                        "text": "OUI",
+                        "color": "orange"
+                      },
+                      "false": {
+                        "text": "non",
+                        "color": "transparent"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Duree (s)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "aiops-postgres"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT i.hostname AS \"Serveur\", i.target_id AS \"Cible\", i.type AS \"Type\", i.status AS \"Statut\", i.reason AS \"Raison\", i.opened_at AS \"Ouvert a\", i.updated_at AS \"Mis a jour\", i.resolved_at AS \"Resolu a\", EXTRACT(EPOCH FROM (COALESCE(i.resolved_at, now()) - i.opened_at)) AS \"Duree (s)\", i.reopen_count AS \"Reouvertures\", i.flapping AS \"Instable\" FROM v_incidents i WHERE $__timeFilter(i.opened_at) OR $__timeFilter(i.updated_at) ORDER BY i.opened_at DESC LIMIT 200"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "row",
+      "title": "Resultats ML pour la cible $target",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Score static ($metric) : distance au seuil",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "aiops-postgres"
+      },
+      "description": "Methode static : score = valeur - limite (points de %), seuil stocke = 0 ; au-dessus de 0 = anormal.",
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 8,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "UNKNOWN (aucun resultat valide)",
+          "custom": {
+            "drawStyle": "line",
+            "showPoints": "auto",
+            "spanNulls": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*seuil.*"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "aiops-postgres"
+          },
+          "refId": "A",
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT window_end AS time, method AS metric, score AS value FROM v_results WHERE kind = 'anomaly' AND target_id = ${target:sqlstring} AND metric = ${metric:sqlstring} AND quality = 'valid' AND method = 'static' AND $__timeFilter(window_end) ORDER BY 1"
+        },
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "aiops-postgres"
+          },
+          "refId": "B",
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT window_end AS time, method || ' (seuil)' AS metric, threshold AS value FROM v_results WHERE kind = 'anomaly' AND target_id = ${target:sqlstring} AND metric = ${metric:sqlstring} AND quality = 'valid' AND method = 'static' AND $__timeFilter(window_end) ORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Score ML ($metric) : mad, isolation_forest",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "aiops-postgres"
+      },
+      "description": "Methodes apprises : score propre a chaque methode, compare a son seuil (pointilles).",
+      "gridPos": {
+        "x": 8,
+        "y": 21,
+        "w": 8,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "UNKNOWN (aucun resultat valide)",
+          "custom": {
+            "drawStyle": "line",
+            "showPoints": "auto",
+            "spanNulls": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*seuil.*"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "aiops-postgres"
+          },
+          "refId": "A",
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT window_end AS time, method AS metric, score AS value FROM v_results WHERE kind = 'anomaly' AND target_id = ${target:sqlstring} AND metric = ${metric:sqlstring} AND quality = 'valid' AND method IN ('mad', 'isolation_forest') AND $__timeFilter(window_end) ORDER BY 1"
+        },
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "aiops-postgres"
+          },
+          "refId": "B",
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT window_end AS time, method || ' (seuil)' AS metric, threshold AS value FROM v_results WHERE kind = 'anomaly' AND target_id = ${target:sqlstring} AND metric = ${metric:sqlstring} AND quality = 'valid' AND method IN ('mad', 'isolation_forest') AND $__timeFilter(window_end) ORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Disque : reel (Prometheus) vs prevu a +5 min (ML)",
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Mixed --"
+      },
+      "description": "Courbe pleine = utilisation reelle ; courbes de prevision placees a l'instant predit (future_ts) ; ligne rouge = seuil.",
+      "gridPos": {
+        "x": 16,
+        "y": 21,
+        "w": 8,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "noValue": "UNKNOWN",
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*seuil.*"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "prevu.*"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dot"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "aiops-prometheus"
+          },
+          "refId": "A",
+          "expr": "aiops:disk_pct{target_id=\"$target\"}",
+          "legendFormat": "reel"
+        },
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "aiops-postgres"
+          },
+          "refId": "B",
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT future_ts AS time, 'prevu ' || method AS metric, value FROM v_results WHERE kind = 'forecast' AND target_id = ${target:sqlstring} AND quality = 'valid' AND $__timeFilter(future_ts) ORDER BY 1"
+        },
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "aiops-postgres"
+          },
+          "refId": "C",
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT future_ts AS time, 'seuil' AS metric, max(threshold) AS value FROM v_results WHERE kind = 'forecast' AND target_id = ${target:sqlstring} AND quality = 'valid' AND $__timeFilter(future_ts) GROUP BY 1 ORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "piechart",
+      "title": "Qualite des resultats ML (periode)",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "aiops-postgres"
+      },
+      "description": "Part des resultats valid / partial / missing pour la cible. Partial et missing ne comptent jamais comme normaux.",
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "UNKNOWN"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "valid"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "partial"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "missing"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "pieType": "donut",
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "values": [
+            "value",
+            "percent"
+          ]
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "aiops-postgres"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT quality AS \"Qualite\", count(*) AS \"Resultats\" FROM v_results WHERE target_id = ${target:sqlstring} AND $__timeFilter(window_end) GROUP BY quality ORDER BY quality"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "table",
+      "title": "Derniers resultats ML ($target)",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "aiops-postgres"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 30,
+        "w": 16,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Aucun resultat"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "aiops-postgres"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT window_end AS \"Fenetre\", kind AS \"Type\", metric AS \"Metrique\", method AS \"Methode\", quality AS \"Qualite\", score AS \"Score\", value AS \"Valeur\", threshold AS \"Seuil\", COALESCE(is_anomaly, breach_predicted) AS \"Alerte ML\", model_version AS \"Modele\" FROM v_results WHERE target_id = ${target:sqlstring} AND $__timeFilter(window_end) ORDER BY window_end DESC, kind, metric, method LIMIT 100"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+name: aiops-traffic
+
+services:
+  generator:
+    image: grafana/k6:1.8.2
+    pull_policy: never
+    command: ["run", "--quiet", "/scripts/continuous.js"]
+
+    volumes:
+      - ../lab/k6/continuous.js:/scripts/continuous.js:ro
+
+    cpus: 0.5
+    mem_limit: 256m
+    restart: "no"
+
+    networks:
+      - lab
+
+networks:
+  lab:
+    external: true
+    name: aiops-s3_default
