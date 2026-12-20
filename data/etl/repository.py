@@ -1,6 +1,8 @@
+
 """PostgreSQL repository for AIOps feature windows."""
 
 from collections.abc import Iterable
+from datetime import datetime, timezone
 
 import psycopg
 
@@ -160,5 +162,132 @@ class FeatureRepository:
                 )
 
                 affected = cursor.rowcount
+
+        return affected
+
+    def get_checkpoint(self, source: str) -> int | None:
+        """Return the last committed window as a Unix timestamp."""
+
+        with self.connection.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT committed_until
+                FROM public.cursors
+                WHERE source = %s
+                """,
+                (source,),
+            )
+
+            row = cursor.fetchone()
+
+        if row is None:
+            return None
+
+        return int(row[0].timestamp())
+
+    def save_batch(
+        self,
+        rows,
+        *,
+        source: str,
+        expected_previous: int | None,
+        start: int,
+        end: int,
+        target_ids,
+    ) -> int:
+        """Persist features and checkpoint atomically."""
+
+        if not self.connection.autocommit:
+            raise ValueError("Autocommit connection required")
+
+        if not source:
+            raise ValueError("Source must not be empty")
+
+        if start % 60 or end % 60 or start > end:
+            raise ValueError("Invalid window range")
+
+        if (end - start) // 60 + 1 > 60:
+            raise ValueError("Batch exceeds 60 windows")
+
+        if (
+            expected_previous is not None
+            and start != expected_previous + 60
+        ):
+            raise ValueError("Non-contiguous batch")
+
+        rows = list(rows)
+        target_ids = set(target_ids)
+
+        if not target_ids:
+            raise ValueError("Empty target catalog")
+
+        expected_keys = {
+            (target_id, timestamp)
+            for target_id in target_ids
+            for timestamp in range(start, end + 1, 60)
+        }
+
+        actual_keys = set()
+
+        for row in rows:
+            window = row["window_end"]
+
+            if window.utcoffset() is None:
+                raise ValueError("Timezone-aware window required")
+
+            actual_keys.add(
+                (row["target_id"], window.timestamp())
+            )
+
+        if (
+            actual_keys != expected_keys
+            or len(rows) != len(expected_keys)
+        ):
+            raise ValueError("Incomplete or duplicate batch")
+
+        with self.connection.transaction():
+            with self.connection.cursor() as cursor:
+
+                # Prevent concurrent workers from advancing
+                # the same checkpoint simultaneously.
+                cursor.execute(
+                    """
+                    SELECT pg_advisory_xact_lock(
+                        hashtextextended(%s, 0)
+                    )
+                    """,
+                    (f"aiops:etl:{source}",),
+                )
+
+                current = self.get_checkpoint(source)
+
+                if current != expected_previous:
+                    raise RuntimeError(
+                        "Checkpoint changed concurrently"
+                    )
+
+                affected = self.upsert_features(rows)
+
+                cursor.execute(
+                    """
+                    INSERT INTO public.cursors (
+                        source,
+                        committed_until,
+                        updated_at
+                    )
+                    VALUES (%s, %s, NOW())
+                    ON CONFLICT (source)
+                    DO UPDATE SET
+                        committed_until =
+                            EXCLUDED.committed_until,
+                        updated_at = NOW()
+                    """,
+                    (
+                        source,
+                        datetime.fromtimestamp(
+                            end, tz=timezone.utc
+                        ),
+                    ),
+                )
 
         return affected
