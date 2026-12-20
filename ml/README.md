@@ -148,3 +148,21 @@ metrics exposure and graceful shutdown.
 - Shared Prometheus scrape configuration.
 - M4 selection of operational detection and forecasting methods.
 - Production deployment and real-data end-to-end validation.
+
+### Operational decision conventions
+
+- Static anomaly score = observed value - configured limit,
+  expressed in percentage points.
+- The static score threshold is 0.0.
+- Same-quality replays may update corrected results while
+  preserving their existing result identifiers.
+- Incomplete replays cannot overwrite valid results.
+- Consumers must account for late results and corrections.
+
+Provisional M4 method priorities:
+
+- Anomalies: isolation_forest > mad > static.
+- Disk forecasting: linear > persistence.
+
+Only available, valid results from enabled methods are eligible.
+Final method selection depends on real-data evaluation.
