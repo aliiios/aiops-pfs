@@ -1,7 +1,8 @@
+
 """Chronological, run-level dataset splitting without data leakage."""
 
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Sequence
 
@@ -18,6 +19,7 @@ from data.datasets.run_importer import (
 
 from data.datasets.window_labeler import (
     ALLOWED_LABELS,
+    PHASE_LABELS,
     WindowAssignment,
     fully_covers_window,
 )
@@ -95,12 +97,24 @@ class SplitRow:
 
 
 @dataclass(frozen=True)
+class SplitExclusion:
+    """An excluded window and its actual exclusion reason."""
+
+    assignment: WindowAssignment
+    reason: str
+
+
+@dataclass(frozen=True)
 class SplitResult:
 
     partitions: dict[str, list[SplitRow]]
     run_partitions: dict[str, str]
     exclusion_counts: dict[str, int]
     config: SplitConfig
+
+    excluded_rows: list[SplitExclusion] = field(
+        default_factory=list
+    )
 
     @property
     def total_rows(self) -> int:
@@ -256,6 +270,31 @@ def split_dataset(
     run_partitions = {}
     run_labels = {}
     exclusions = Counter()
+    excluded_rows = []
+
+    # Detect phased runs before processing any row.
+    # Even if a snapshot contains only the baseline
+    # of a phased run, it must not enter training.
+    phased_run_ids = {
+        assignment.run_id
+        for assignment in assignments
+        if assignment.run_id is not None
+        and assignment.phase is not None
+    }
+
+    def exclude(
+        assignment: WindowAssignment,
+        reason: str,
+    ) -> None:
+
+        exclusions[reason] += 1
+
+        excluded_rows.append(
+            SplitExclusion(
+                assignment=assignment,
+                reason=reason,
+            )
+        )
 
     ordered_features = sorted(
         snapshot.features,
@@ -271,13 +310,15 @@ def split_dataset(
             feature_key(feature)
         ]
 
-        # Exclude provisional and unverified ground truth.
+        # Exclude provisional, unverified,
+        # recovery and transition windows.
         if assignment.status != "eligible":
 
-            exclusions[
+            exclude(
+                assignment,
                 assignment.reason
-                or assignment.status
-            ] += 1
+                or assignment.status,
+            )
 
             continue
 
@@ -326,22 +367,42 @@ def split_dataset(
                 "covered by its run"
             )
 
-        # A complete run has a consistent label
-        # in the current ground-truth contract.
-        previous_label = run_labels.get(
-            run.run_id
-        )
+        # Phased runs may contain different labels.
+        # However, each eligible label must match
+        # its experimentally verified phase.
+        if run.run_id in phased_run_ids:
 
-        if (
-            previous_label is not None
-            and previous_label != assignment.label
-        ):
-            raise DatasetSplitError(
-                f"Inconsistent labels for run: "
-                f"{run.run_id}"
+            if (
+                assignment.phase not in (
+                    "baseline",
+                    "fault",
+                )
+                or PHASE_LABELS[assignment.phase]
+                != assignment.label
+            ):
+                raise DatasetSplitError(
+                    "Invalid phase or label for run: "
+                    f"{run.run_id}"
+                )
+
+        else:
+
+            # Preserve the single-label invariant
+            # for traditional whole-run approvals.
+            previous_label = run_labels.get(
+                run.run_id
             )
 
-        run_labels[run.run_id] = assignment.label
+            if (
+                previous_label is not None
+                and previous_label != assignment.label
+            ):
+                raise DatasetSplitError(
+                    "Inconsistent labels for run: "
+                    f"{run.run_id}"
+                )
+
+            run_labels[run.run_id] = assignment.label
 
         partition = assign_run_partition(
             run,
@@ -350,9 +411,24 @@ def split_dataset(
 
         if partition is None:
 
-            exclusions[
-                "run_crosses_boundary_or_embargo"
-            ] += 1
+            exclude(
+                assignment,
+                "run_crosses_boundary_or_embargo",
+            )
+
+            continue
+
+        # Reserve complete phased runs for evaluation.
+        # Their baseline must not enter training either.
+        if (
+            partition == "train"
+            and run.run_id in phased_run_ids
+        ):
+
+            exclude(
+                assignment,
+                "phased_run_in_training_period",
+            )
 
             continue
 
@@ -362,9 +438,10 @@ def split_dataset(
             and assignment.label != "normal"
         ):
 
-            exclusions[
-                "anomaly_in_training_period"
-            ] += 1
+            exclude(
+                assignment,
+                "anomaly_in_training_period",
+            )
 
             continue
 
@@ -398,4 +475,5 @@ def split_dataset(
             sorted(exclusions.items())
         ),
         config=config,
+        excluded_rows=excluded_rows,
     )
