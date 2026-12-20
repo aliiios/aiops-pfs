@@ -47,14 +47,15 @@ log = logging.getLogger("aiops.incident_worker")
 
 EpisodeKey = tuple[str, str]  # (target_id, type)
 FetchResults = Callable[[datetime], list[AnalysisResult]]
-ProbeFn = Callable[[str], Probe]
+ProbeFn = Callable[[str, datetime], Probe]  # (target_id, fenetre) -> etat de la sonde
 
 
-def default_probe(target_id: str) -> Probe:
-    """Sonde par defaut tant que Blackbox n'est pas branchee.
+def default_probe(target_id: str, window: datetime | None = None) -> Probe:
+    """Sonde par defaut quand Prometheus n'est pas configure (PROMETHEUS_URL absent).
 
     Les hotes (target_id '*.host') n'ont pas de sonde HTTP : not_applicable.
     Les applications : unknown (aucune resolution sans preuve).
+    Avec PROMETHEUS_URL : services/blackbox_probe.PrometheusProbe (vraie sonde Blackbox).
     """
     return "not_applicable" if target_id.endswith(".host") else "unknown"
 
@@ -242,7 +243,7 @@ class IncidentWorker:
         for key in sorted(keys):
             signal, result = select_signal(by_key.get(key, []), self.method_priority)
             target_id, _ = key
-            obs = Observation(ts=window, signal=signal, probe=self.probe(target_id))
+            obs = Observation(ts=window, signal=signal, probe=self.probe(target_id, window))
             event = self._apply(key, obs, result)
             if event != "noop":
                 changes.append((key, event))

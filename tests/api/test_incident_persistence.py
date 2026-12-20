@@ -47,7 +47,7 @@ def env():
     return Source(), InMemoryIncidentStore()
 
 
-def new_worker(source, store, probe=lambda t: "ok"):
+def new_worker(source, store, probe=lambda t, w=None: "ok"):
     return IncidentWorker(source, store, probe=probe, ml_wait=timedelta(0))  # ml_wait=0 : simule un ML arrete depuis longtemps (fenetre sans resultat = missing)
 
 
@@ -100,7 +100,7 @@ def test_failure_writes_nothing_and_next_window_still_works(env):
     source, store = env
     source.results += [anomaly(0, True, "s1.host"), anomaly(0, True, "s2.host")]
 
-    def broken_probe(target_id: str):
+    def broken_probe(target_id: str, window=None):
         if target_id == "s2.host":
             raise RuntimeError("probe crashed")
         return "ok"
@@ -112,7 +112,7 @@ def test_failure_writes_nothing_and_next_window_still_works(env):
     assert store.list_events() == []
     assert store.get_cursor() is None
 
-    w.probe = lambda t: "ok"
+    w.probe = lambda t, w=None: "ok"
     w.run_once(now_for(0))                        # meme fenetre, retentee
     assert {i.target_id for i in store.list_incidents()} == {"s1.host", "s2.host"}
     assert store.get_cursor() == window(0)
@@ -176,7 +176,7 @@ def test_catch_up_is_bounded_and_never_advances_recovery():
     source = Source()
     source.results += [anomaly(0, True)] + [anomaly(m, False) for m in range(40, 43)]
     store = InMemoryIncidentStore()
-    w = IncidentWorker(source, store, probe=lambda t: "ok", max_catchup_windows=3, ml_wait=timedelta(0))
+    w = IncidentWorker(source, store, probe=lambda t, w=None: "ok", max_catchup_windows=3, ml_wait=timedelta(0))
     w.run_once(now_for(0))
     w.run_once(now_for(42))                      # 41 fenetres manquees, 3 rattrapees max
     assert w.skipped_windows == 39
@@ -192,7 +192,7 @@ def test_failure_in_the_middle_of_catch_up_keeps_committed_windows():
     w = new_worker(source, store)
     w.run_once(now_for(0))
 
-    def probe(target_id: str):
+    def probe(target_id: str, window=None):
         if target_id == "s2.host":
             raise RuntimeError("probe crashed")
         return "ok"
@@ -203,7 +203,7 @@ def test_failure_in_the_middle_of_catch_up_keeps_committed_windows():
     assert store.get_cursor() == window(1)       # fenetre 1 validee, 2 non
     assert [i.target_id for i in store.list_incidents()] == ["s1.host"]
 
-    w.probe = lambda t: "ok"
+    w.probe = lambda t, w=None: "ok"
     w.run_once(now_for(2))                       # la fenetre 2 est reprise
     assert store.get_cursor() == window(2)
     assert {i.target_id for i in store.list_incidents()} == {"s1.host", "s2.host"}

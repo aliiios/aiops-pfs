@@ -47,7 +47,7 @@ def setup():
     source = FakeSource()
     store = InMemoryIncidentStore()
     probe_state = {"value": "ok"}
-    worker = IncidentWorker(source, store, probe=lambda t: probe_state["value"], ml_wait=timedelta(0))  # ml_wait=0 : simule un ML arrete depuis longtemps (fenetre sans resultat = missing)
+    worker = IncidentWorker(source, store, probe=lambda t, w=None: probe_state["value"], ml_wait=timedelta(0))  # ml_wait=0 : simule un ML arrete depuis longtemps (fenetre sans resultat = missing)
     return worker, source, store, probe_state
 
 
