@@ -1,79 +1,94 @@
-import pytest
+from datetime import UTC, datetime, timedelta
+from math import isnan
 
-from ml.eval.metrics import evaluate_binary
+from ml.src.metrics import WorkerMetrics
+from ml.src.service import TickReport
+from ml.src.worker import CycleStats
+
+NOW = datetime(2026, 12, 19, 18, 0, tzinfo=UTC)
 
 
-def test_confusion_matrix():
-    result = evaluate_binary(
-        [1, 0, 0, 1, 1, 0],
-        [True, False, True, False, True, False],
+def make_stats(window=NOW, unknown=4, written=9):
+    return CycleStats(
+        window_end=window,
+        targets=3,
+        missing_windows=1,
+        invalid_windows=0,
+        invalid_history=0,
+        unsupported_targets=0,
+        generated_results=9,
+        unknown_results=unknown,
+        written_results=written,
     )
 
-    assert result.tp == 2
-    assert result.tn == 2
-    assert result.fp == 1
-    assert result.fn == 1
-    assert result.evaluated == 6
-    assert result.precision == pytest.approx(2 / 3)
-    assert result.recall == pytest.approx(2 / 3)
-    assert result.f1 == pytest.approx(2 / 3)
+
+def test_initial_freshness_unknown():
+    metrics = WorkerMetrics()
+
+    assert isnan(metrics.freshness_seconds())
 
 
-def test_perfect_detection():
-    result = evaluate_binary(
-        [0, 1, 0, 1],
-        [False, True, False, True],
+def test_successful_tick():
+    metrics = WorkerMetrics(clock=lambda: NOW.timestamp() + 35)
+
+    metrics.record_tick(TickReport(completed=(make_stats(),)))
+
+    registry = metrics.registry
+
+    assert registry.get_sample_value("aiops_ml_ticks_total") == 1
+
+    assert registry.get_sample_value("aiops_ml_windows_processed_total") == 1
+
+    assert registry.get_sample_value("aiops_ml_results_written_total") == 9
+
+    assert registry.get_sample_value("aiops_ml_latest_unknown_results") == 4
+
+    assert metrics.freshness_seconds() == 35
+
+
+def test_replay_does_not_regress_freshness():
+    metrics = WorkerMetrics(clock=lambda: NOW.timestamp() + 30)
+
+    metrics.record_tick(
+        TickReport(
+            completed=(
+                make_stats(),
+                make_stats(
+                    NOW - timedelta(minutes=1),
+                    unknown=9,
+                    written=0,
+                ),
+            )
+        )
     )
 
-    assert result.precision == 1.0
-    assert result.recall == 1.0
-    assert result.f1 == 1.0
-
-
-def test_unknown_predictions():
-    result = evaluate_binary(
-        [0, 1, 0, 1],
-        [False, True, None, None],
+    metrics.record_tick(
+        TickReport(
+            completed=(
+                make_stats(
+                    NOW - timedelta(minutes=2),
+                    unknown=9,
+                    written=0,
+                ),
+            )
+        )
     )
 
-    assert result.unknown == 2
-    assert result.evaluated == 2
-    assert result.coverage == 0.5
+    assert metrics.freshness_seconds() == 30
+
+    assert metrics.registry.get_sample_value("aiops_ml_latest_unknown_results") == 4
 
 
-def test_all_unknown():
-    result = evaluate_binary(
-        [0, 1],
-        [None, None],
+def test_database_failure():
+    metrics = WorkerMetrics()
+
+    metrics.record_tick(
+        TickReport(
+            completed=(),
+            failure_type="OperationalError",
+        )
     )
 
-    assert result.coverage == 0.0
-    assert result.evaluated == 0
-    assert result.f1 is None
+    assert metrics.registry.get_sample_value("aiops_ml_failed_ticks_total") == 1
 
-
-def test_no_detected_anomalies():
-    result = evaluate_binary(
-        [1, 1, 0],
-        [False, False, False],
-    )
-
-    assert result.fn == 2
-    assert result.precision == 0.0
-    assert result.recall == 0.0
-    assert result.f1 == 0.0
-
-
-def test_invalid_lengths():
-    with pytest.raises(ValueError):
-        evaluate_binary([0, 1], [True])
-
-
-def test_invalid_label():
-    with pytest.raises(ValueError):
-        evaluate_binary([2], [True])
-
-
-def test_invalid_prediction():
-    with pytest.raises(ValueError):
-        evaluate_binary([1], ["alert"])
+    assert isnan(metrics.freshness_seconds())

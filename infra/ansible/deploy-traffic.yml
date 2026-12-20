@@ -1,0 +1,75 @@
+---
+- name: Deploy AIOps continuous traffic generator
+  hosts: lab
+  become: true
+
+  vars:
+    traffic_start: false
+
+  tasks:
+    - name: Verify SSD is mounted
+      ansible.builtin.command: mountpoint -q /srv/aiops
+      changed_when: false
+
+    - name: Verify cached k6 image
+      ansible.builtin.command: docker image inspect grafana/k6:1.8.2
+      changed_when: false
+
+    - name: Verify lab Docker network
+      ansible.builtin.command: docker network inspect aiops-s3_default
+      changed_when: false
+
+    - name: Create deployment directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - /srv/aiops/project/lab/k6
+        - /srv/aiops/data/runs
+
+    - name: Deploy traffic configuration files
+      ansible.builtin.copy:
+        src: "{{ item.src }}"
+        dest: "{{ item.dest }}"
+        owner: root
+        group: root
+        mode: "{{ item.mode }}"
+      loop:
+        - src: ../../lab/k6/continuous.js
+          dest: /srv/aiops/project/lab/k6/continuous.js
+          mode: "0644"
+
+        - src: ../../lab/k6/run-cycle.sh
+          dest: /srv/aiops/project/lab/k6/run-cycle.sh
+          mode: "0755"
+
+        - src: ../compose.traffic.yml
+          dest: /srv/aiops/project/infra/compose.traffic.yml
+          mode: "0644"
+
+        - src: ../systemd/aiops-traffic.service
+          dest: /etc/systemd/system/aiops-traffic.service
+          mode: "0644"
+
+    - name: Validate Compose configuration
+      ansible.builtin.command:
+        cmd: docker compose -f compose.traffic.yml config --quiet
+        chdir: /srv/aiops/project/infra
+      changed_when: false
+
+    - name: Validate systemd service
+      ansible.builtin.command:
+        cmd: systemd-analyze verify /etc/systemd/system/aiops-traffic.service
+      changed_when: false
+
+    - name: Reload systemd configuration
+      ansible.builtin.systemd_service:
+        daemon_reload: true
+
+    - name: Enable and start traffic generator
+      ansible.builtin.systemd_service:
+        name: aiops-traffic.service
+        enabled: true
+        state: started
+      when: traffic_start | bool
