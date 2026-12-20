@@ -74,4 +74,224 @@ ETL: 60-second UTC windows, 15-second grace, scheduled at +18 s; bounded bootstr
 - ETL health/metrics endpoints and automated deployment checks (#15).
 - Versioned ground-truth dataset (#13); full retention, backups and restore (#14); final report (#16).
 
+
+## Deterministic Docker data network
+
+The M2 Compose data network uses explicit IPAM configuration:
+
+- Network: aiops-m2-s1_data_network
+- Subnet: 172.20.0.0/16
+- Gateway: 172.20.0.1
+
+This subnet must match the Docker-network entry in
+data/deploy/s1/pg_hba.conf.
+
+Before initial deployment or network recreation, inspect the existing
+Docker networks and host routes to detect overlapping subnets.
+
+    sudo docker network inspect aiops-m2-s1_data_network \
+      --format '{{json .IPAM.Config}}'
+
+    sudo docker network inspect \
+      $(sudo docker network ls -q) \
+      --format '{{.Name}} {{json .IPAM.Config}}'
+
+    ip -4 route
+
+If an overlap exists, coordinate a new subnet with M1 and M4
+and update both Compose IPAM and the PostgreSQL HBA configuration.
+
+The currently deployed network already uses the intended subnet.
+
+Do not recreate an active network merely to apply the explicit IPAM
+declaration. Network recreation requires a coordinated maintenance
+window because M2 and M4 services depend on it.
+
+Never delete the PostgreSQL production volume.
+
+## Emergency firewall recovery
+
+The firewall unit is intentionally required by Docker to protect
+the PostgreSQL private endpoint before containers start.
+
+This recovery procedure applies when Docker has failed to start
+because the firewall unit failed.
+
+Do not execute this procedure as a routine deployment step.
+
+### 1. Diagnose the failure
+
+Coordinate with M1 and notify M3/M4.
+
+Use a trusted administrator session or the CloudLab console.
+
+    sudo systemctl status aiops-m2-pg-firewall.service --no-pager
+    sudo systemctl status docker.service --no-pager
+
+    sudo journalctl \
+      -u aiops-m2-pg-firewall.service \
+      -u docker.service \
+      -b --no-pager -n 100
+
+    sudo systemctl cat aiops-m2-pg-firewall.service
+
+    sudo bash -n /usr/local/sbin/aiops-m2-pg-firewall.sh
+
+    ip -br addr
+
+    sudo iptables -w -t raw -S PREROUTING
+
+Confirm that the private PostgreSQL endpoint is still 10.10.1.1:5432.
+
+Identify the underlying failure before attempting recovery.
+
+### 2. Protect PostgreSQL during recovery
+
+If Docker is stopped and recovery is required, install a temporary
+fail-closed rule that blocks incoming traffic to the published
+PostgreSQL endpoint before Docker NAT.
+
+This deliberately interrupts remote M3 database connectivity until
+the normal firewall policy is restored.
+
+    sudo iptables -w -t raw -C PREROUTING \
+      -p tcp -d 10.10.1.1/32 --dport 5432 \
+      -m comment --comment aiops-m2-emergency-5432 \
+      -j DROP \
+    || sudo iptables -w -t raw -I PREROUTING 1 \
+      -p tcp -d 10.10.1.1/32 --dport 5432 \
+      -m comment --comment aiops-m2-emergency-5432 \
+      -j DROP
+
+Verify that the temporary rule exists:
+
+    sudo iptables -w -t raw -C PREROUTING \
+      -p tcp -d 10.10.1.1/32 --dport 5432 \
+      -m comment --comment aiops-m2-emergency-5432 \
+      -j DROP
+
+If this rule cannot be installed and verified, do not bypass the
+firewall dependency or start Docker with PostgreSQL exposed.
+
+Escalate the failure to M1.
+
+### 3. Restore the normal firewall unit
+
+Recover the known-good firewall script and unit from the reviewed
+deployment files.
+
+    cd /srv/aiops/m2/project
+
+    sudo install -o root -g root -m 750 \
+      data/deploy/s1/aiops-m2-pg-firewall.sh \
+      /usr/local/sbin/aiops-m2-pg-firewall.sh
+
+    sudo install -o root -g root -m 644 \
+      data/deploy/s1/aiops-m2-pg-firewall.service \
+      /etc/systemd/system/aiops-m2-pg-firewall.service
+
+    sudo bash -n \
+      /usr/local/sbin/aiops-m2-pg-firewall.sh
+
+    sudo systemctl daemon-reload
+
+    sudo systemctl reset-failed \
+      aiops-m2-pg-firewall.service docker.service
+
+Ensure that the firewall is enabled:
+
+    sudo systemctl enable aiops-m2-pg-firewall.service
+
+Start and verify the normal firewall:
+
+    sudo systemctl start aiops-m2-pg-firewall.service
+
+    sudo systemctl is-active aiops-m2-pg-firewall.service
+
+    sudo iptables -w -t raw -S PREROUTING
+
+    sudo iptables -w -S DOCKER-USER
+
+Confirm that the normal source-IP and private-interface restrictions
+are present.
+
+If the normal firewall still fails, retain the temporary protection
+and do not bypass the dependency. Coordinate infrastructure recovery
+with M1.
+
+### 4. Recover Docker and PostgreSQL
+
+Only after the firewall starts successfully:
+
+    sudo systemctl start docker.service
+
+    sudo systemctl is-active docker.service
+
+    sudo docker ps
+
+    sudo iptables -w -C FORWARD -j DOCKER-USER
+
+Verify that Docker is healthy and that the normal firewall rules have
+not disappeared.
+
+Keep the temporary emergency rule in place until the normal firewall
+policy, PostgreSQL TLS and HBA configuration have been verified.
+
+From the M2 Compose project directory:
+
+    dc ps
+
+    dc exec postgres \
+      psql -U aiops_admin -d aiops \
+      -c "SHOW ssl;"
+
+    dc exec postgres \
+      psql -U aiops_admin -d aiops \
+      -c "SELECT * FROM pg_hba_file_rules WHERE error IS NOT NULL;"
+
+Expected: SSL is enabled and no HBA parsing errors are returned.
+
+### 5. Restore normal remote access
+
+Only after the normal firewall rules and PostgreSQL access policy
+have been verified, remove the temporary emergency rule:
+
+    sudo iptables -w -t raw -D PREROUTING \
+      -p tcp -d 10.10.1.1/32 --dport 5432 \
+      -m comment --comment aiops-m2-emergency-5432 \
+      -j DROP
+
+Do not flush iptables chains.
+
+Do not disable Docker firewall management.
+
+Do not publish PostgreSQL on a public interface.
+
+Verify:
+
+- Prometheus readiness and M1 monitoring targets.
+- PostgreSQL container health.
+- ETL logs and advancing watermark.
+- Successful private TCP and TLS-authenticated connection from S2.
+- Rejection of unauthorized S3 PostgreSQL access.
+- M4 database connectivity through the Docker data network.
+
+### 6. Recovery evidence
+
+Record:
+
+- Failure timestamp and root cause.
+- Firewall service recovery time.
+- Docker recovery time.
+- PostgreSQL readiness time.
+- ETL watermark recovery.
+- M1, M3 and M4 connectivity verification.
+
+A real reboot or failure simulation must be coordinated with the team.
+
+Do not deliberately interrupt the production Docker daemon merely
+to validate this procedure.
+
+
 Do not commit .env files, pgpass, passwords, private keys or database dumps.
+
