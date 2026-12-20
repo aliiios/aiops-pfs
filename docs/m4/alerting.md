@@ -33,7 +33,7 @@ Inhibitions : `AIOpsApiDown` masque les alertes d'incident ; `AIOpsIncidentSourc
   - Un nouvel essai (retry) ou un rappel du même état donne la même clé : un seul reçu.
   - `firing` puis `resolved` donnent 2 reçus.
   - Une alerte qui se redéclenche plus tard a un nouveau `startsAt` : nouveau reçu.
-- **Lien avec l'incident** : par les labels `target_id` + `type`. L'incident actif est choisi en priorité, sinon le plus récent. `incident_id = NULL` si aucun (ex. `AIOpsApiDown`).
+- **Lien avec l'incident** : par `target_id` + `type` **et l'heure de début de l'alerte** (`startsAt`). La notification est rattachée à l'épisode **en cours à `startsAt`** (ouvert avant, pas encore résolu, avec une marge de 2 min après la résolution). Une notification en retard d'un ancien épisode n'est donc jamais rattachée à un épisode plus récent. Aucun épisode ne couvre `startsAt` → `incident_id = NULL` (mieux vaut aucun lien qu'un lien faux ; ex. `AIOpsApiDown`). Fonction pure `choose_incident()` dans `services/notifications.py`.
 - **Réponses** :
 
 | Code | Cas | Alertmanager |
@@ -60,5 +60,5 @@ Inhibitions : `AIOpsApiDown` masque les alertes d'incident ; `AIOpsIncidentSourc
 ## 5. Tests
 
 - `tests/api/test_notifications.py` (21 tests, sans base) : firing, resolved, retry, rappel, re-déclenchement, groupe de plusieurs alertes, jeton (absent, faux, mauvais schéma, fichier, non configuré), messages mal formés, base injoignable → 503, route absente du contrat public, cohérence de `alertmanager.yml`.
-- `tests/api/test_postgres.py` (avec `AIOPS_TEST_DATABASE_URL`) : reçus liés à l'incident, retry dédupliqué, **l'incident reste `open` après un reçu `resolved`**, reçu sans incident conservé.
+- `tests/api/test_postgres.py` (avec `AIOPS_TEST_DATABASE_URL`) : reçus liés à l'incident, notification en retard rattachée à son propre épisode (2 épisodes successifs), retry dédupliqué, **l'incident reste `open` après un reçu `resolved`**, reçu sans incident conservé.
 - **Preuve de livraison réelle** (vrai Alertmanager → API) : à faire en local ou sur S1, voir le PR.

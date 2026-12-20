@@ -223,6 +223,22 @@ def test_grafana_reads_views_but_cannot_write(admin):
             g.execute("UPDATE incidents SET reason = 'hack'")
 
 
+
+def test_restart_after_downtime_catches_up_missed_windows(admin):
+    insert_anomaly(admin, 0, False)
+    new_worker().run_once(now_for(0))
+    for m, flag in ((1, True), (2, False), (3, False)):
+        insert_anomaly(admin, m, flag)
+
+    changes = new_worker().run_once(now_for(3))   # redemarrage apres 3 minutes d'arret
+    assert changes[0] == (KEY, "opened")
+    assert [(e[0], e[1]) for e in db_events(admin)][0] == (window(1), "opened")
+    cursor = admin.execute(
+        "SELECT committed_until FROM cursors WHERE source = 'incident_worker'"
+    ).fetchone()
+    assert cursor == (window(3),)
+
+
 # --- webhook Alertmanager -> notifications (issue #26) ---------------------
 
 def _am_message(status: str) -> dict:
@@ -277,3 +293,33 @@ def test_webhook_receipt_without_incident_is_kept(admin, monkeypatch):
                              headers={"Authorization": "Bearer t"})
     assert r.json() == {"received": 1, "duplicates": 0}
     assert admin.execute("SELECT incident_id FROM notifications").fetchone() == (None,)
+
+
+def test_delayed_notification_is_linked_to_its_own_episode(admin, monkeypatch):
+    """Review M1 sur #51 : 2 episodes successifs, notification en retard du 1er."""
+    old_id, new_id = "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"
+    admin.execute(
+        """INSERT INTO incidents (incident_id, target_id, type, severity, status, reason,
+               opened_at, updated_at, resolved_at)
+           VALUES (%s, 's1.host', 'anomaly:cpu_pct', 'warning', 'resolved', 'recovered',
+                   '2026-12-20T10:00:00Z', '2026-12-20T10:10:00Z', '2026-12-20T10:10:00Z'),
+                  (%s, 's1.host', 'anomaly:cpu_pct', 'warning', 'open', 'abnormal_detected',
+                   '2026-12-20T11:00:00Z', '2026-12-20T11:05:00Z', NULL)""",
+        (old_id, new_id),
+    )
+    monkeypatch.setenv("AIOPS_DATABASE_URL", API_URL)
+    monkeypatch.setenv("AIOPS_WEBHOOK_TOKEN", "t")
+    client = TestClient(app)
+    auth = {"Authorization": "Bearer t"}
+
+    def send(fingerprint: str, starts: str) -> None:
+        body = _am_message("firing")
+        body["alerts"][0].update(fingerprint=fingerprint, startsAt=starts)
+        assert client.post("/internal/v1/notifications", json=body, headers=auth).status_code == 200
+
+    send("fp-new", "2026-12-20T11:01:00Z")      # episode courant
+    send("fp-old", "2026-12-20T10:02:00Z")      # arrive APRES, mais concerne l'ancien episode
+    send("fp-gap", "2026-12-20T10:30:00Z")      # entre les deux : aucun lien
+
+    rows = dict(admin.execute("SELECT alert_key, incident_id::text FROM notifications").fetchall())
+    assert rows == {"fp-new": new_id, "fp-old": old_id, "fp-gap": None}

@@ -188,3 +188,44 @@ def test_alertmanager_config_is_consistent():
     assert hook["send_resolved"] is True
     auth = hook["http_config"]["authorization"]
     assert auth["type"] == "Bearer" and "credentials_file" in auth and "credentials" not in auth
+
+
+# --- lien notification -> incident selon l'heure (review M1 sur #51) --------
+
+from datetime import datetime, timedelta, timezone  # noqa: E402
+from uuid import uuid4  # noqa: E402
+
+from aiops_api.services.notifications import IncidentSpan, choose_incident  # noqa: E402
+
+
+def at(h: int, m: int = 0) -> datetime:
+    return datetime(2026, 12, 20, h, m, tzinfo=timezone.utc)
+
+
+OLD = IncidentSpan(uuid4(), opened_at=at(10), resolved_at=at(10, 10))
+NEW = IncidentSpan(uuid4(), opened_at=at(11), resolved_at=None)
+
+
+def test_delayed_notification_goes_to_the_episode_running_at_starts_at():
+    assert choose_incident([NEW, OLD], at(10, 2)) == OLD.incident_id
+    assert choose_incident([OLD, NEW], at(11, 5)) == NEW.incident_id
+
+
+def test_notification_between_two_episodes_is_not_linked():
+    assert choose_incident([OLD, NEW], at(10, 30)) is None
+
+
+def test_notification_before_any_episode_is_not_linked():
+    assert choose_incident([OLD, NEW], at(9, 59)) is None
+    assert choose_incident([], at(10, 2)) is None
+
+
+def test_alert_starting_just_after_resolution_stays_on_its_episode():
+    assert choose_incident([OLD, NEW], at(10, 11)) == OLD.incident_id      # marge 2 min
+    assert choose_incident([OLD], at(10, 13)) is None
+
+
+def test_receipt_carries_alert_start_time(client, store):
+    client.post(URL, json=message(alert(starts="2026-12-20T10:02:00Z")), headers=AUTH)
+    (receipt,) = store.receipts.values()
+    assert receipt.starts_at == at(10, 2)

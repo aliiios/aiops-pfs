@@ -2,8 +2,8 @@
 
 record() renvoie (nouveaux, doublons). Un doublon (meme receipt_key) est ignore
 sans erreur : c'est ce qui rend le webhook idempotent face aux retries.
-L'incident lie est retrouve par (target_id, type) : l'actif en priorite,
-sinon le plus recent. Aucune ecriture dans incidents.
+L'incident lie est l'episode (target_id, type) en cours au moment ou l'alerte a
+demarre (services/notifications.choose_incident). Aucune ecriture dans incidents.
 """
 
 from typing import Protocol
@@ -12,7 +12,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from aiops_api.repositories.fixture_repository import SourceUnavailableError
-from aiops_api.services.notifications import Receipt
+from aiops_api.services.notifications import IncidentSpan, Receipt, choose_incident
 
 
 class NotificationStore(Protocol):
@@ -32,11 +32,12 @@ class InMemoryNotificationStore:
         return new, len(receipts) - new
 
 
-_FIND_INCIDENT = """
-SELECT incident_id FROM incidents
+_FIND_CANDIDATES = """
+SELECT incident_id, opened_at, resolved_at FROM incidents
 WHERE target_id = %(target_id)s AND type = %(type)s
-ORDER BY (status IN ('open', 'unknown')) DESC, opened_at DESC
-LIMIT 1
+  AND opened_at <= %(starts_at)s
+ORDER BY opened_at DESC
+LIMIT 20
 """
 
 _INSERT_RECEIPT = """
@@ -58,10 +59,14 @@ class PostgresNotificationStore:
                 for r in receipts:
                     incident_id = None
                     if r.target_id and r.incident_type:
-                        row = conn.execute(
-                            _FIND_INCIDENT, {"target_id": r.target_id, "type": r.incident_type}
-                        ).fetchone()
-                        incident_id = row[0] if row else None
+                        rows = conn.execute(
+                            _FIND_CANDIDATES,
+                            {"target_id": r.target_id, "type": r.incident_type,
+                             "starts_at": r.starts_at},
+                        ).fetchall()
+                        incident_id = choose_incident(
+                            (IncidentSpan(*row) for row in rows), r.starts_at
+                        )
                     cur = conn.execute(
                         _INSERT_RECEIPT,
                         {
