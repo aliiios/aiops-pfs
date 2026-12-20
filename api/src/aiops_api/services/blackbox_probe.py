@@ -30,9 +30,14 @@ QUERY = 'min_over_time(probe_success{{job="blackbox", target_id="{target_id}"}}[
 Fetch = Callable[[str, dict[str, str], float], dict[str, Any]]
 
 
+# Prometheus est interne (meme serveur / reseau prive) : on IGNORE tout proxy systeme
+# (HTTP_PROXY, reglages Windows), qui ferait echouer ou detourner la requete.
+_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
 def _http_get_json(url: str, params: dict[str, str], timeout: float) -> dict[str, Any]:
     full = f"{url}?{urllib.parse.urlencode(params)}"
-    with urllib.request.urlopen(full, timeout=timeout) as response:  # noqa: S310 - URL de config
+    with _OPENER.open(full, timeout=timeout) as response:  # noqa: S310 - URL de configuration
         return json.loads(response.read().decode("utf-8"))
 
 
@@ -61,7 +66,7 @@ class PrometheusProbe:
         try:
             body = self.fetch(self.query_url, params, self.timeout)
         except (OSError, urllib.error.URLError, ValueError) as exc:
-            log.warning("probe query failed for %s at %s: %s", target_id, window, type(exc).__name__)
+            log.warning("probe query failed for %s at %s: %r", target_id, window, exc)
             return "unknown"
         return self.interpret(body, target_id, window)
 

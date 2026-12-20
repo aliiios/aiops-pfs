@@ -47,7 +47,7 @@ def setup():
     source = FakeSource()
     store = InMemoryIncidentStore()
     probe_state = {"value": "ok"}
-    worker = IncidentWorker(source, store, probe=lambda t, w=None: probe_state["value"])
+    worker = IncidentWorker(source, store, probe=lambda t, w=None: probe_state["value"], ml_wait=timedelta(0))  # ml_wait=0 : simule un ML arrete depuis longtemps (fenetre sans resultat = missing)
     return worker, source, store, probe_state
 
 
@@ -176,7 +176,7 @@ def test_default_probe_is_target_aware():
 def test_host_incident_recovers_with_default_probe():
     source = FakeSource()
     store = InMemoryIncidentStore()
-    worker = IncidentWorker(source, store)  # sonde par defaut
+    worker = IncidentWorker(source, store, ml_wait=timedelta(0))  # sonde par defaut
     run(worker, source, 1, anomaly(1, True, target="s1.host"))
     for m in (2, 3, 4):
         run(worker, source, m, anomaly(m, False, target="s1.host"))

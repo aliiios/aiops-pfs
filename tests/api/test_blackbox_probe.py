@@ -131,6 +131,15 @@ def test_slow_prometheus_times_out_to_unknown(fake_prometheus):
     assert PrometheusProbe(fake_prometheus, timeout=0.2)("s3.lab-api", W) == "unknown"
 
 
+def test_system_proxy_is_ignored(fake_prometheus, monkeypatch):
+    """Un proxy systeme (HTTP_PROXY) ne doit pas detourner la requete vers Prometheus."""
+    for name in ("NO_PROXY", "no_proxy"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("HTTP_PROXY", "http://127.0.0.1:1")
+    monkeypatch.setenv("http_proxy", "http://127.0.0.1:1")
+    assert PrometheusProbe(fake_prometheus)("s3.lab-api", W) == "ok"
+
+
 def test_unreachable_prometheus_is_unknown():
     assert PrometheusProbe("http://127.0.0.1:1", timeout=0.5)("s3.lab-api", W) == "unknown"
 
