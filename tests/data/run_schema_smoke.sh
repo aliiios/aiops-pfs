@@ -16,6 +16,11 @@ DC=(
     -p "$PROJECT"
 )
 
+# Expose PostgreSQL locally only for ETL integration tests.
+if [[ "${M2_RUN_PG_INTEGRATION:-0}" == "1" ]]; then
+    DC+=(-f data/compose.etl.dev.yml)
+fi
+
 # Ensure that the temporary database uses isolated volumes.
 
 "${DC[@]}" config --format json | python3 -c '
@@ -128,6 +133,37 @@ db \
 echo "Testing migration 005"
 
 db < tests/data/test_migration_005.sql
+
+
+# Run optional ETL integration tests against the temporary database.
+if [[ "${M2_RUN_PG_INTEGRATION:-0}" == "1" ]]; then
+    echo "Preparing ETL integration test account"
+
+    ETL_PASSWORD="$(openssl rand -hex 24)"
+
+    if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
+        printf '::add-mask::%s\n' "$ETL_PASSWORD"
+    fi
+
+    db -v etl_password="$ETL_PASSWORD" <<'SQL'
+CREATE ROLE aiops_ingest_ci
+    WITH LOGIN INHERIT
+    PASSWORD :'etl_password'
+    IN ROLE aiops_ingest;
+SQL
+
+    echo "Running ETL PostgreSQL integration tests"
+
+    M2_RUN_PG_INTEGRATION=1 \
+    PGHOST=127.0.0.1 \
+    PGPORT=15432 \
+    PGDATABASE=aiops \
+    PGUSER=aiops_ingest_ci \
+    PGPASSWORD="$ETL_PASSWORD" \
+    "${ETL_TEST_PYTHON:-python3}" -m unittest discover \
+        -s tests/data \
+        -p 'test_etl_integration.py' -v
+fi
 
 # Verify that synthetic rows were rolled back.
 
