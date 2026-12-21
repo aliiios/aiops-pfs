@@ -151,14 +151,19 @@ def test_ci_workflow_really_runs_docker():
 
 
 def test_runbook_rollback_restores_m1_prometheus_config():
+    """Review M1 sur #55 : le retour arriere passe par le script verifie (tests dans
+    test_m1_integration.py), jamais par des commandes manuelles qui continuent apres une erreur."""
     text = (DEPLOY / "README.md").read_text(encoding="utf-8")
     rollback = text[text.index("## 7. Retour arrière"):]
-    for needed in ("compose.yml down", "prometheus.yml.$STAMP", "compose.s1.yml.$STAMP",
-                   "check config", "-/ready", "count(up == 1)", 'up{job="aiops-api"}', "alertmanagers"):
+    for needed in ("compose.yml down", "m1-integration.sh rollback", "sha256sum -c",
+                   "-/ready", "count(up == 1)", 'up{job="aiops-api"}', "alertmanagers",
+                   "alerts-created-by-m4.sha256", "rien n'est écrasé"):
         assert needed in rollback, needed
-    backup = text[text.index("## 3."):text.index("## 4.")]
-    assert "m1-before-m4.sha256" in backup and "up-before.json" in backup
-    assert "sha256sum -c" in rollback and "rm -rf /srv/aiops/project/alerts" in rollback
+    section3 = text[text.index("## 3."):text.index("## 4.")]
+    for needed in ("m1-integration.sh install", "m1-integration.sh apply", "up-before.json"):
+        assert needed in section3, needed
+    # plus aucune suppression ni copie manuelle du dossier alerts/
+    assert "rm -rf" not in text and "cp -r " not in text
 
 
 def test_runbook_uses_real_node0_paths():
@@ -168,11 +173,16 @@ def test_runbook_uses_real_node0_paths():
     for git_only in ("git diff", "git rev-parse HEAD", "git pull"):
         assert git_only not in text, git_only
     assert "/srv/aiops/m4/project/deploy/m4" in text
-    assert "cd /srv/aiops/project" in text
     # l'image promtool = celle qui tourne chez M1, jamais une version ecrite a la main
     assert "prom/prometheus:v" not in text
-    # le dossier alerts n'est jamais ecrase (le retour arriere le supprime)
-    assert "test ! -e /srv/aiops/project/alerts && cp -r" in text
+    script = (DEPLOY / "m1-integration.sh").read_text(encoding="utf-8")
+    assert 'M1_DIR="${M1_DIR:-$AIOPS_ROOT/project}"' in script
+    assert 'AIOPS_ROOT="${AIOPS_ROOT:-/srv/aiops}"' in script
+    assert script.startswith("#!/usr/bin/env bash\n") and "set -euo pipefail" in script
+    # Git sous Windows ignore le bit executable : le guide lance toujours le script via bash.
+    for line in text.splitlines():
+        if "m1-integration.sh " in line and line.lstrip().startswith("/"):
+            raise AssertionError(f"lancer via 'bash ...' : {line}")
 
 
 def test_ci_workflow_job_env_uses_only_allowed_contexts():

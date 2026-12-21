@@ -74,27 +74,23 @@ sudo docker compose --env-file .env -f compose.yml config --quiet && echo "CONFI
 
 ## 3. Modifications côté Prometheus (fichiers de M1 — proposition à valider par M1)
 
-**Avant toute modification : sauvegarde** (nécessaire au retour arrière, section 7) :
+Tout passe par **`deploy/m4/m1-integration.sh`** : il s'arrête à la première erreur, garde une preuve
+de ce qui appartient à M4 et rend le retour arrière (section 7) sûr. État et sauvegardes :
+`/srv/aiops/backup/m4-integration/` (dossier privé, `rssp` seulement).
+
+**3.1 Sauvegarde + copie des règles M4** :
 
 ```bash
-cd /srv/aiops/project                      # copie de M1 (pas un dépôt Git)
-sudo install -d -m 700 -o rssp /srv/aiops/backup
-STAMP=$(date -u +%Y%m%dT%H%M%SZ)
-cp -p monitoring/prometheus/prometheus.yml /srv/aiops/backup/prometheus.yml.$STAMP
-cp -p infra/compose.s1.yml /srv/aiops/backup/compose.s1.yml.$STAMP
-sha256sum monitoring/prometheus/prometheus.yml infra/compose.s1.yml > /srv/aiops/backup/m1-before-m4.sha256
-echo "$STAMP" > /srv/aiops/backup/m1-before-m4.stamp
-test ! -e alerts || echo "ATTENTION : /srv/aiops/project/alerts existe déjà, ne pas l'écraser"
-# Etat de reference (pour comparer apres un retour arriere) :
 curl -sG http://127.0.0.1:9090/api/v1/query --data-urlencode 'query=count(up == 1)' > /srv/aiops/backup/up-before.json
+bash /srv/aiops/m4/project/deploy/m4/m1-integration.sh install
 ```
 
-Règles M4 : copier le dossier `alerts` du kit à côté de `infra/` (même disposition que dans le dépôt) :
+`install` refuse de continuer si `/srv/aiops/project/alerts` existe déjà (dossier qui n'est pas à M4 :
+il n'est jamais modifié). Il sauvegarde `prometheus.yml` et `compose.s1.yml` avec leurs empreintes,
+copie `alerts/` à côté de `infra/` (lisible par Prometheus) et note **chaque fichier copié avec son
+empreinte** (`alerts-created-by-m4.sha256`).
 
-```bash
-# refuse d'ecraser : ce dossier ne peut etre que celui de M4 (le retour arriere le supprime)
-test ! -e /srv/aiops/project/alerts && cp -r /srv/aiops/m4/project/alerts /srv/aiops/project/alerts
-```
+**3.2 Modifier les deux fichiers de M1** (à la main, avec M1) :
 
 `monitoring/prometheus/prometheus.yml` :
 
@@ -128,15 +124,16 @@ scrape_configs:
       - ../alerts:/etc/aiops-alerts:ro
 ```
 
-Vérifier, puis recharger Prometheus :
+**3.3 Vérifier et redémarrer Prometheus** :
 
 ```bash
-cd /srv/aiops/project
-PROM_IMAGE=$(sudo docker inspect aiops-s1-prometheus-1 --format '{{.Config.Image}}')   # la version exacte de M1
-sudo docker run --rm -v "$PWD/monitoring/prometheus:/etc/prometheus:ro" -v "$PWD/alerts:/etc/aiops-alerts:ro" \
-  --entrypoint promtool "$PROM_IMAGE" check config /etc/prometheus/prometheus.yml
-sudo docker compose -f infra/compose.s1.yml up -d prometheus
+bash /srv/aiops/m4/project/deploy/m4/m1-integration.sh apply
 ```
+
+`apply` refuse si les deux fichiers n'ont pas été modifiés, vérifie la configuration avec `promtool`
+(image exacte du Prometheus de M1), note l'état « après M4 », redémarre Prometheus **dans le projet
+compose de M1** (lu sur le conteneur `aiops-s1-prometheus-1`, jamais un 2e Prometheus), puis vérifie
+qu'il est prêt et que les règles AIOps sont chargées.
 
 ## 4. Démarrage
 
@@ -180,8 +177,6 @@ Grafana : tunnel `ssh -N -L 3000:localhost:3000 ...` puis http://127.0.0.1:3000 
 
 ## 7. Retour arrière (complet)
 
-À faire dans l'ordre ; chaque étape a sa vérification.
-
 **1. Arrêter les services M4** (les volumes Grafana / Alertmanager sont conservés) :
 
 ```bash
@@ -190,36 +185,37 @@ sudo docker compose -f compose.yml down
 sudo docker ps --filter label=com.docker.compose.project=aiops-m4 --format '{{.Names}}'   # doit être vide
 ```
 
-**2. Restaurer la configuration Prometheus de M1** (fichiers sauvegardés en section 3) :
+**2. Restaurer Prometheus de M1 et retirer les règles M4** :
 
 ```bash
-cd /srv/aiops/project
-STAMP=$(cat /srv/aiops/backup/m1-before-m4.stamp)
-cp -p /srv/aiops/backup/prometheus.yml.$STAMP monitoring/prometheus/prometheus.yml
-cp -p /srv/aiops/backup/compose.s1.yml.$STAMP infra/compose.s1.yml
-sha256sum -c /srv/aiops/backup/m1-before-m4.sha256     # 2 x "OK" = fichiers identiques à l'état d'avant M4
-rm -rf /srv/aiops/project/alerts                          # dossier ajouté en section 3
+bash /srv/aiops/m4/project/deploy/m4/m1-integration.sh rollback
 ```
 
-**3. Valider puis redémarrer Prometheus** :
+Le script **vérifie tout avant de modifier quoi que ce soit**, et s'arrête sinon :
 
-```bash
-PROM_IMAGE=$(sudo docker inspect aiops-s1-prometheus-1 --format '{{.Config.Image}}')
-sudo docker run --rm -v "$PWD/monitoring/prometheus:/etc/prometheus:ro" \
-  --entrypoint promtool "$PROM_IMAGE" check config /etc/prometheus/prometheus.yml
-sudo docker compose -f infra/compose.s1.yml up -d prometheus
-```
+| Vérification | Si elle échoue |
+|---|---|
+| plus aucun service M4 ne tourne | arrêt : faire l'étape 1 |
+| `prometheus.yml` / `compose.s1.yml` sont dans l'état laissé par M4 (`apply`) | arrêt : M1 les a modifiés depuis, **rien n'est écrasé** (fusion manuelle) |
+| les sauvegardes ont l'empreinte enregistrée avant M4 | arrêt : sauvegarde altérée, rien n'est restauré |
+| les fichiers de règles M4 n'ont pas été modifiés | arrêt : rien n'est supprimé |
 
-**4. Vérifier que M1 est revenu à l'état sain** :
+Puis il restaure les deux fichiers (contrôle `sha256sum -c` : identiques à l'état d'avant M4), vérifie
+avec `promtool`, redémarre Prometheus, attend `/-/ready` et contrôle qu'**aucune règle AIOps** n'est
+chargée. **Seulement ensuite**, il retire les fichiers listés dans `alerts-created-by-m4.sha256` et les
+dossiers devenus vides : un fichier ajouté par quelqu'un d'autre dans `alerts/` est **conservé**
+(et affiché). Un 2e lancement ne fait rien. Un seul lancement à la fois (verrou `flock`).
+
+**3. Vérifier que M1 est revenu à l'état sain** :
 
 ```bash
 curl -fsS http://127.0.0.1:9090/-/ready                                            # Prometheus prêt
-curl -sG http://127.0.0.1:9090/api/v1/query --data-urlencode 'query=count(up == 1)'  # comparer à up-before.json
+curl -sG http://127.0.0.1:9090/api/v1/query --data-urlencode 'query=count(up == 1)'  # comparer à /srv/aiops/backup/up-before.json
 curl -sG http://127.0.0.1:9090/api/v1/query --data-urlencode 'query=up{job="aiops-api"}'   # résultat vide
-curl -s http://127.0.0.1:9090/api/v1/rules | grep -c 'AIOps' || true                # 0 règle M4
 curl -s http://127.0.0.1:9090/api/v1/alertmanagers                                  # activeAlertmanagers vide
 curl -sG http://127.0.0.1:9090/api/v1/query --data-urlencode 'query=probe_success{target_id="s3.lab-api"}'   # sonde de M1 toujours là
 ```
 
-**5. Données** : les incidents et notifications restent dans PostgreSQL (M2) ; rien n'est perdu.
+**4. Données** : les incidents et notifications restent dans PostgreSQL (M2) ; rien n'est perdu.
+L'état de l'intégration est archivé dans `/srv/aiops/backup/m4-integration.rolled-back-<date>`.
 Pour redéployer plus tard : sections 3 → 5.
