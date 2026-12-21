@@ -87,5 +87,16 @@ All metadata timestamps use UTC.
 - Configuration snapshot validation: passed.
 - Bash syntax validation: passed.
 - Improved runners deployed on node2.
-- Runtime validation of configuration hashes and
-  graceful interruption metadata: pending.
+- Runtime configuration hash validation: 18/18 healthy runs passed.
+- Script and Compose snapshot integrity: 18/18 passed.
+- Overnight validation: 17 completed healthy traffic
+  cycles and 18 verified configuration snapshots at
+  the time of inspection.
+- Graceful interruption: validated with exit code 143.
+- CPU pressure experiment: completed with exit code 0.
+- CPU utilization increased from approximately 0.22%
+  to 99.98% and returned below 0.25%.
+- Experiment traffic: 1921 successful HTTP requests,
+  zero HTTP failures and p95 latency of 1.11 ms.
+- Automatic cleanup and healthy traffic restoration:
+  validated successfully.
