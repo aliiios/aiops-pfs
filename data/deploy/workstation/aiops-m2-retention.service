@@ -1,0 +1,26 @@
+[Unit]
+Description=AIOps M2 PostgreSQL backup retention
+Documentation=file:%h/Projects/aiops-pfs/docs/m2/backup_restore.md
+
+After=network-online.target
+
+ConditionPathExists=%h/Projects/aiops-pfs/data/backup/retention_offsite.sh
+
+[Service]
+Type=oneshot
+
+WorkingDirectory=%h/Projects/aiops-pfs
+
+ExecStart=/usr/bin/bash %h/Projects/aiops-pfs/data/backup/retention_offsite.sh --apply
+
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+
+UMask=0077
+
+TimeoutStartSec=15min
+
+StandardOutput=journal
+StandardError=journal
+
+NoNewPrivileges=yes
+PrivateTmp=yes

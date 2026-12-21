@@ -1,0 +1,14 @@
+[Unit]
+Description=Daily AIOps M2 PostgreSQL backup retention
+
+[Timer]
+OnCalendar=*-*-* 03:23:00 UTC
+
+Persistent=true
+
+AccuracySec=1s
+
+Unit=aiops-m2-retention.service
+
+[Install]
+WantedBy=timers.target
