@@ -3,11 +3,13 @@
 
 import csv
 import hashlib
+import fcntl
 import json
 import math
+import os
 import re
 import shutil
-import tempfile
+import stat
 
 from collections import Counter
 from pathlib import Path
@@ -710,31 +712,88 @@ def export_dataset(
         output_root / f".{version}.lock"
     )
 
+    # Keep the lock file permanently. Removing it could allow
+    # another process to acquire a lock on a different inode.
     try:
 
-        lock.mkdir()
+        lock_fd = os.open(
+            lock,
+            os.O_CREAT
+            | os.O_RDWR
+            | os.O_NOFOLLOW
+            | os.O_CLOEXEC,
+            0o600,
+        )
 
-    except FileExistsError as exc:
+    except OSError as exc:
+
+        raise DatasetExportError(
+            f"Cannot open publication lock: {lock}"
+        ) from exc
+
+    try:
+
+        if not stat.S_ISREG(
+            os.fstat(lock_fd).st_mode
+        ):
+            raise DatasetExportError(
+                "Publication lock must be a regular file"
+            )
+
+        fcntl.flock(
+            lock_fd,
+            fcntl.LOCK_EX | fcntl.LOCK_NB,
+        )
+
+    except BlockingIOError as exc:
+
+        os.close(lock_fd)
 
         raise DatasetExportError(
             "Dataset publication already locked"
         ) from exc
 
+    except BaseException:
+
+        os.close(lock_fd)
+
+        raise
+
     staging = None
 
     try:
 
-        if destination.exists():
+        if destination.exists() or destination.is_symlink():
+
             raise DatasetExportError(
                 f"Dataset already exists: {destination}"
             )
 
-        staging = Path(
-            tempfile.mkdtemp(
-                prefix=f".{version}-",
-                dir=output_root,
+        # A deterministic staging path allows safe recovery after
+        # SIGKILL. It belongs exclusively to this dataset version.
+        candidate = output_root / f".{version}.staging"
+
+        if candidate.is_symlink():
+
+            raise DatasetExportError(
+                "Staging path must not be a symbolic link"
             )
-        )
+
+        if candidate.exists():
+
+            if not candidate.is_dir():
+
+                raise DatasetExportError(
+                    "Staging path must be a directory"
+                )
+
+            # The exclusive lock guarantees that no cooperating
+            # publisher is currently using this staging directory.
+            shutil.rmtree(candidate)
+
+        candidate.mkdir(mode=0o700)
+
+        staging = candidate
 
         partition_metadata = {}
         checksums = {}
@@ -828,7 +887,13 @@ def export_dataset(
 
     finally:
 
-        if staging is not None and staging.exists():
-            shutil.rmtree(staging)
+        try:
 
-        lock.rmdir()
+            if staging is not None and staging.exists():
+                shutil.rmtree(staging)
+
+        finally:
+
+            # Closing the descriptor releases flock.
+            # The kernel also releases it if the process dies.
+            os.close(lock_fd)

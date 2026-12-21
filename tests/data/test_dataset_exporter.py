@@ -1,5 +1,8 @@
 
 import csv
+import fcntl
+import os
+import signal
 import json
 import tempfile
 import unittest
@@ -8,6 +11,7 @@ from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from uuid import uuid4
+from unittest.mock import patch
 
 from data.datasets.dataset_reader import (
     DatasetSnapshot,
@@ -415,8 +419,197 @@ class TestDatasetExporter(unittest.TestCase):
         )
 
         self.assertEqual(
-            list(self.root.iterdir()), []
+            sorted(
+                item.name
+                for item in self.root.iterdir()
+            ),
+            [".dataset-v1.lock"],
         )
+
+
+    def test_active_publication_lock_rejected(self):
+
+        lock = self.root / ".dataset-v1.lock"
+
+        with lock.open("a+b") as handle:
+
+            fcntl.flock(
+                handle.fileno(),
+                fcntl.LOCK_EX | fcntl.LOCK_NB,
+            )
+
+            with self.assertRaisesRegex(
+                DatasetExportError,
+                "already locked",
+            ):
+
+                self.export()
+
+        self.assertFalse(
+            (self.root / "dataset-v1").exists()
+        )
+
+        path = self.export()
+
+        self.assertTrue(
+            (path / "manifest.json").is_file()
+        )
+
+
+    def test_stale_lock_file_does_not_block_export(self):
+
+        lock = self.root / ".dataset-v1.lock"
+
+        lock.touch()
+
+        path = self.export()
+
+        self.assertTrue(path.is_dir())
+
+        self.assertTrue(lock.is_file())
+
+
+    def test_stale_staging_is_recovered(self):
+
+        staging = self.root / ".dataset-v1.staging"
+
+        staging.mkdir()
+
+        (staging / "incomplete.csv").write_text(
+            "incomplete dataset",
+            encoding="utf-8",
+        )
+
+        path = self.export()
+
+        self.assertTrue(
+            (path / "manifest.json").is_file()
+        )
+
+        self.assertFalse(staging.exists())
+
+        self.assertFalse(
+            (path / "incomplete.csv").exists()
+        )
+
+
+    def test_staging_for_other_version_is_preserved(self):
+
+        other = self.root / ".dataset-v1-extra.staging"
+
+        other.mkdir()
+
+        marker = other / "marker.txt"
+
+        marker.write_text("preserve")
+
+        self.export()
+
+        self.assertEqual(
+            marker.read_text(),
+            "preserve",
+        )
+
+
+    def test_staging_symlink_is_rejected(self):
+
+        external = self.root / "external"
+
+        external.mkdir()
+
+        marker = external / "marker.txt"
+
+        marker.write_text("preserve")
+
+        staging = self.root / ".dataset-v1.staging"
+
+        staging.symlink_to(
+            external,
+            target_is_directory=True,
+        )
+
+        with self.assertRaisesRegex(
+            DatasetExportError,
+            "symbolic link",
+        ):
+
+            self.export()
+
+        self.assertEqual(
+            marker.read_text(),
+            "preserve",
+        )
+
+
+    def test_legacy_lock_directory_is_rejected(self):
+
+        lock = self.root / ".dataset-v1.lock"
+
+        lock.mkdir()
+
+        with self.assertRaises(
+            DatasetExportError
+        ):
+
+            self.export()
+
+        self.assertTrue(lock.is_dir())
+
+
+    def test_recovery_after_sigkill(self):
+
+        pid = os.fork()
+
+        if pid == 0:
+
+            def kill_during_publication(*args, **kwargs):
+
+                os.kill(
+                    os.getpid(),
+                    signal.SIGKILL,
+                )
+
+            try:
+
+                with patch(
+                    "data.datasets.dataset_exporter.write_partition",
+                    side_effect=kill_during_publication,
+                ):
+
+                    self.export()
+
+            except BaseException:
+
+                os._exit(1)
+
+            os._exit(2)
+
+        _, status = os.waitpid(pid, 0)
+
+        self.assertTrue(
+            os.WIFSIGNALED(status)
+        )
+
+        self.assertEqual(
+            os.WTERMSIG(status),
+            signal.SIGKILL,
+        )
+
+        staging = self.root / ".dataset-v1.staging"
+
+        self.assertTrue(staging.is_dir())
+
+        self.assertFalse(
+            (self.root / "dataset-v1").exists()
+        )
+
+        path = self.export()
+
+        self.assertTrue(
+            (path / "manifest.json").is_file()
+        )
+
+        self.assertFalse(staging.exists())
 
 
 if __name__ == "__main__":
