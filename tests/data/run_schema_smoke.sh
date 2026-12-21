@@ -152,17 +152,24 @@ CREATE ROLE aiops_ingest_ci
     IN ROLE aiops_ingest;
 SQL
 
-    echo "Running ETL PostgreSQL integration tests"
+    (
+        export PGHOST=127.0.0.1 PGPORT=15432 PGDATABASE=aiops
+        export PGUSER=aiops_ingest_ci PGPASSWORD="$ETL_PASSWORD"
+        export M2_RUN_PG_INTEGRATION=1
+        python_bin="${ETL_TEST_PYTHON:-python3}"
 
-    M2_RUN_PG_INTEGRATION=1 \
-    PGHOST=127.0.0.1 \
-    PGPORT=15432 \
-    PGDATABASE=aiops \
-    PGUSER=aiops_ingest_ci \
-    PGPASSWORD="$ETL_PASSWORD" \
-    "${ETL_TEST_PYTHON:-python3}" -m unittest discover \
-        -s tests/data \
-        -p 'test_etl_integration.py' -v
+        echo "Running ETL PostgreSQL integration tests"
+        "$python_bin" -m unittest discover \
+            -s tests/data -p 'test_etl_integration.py' -v
+
+        if [[ -f tests/data/test_run_repository.py ]]; then
+            echo "Running ground-truth PostgreSQL integration tests"
+            AIOPS_TEST_RUN_DB=1 "$python_bin" -m unittest discover \
+                -s tests/data -p 'test_run_repository.py' -v
+        else
+            echo "Skipping ground-truth tests: test_run_repository.py is absent"
+        fi
+    )
 fi
 
 # Verify that synthetic rows were rolled back.
