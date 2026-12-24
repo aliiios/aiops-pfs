@@ -14,6 +14,14 @@ transaction. Tant qu'une fenetre n'a aucun resultat, le worker l'attend (au plus
 3 min) au lieu de la juger "missing" trop tot ; passe ce delai (ML arrete), elle est
 traitee comme "missing" (-> unknown pour les incidents actifs), jamais sautee.
 
+Disponibilite (regle 13) : pour chaque application (cible avec sonde HTTP, pas '*.host'),
+un incident type 'availability' s'ouvre quand la sonde Blackbox est en echec pendant
+AVAILABILITY_OPEN_WINDOWS minutes consecutives (3), et se resout apres RESOLVE_WINDOWS
+minutes saines. La sonde est interrogee pour l'instant de CHAQUE fenetre (jamais "maintenant") :
+correct apres un redemarrage ou un rattrapage, sans compteur a sauvegarder. Sonde unknown
+(Prometheus injoignable) : jamais d'ouverture ni de resolution sans preuve. Chaque
+(cible, minute) n'est demandee qu'une fois a Prometheus (cache).
+
 Un seul worker : verrou consultatif PostgreSQL (advisory lock). Un 2e worker lance par
 erreur leve WorkerLockError a chaque tour et n'ecrit rien (standby) ; il prend le relais
 si le premier s'arrete.
@@ -46,6 +54,7 @@ from aiops_api.services.method_selection import DEFAULT_METHOD_PRIORITY, select_
 log = logging.getLogger("aiops.incident_worker")
 
 EpisodeKey = tuple[str, str]  # (target_id, type)
+AVAILABILITY = "availability"
 FetchResults = Callable[[datetime], list[AnalysisResult]]
 ProbeFn = Callable[[str, datetime], Probe]  # (target_id, fenetre) -> etat de la sonde
 
@@ -110,9 +119,12 @@ class IncidentWorker:
         method_priority: Mapping[str, tuple[str, ...]] = DEFAULT_METHOD_PRIORITY,
         max_catchup_windows: int = 30,
         ml_wait: timedelta = timedelta(minutes=3),
+        availability_open_windows: int = 3,
     ) -> None:
         if max_catchup_windows < 1:
             raise ValueError("max_catchup_windows must be >= 1")
+        if availability_open_windows < 1:
+            raise ValueError("availability_open_windows must be >= 1")
         self.fetch_results = fetch_results
         self.store = store
         self.probe = probe
@@ -121,6 +133,9 @@ class IncidentWorker:
         self.method_priority = method_priority
         self.max_catchup_windows = max_catchup_windows
         self.ml_wait = ml_wait
+        self.availability_open_windows = availability_open_windows
+        self._probe_cache: dict[tuple[str, datetime], Probe] = {}
+        self._app_targets: set[str] = set()   # cibles avec sonde HTTP deja vues
         self.skipped_windows = 0
         # Premier demarrage (aucun curseur) : fenetre de depart RETENUE jusqu'a ce qu'elle
         # soit traitee (ou que l'attente du ML expire), pour ne pas la perdre si le ML est
@@ -159,6 +174,7 @@ class IncidentWorker:
                     continue
             episodes[key] = _episode_from_store(stored)
         self._episodes = episodes
+        self._app_targets |= {t for (t, _) in episodes if not t.endswith(".host")}
         self._restored = True
         log.info(
             "restored cursor=%s episodes=%d", self.last_processed_window, len(self._episodes)
@@ -240,14 +256,60 @@ class IncidentWorker:
         keys = set(by_key) | {
             k for k, ep in self._episodes.items() if ep.state.status in ("open", "unknown")
         }
-        for key in sorted(keys):
+        for key in sorted(k for k in keys if k[1] != AVAILABILITY):
             signal, result = select_signal(by_key.get(key, []), self.method_priority)
             target_id, _ = key
-            obs = Observation(ts=window, signal=signal, probe=self.probe(target_id, window))
+            obs = Observation(ts=window, signal=signal, probe=self._probe(target_id, window))
             event = self._apply(key, obs, result)
             if event != "noop":
                 changes.append((key, event))
+
+        # Disponibilite (regle 13) : une seule decision par application et par fenetre.
+        self._app_targets |= {t for (t, _) in by_key if not t.endswith(".host")}
+        active = {
+            t for (t, kind), ep in self._episodes.items()
+            if kind == AVAILABILITY and ep.state.status in ("open", "unknown")
+        }
+        for target_id in sorted(self._app_targets | active):
+            signal = self._availability_signal(target_id, window, target_id in active)
+            if signal is None:
+                continue
+            key = (target_id, AVAILABILITY)
+            event = self._apply(key, Observation(ts=window, signal=signal, probe="not_applicable"), None)
+            if event != "noop":
+                changes.append((key, event))
+        self._prune_probe_cache(window)
         return changes
+
+    def _probe(self, target_id: str, window: datetime) -> Probe:
+        """Sonde pour (cible, fenetre), demandee une seule fois a Prometheus."""
+        key = (target_id, window)
+        if key not in self._probe_cache:
+            self._probe_cache[key] = self.probe(target_id, window)
+        return self._probe_cache[key]
+
+    def _prune_probe_cache(self, window: datetime) -> None:
+        horizon = window - self.config.window * (self.availability_open_windows + 1)
+        for key in [k for k in self._probe_cache if k[1] < horizon]:
+            del self._probe_cache[key]
+
+    def _availability_signal(self, target_id: str, window: datetime, active: bool):
+        """ok -> normal ; unknown -> missing ; failed -> abnormal si un incident est deja actif,
+        sinon seulement apres AVAILABILITY_OPEN_WINDOWS minutes consecutives en echec."""
+        probe = self._probe(target_id, window)
+        if probe == "ok":
+            return "normal"
+        if probe == "failed":
+            if active:
+                return "abnormal"
+            earlier = (
+                self._probe(target_id, window - self.config.window * k)
+                for k in range(1, self.availability_open_windows)
+            )
+            return "abnormal" if all(p == "failed" for p in earlier) else None
+        if probe == "not_applicable":
+            return None
+        return "missing"
 
     def _apply(self, key: EpisodeKey, obs: Observation, result: AnalysisResult | None) -> str:
         ep = self._episodes.setdefault(key, _Episode())

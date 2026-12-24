@@ -191,8 +191,10 @@ def test_app_incident_resolves_when_blackbox_says_ok(fake_prometheus):
 
 
 def test_app_incident_stays_open_when_blackbox_fails(fake_prometheus):
-    (incident,) = run_app_incident(fake_prometheus, "0")
-    assert incident.status == "open"
+    incidents = {i.type: i for i in run_app_incident(fake_prometheus, "0")}
+    assert incidents["anomaly:cpu_pct"].status == "open"
+    # sonde en echec 4 minutes de suite (>= 3) : incident de disponibilite ouvert en plus
+    assert incidents["availability"].status == "open"
 
 
 # --- verification en direct (tunnel SSH vers le vrai Prometheus) ----------------

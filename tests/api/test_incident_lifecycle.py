@@ -249,7 +249,8 @@ def test_application_with_failed_probe_cannot_recover():
     assert state.status == "open"
 
 
-def test_recovery_happens_when_probe_becomes_healthy():
+def test_recovery_needs_three_consecutive_windows_with_healthy_probe():
+    """Regle stricte : les fenetres normales avec sonde unknown ne comptent pas."""
     state, events = run([
         obs(1, "abnormal"),
         obs(2, "normal", probe="unknown"),
@@ -257,8 +258,35 @@ def test_recovery_happens_when_probe_becomes_healthy():
         obs(4, "normal", probe="unknown"),
         obs(5, "normal", probe="ok"),
     ])
-    assert state.status == "resolved"
+    assert state.status == "open" and state.normal_streak == 1
+    state, events = run([
+        obs(1, "abnormal"),
+        obs(2, "normal", probe="unknown"),
+        obs(3, "normal", probe="unknown"),
+        obs(4, "normal", probe="unknown"),
+        obs(5, "normal", probe="ok"),
+        obs(6, "normal", probe="ok"),
+        obs(7, "normal", probe="ok"),
+    ])
+    assert state.status == "resolved" and state.resolved_at == at(7)
     assert events[-1] == "resolved"
+
+
+def test_failed_probe_in_the_middle_of_the_streak_restarts_it():
+    """Cas trouve par le test de bout en bout : sonde KO a 2 et 3, saine a 4 -> pas resolu a 4."""
+    state, _ = run([
+        obs(1, "abnormal"),
+        obs(2, "normal", probe="failed"),
+        obs(3, "normal", probe="failed"),
+        obs(4, "normal", probe="ok"),
+    ])
+    assert state.status == "open" and state.normal_streak == 1
+    state, _ = run([
+        obs(1, "abnormal"),
+        obs(2, "normal"), obs(3, "normal", probe="failed"), obs(4, "normal"),
+        obs(5, "normal"), obs(6, "normal"),
+    ])
+    assert state.status == "resolved" and state.resolved_at == at(6)
 
 
 def test_resolve_windows_is_configurable():
