@@ -21,6 +21,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Run mocked lab scenario tests
+        run: python3 -B -m unittest discover -s tests/lab -v
+
       - name: Validate Docker Compose files
         run: |
           docker compose -f infra/compose.s1.yml config --quiet
