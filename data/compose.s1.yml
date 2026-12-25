@@ -1,0 +1,99 @@
+
+name: aiops-m2-s1
+
+services:
+
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: aiops
+      POSTGRES_USER: aiops_admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Password required}
+      TZ: UTC
+
+    ports:
+      - "10.10.1.1:5432:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    networks:
+      - data_network
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U aiops_admin -d aiops
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+    logging:
+      driver: local
+
+
+  etl:
+    image: aiops-etl:s1
+
+    build:
+      context: ..
+      dockerfile: data/etl/Dockerfile
+
+    profiles:
+      - etl
+
+    restart: unless-stopped
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    environment:
+      PROMETHEUS_URL: ${PROMETHEUS_URL:-http://prometheus:9090}
+
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: aiops
+      PGUSER: aiops_ingest_svc
+      PGPASSWORD: ${ETL_DB_PASSWORD:?ETL password required}
+      TZ: UTC
+
+    command:
+      - --interval
+      - "60"
+      - --align-second
+      - "18"
+      - --bootstrap-windows
+      - "60"
+      - --max-batch-windows
+      - "60"
+
+    networks:
+      - data_network
+      - monitoring_network
+
+    stop_grace_period: 90s
+
+    logging:
+      driver: local
+
+
+volumes:
+  postgres_data:
+
+
+networks:
+  data_network:
+    driver: bridge
+
+    ipam:
+      driver: default
+      config:
+        - subnet: 172.20.0.0/16
+          gateway: 172.20.0.1
+
+  monitoring_network:
+    external: true
+    name: ${PROMETHEUS_NETWORK:-aiops-s1_default}

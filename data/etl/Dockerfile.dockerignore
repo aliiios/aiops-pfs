@@ -1,0 +1,8 @@
+**
+!data/
+!data/etl/
+!data/etl/*.py
+!data/etl/requirements.txt
+!data/etl/Dockerfile
+!contracts/
+!contracts/metric.yml
