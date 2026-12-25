@@ -15,6 +15,7 @@ import logging
 import time
 from datetime import datetime, timezone
 
+from aiops_api import log_redaction
 from aiops_api.deps import get_database_url, get_repository
 from aiops_api.repositories.incident_store import InMemoryIncidentStore, WorkerLockError
 from aiops_api.repositories.postgres_incident_store import PostgresIncidentStore
@@ -53,6 +54,7 @@ def main() -> None:
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    log_redaction.install()   # aucun mot de passe ni jeton dans les journaux (issue #28)
     worker = build_worker()
     while True:
         now = datetime.now(timezone.utc)

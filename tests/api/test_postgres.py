@@ -125,7 +125,7 @@ def test_api_routes_read_postgres(admin, monkeypatch):
     insert_anomaly(admin, 0, True)
     new_worker().run_once(now_for(0))
     monkeypatch.setenv("AIOPS_DATABASE_URL", API_URL)
-    client = TestClient(app)
+    client = TestClient(app, headers={"Authorization": "Bearer " + "r" * 32})
     assert client.get("/ready").status_code == 200
     body = client.get("/api/v1/incidents", params={"status": "open"}).json()
     assert [i["target_id"] for i in body["items"]] == ["s1.host"]
@@ -284,7 +284,8 @@ def test_api_filters_and_limits_in_sql(admin, monkeypatch):
     assert len(repo.query_results(target_id=None, kind=None, limit=100)) == 6
 
     monkeypatch.setenv("AIOPS_DATABASE_URL", API_URL)
-    body = TestClient(app).get("/api/v1/results", params={"target_id": "s2.host"}).json()
+    body = TestClient(app, headers={"Authorization": "Bearer " + "r" * 32}).get(
+        "/api/v1/results", params={"target_id": "s2.host"}).json()
     assert [i["target_id"] for i in body["items"]] == ["s2.host"]
 
 

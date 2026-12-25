@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from aiops_api.deps import DEFAULT_FIXTURES_DIR
 from aiops_api.main import app
 
-client = TestClient(app)
+client = TestClient(app, headers={"Authorization": "Bearer " + "r" * 32})  # jeton "read" (conftest)
 
 
 @pytest.fixture(autouse=True)
