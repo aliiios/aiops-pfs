@@ -252,7 +252,7 @@ Approval file:
 
 The three completed healthy-variable runs were reconciled with
 M1 using historical traffic-generation configuration from
-PR #54, commit c1fc822, and the corresponding k6 execution evidence.
+PR #54, commit c1fc822f21b6a277947fee902061b4fb196a7806, and the corresponding k6 execution evidence.
 
 Their configuration provenance is represented by a SHA-256 digest
 of the agreed configuration-file checksum manifest.
@@ -514,3 +514,110 @@ Further work:
 - Validate the complete ML evaluation pipeline with M3.
 
 Every new dataset publication must use a new immutable version.
+
+
+### Deployed source revision verification
+
+Dataset publication must use source files exported from a specific
+committed Git revision.
+
+The source revision and SHA-256 manifest are generated on the trusted
+workstation from the Git archive, not from potentially modified
+working-tree files.
+
+On the workstation:
+
+```bash
+(
+    set -euo pipefail
+
+    REVISION=$(git rev-parse HEAD)
+
+    DEPLOY_DIR=$(mktemp -d)
+
+    trap 'rm -rf -- "$DEPLOY_DIR"' EXIT
+
+    git archive "$REVISION" \
+      data/datasets \
+      data/catalog/approvals \
+      | tar -xf - -C "$DEPLOY_DIR"
+
+    cd "$DEPLOY_DIR"
+
+    printf '%s\n' "$REVISION" \
+      > .m2-dataset-source-revision
+
+    {
+        find data/datasets \
+          -type f -name '*.py'
+
+        find data/catalog/approvals \
+          -type f -name '*.json'
+
+        printf '%s\n' .m2-dataset-source-revision
+    } | LC_ALL=C sort \
+      | xargs sha256sum \
+      > .m2-dataset-source-SHA256SUMS
+
+    tar -cf - \
+      data/datasets \
+      data/catalog/approvals \
+      .m2-dataset-source-revision \
+      .m2-dataset-source-SHA256SUMS \
+      | ssh node-0 \
+        'tar -xf - -C /srv/aiops/m2/project'
+)
+```
+
+Deployment must be performed while no dataset publication is active.
+
+On node0, before publishing a dataset:
+
+```bash
+(
+    set -euo pipefail
+
+    cd /srv/aiops/m2/project
+
+    sha256sum --check --strict \
+      .m2-dataset-source-SHA256SUMS
+
+    diff \
+      <(
+        find data/datasets \
+          -type f -name '*.py' \
+          | LC_ALL=C sort
+      ) \
+      <(
+        awk '{print $2}' \
+          .m2-dataset-source-SHA256SUMS \
+          | grep '^data/datasets/.*\.py$' \
+          | LC_ALL=C sort
+      )
+
+    test -z "$(
+        find data/datasets \
+          -type l -name '*.py' -print
+    )"
+
+    SOURCE_REVISION=$(cat .m2-dataset-source-revision)
+
+    [[ "$SOURCE_REVISION" =~ ^[0-9a-f]{40}$ ]]
+
+    echo "PASS: Deployed dataset source verified"
+
+    echo "Source revision: $SOURCE_REVISION"
+)
+```
+
+Publication must not proceed if verification fails.
+
+This procedure verifies the deployed Python modules and approval
+documents against the files exported from the selected Git revision.
+
+The checksum manifest is produced on a trusted workstation and
+transferred through authenticated SSH.
+
+The initial pilot dataset predates this additional deployment
+verification procedure. Its immutable published version is not
+rewritten retrospectively.

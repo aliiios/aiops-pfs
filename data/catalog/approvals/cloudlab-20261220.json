@@ -5,21 +5,21 @@
     {
       "run_id": "91918a28-1e4d-486e-bd25-9ef64cdaf124",
       "label": "normal",
-      "evidence_ref": "M1 reconciliation; PR #54 commit c1fc822; k6-summary SHA256 cda35e69132a72d41ff90e9f8df723feac227b481e329022d20d7ee7e534f68c",
+      "evidence_ref": "M1 reconciliation; PR #54 commit c1fc822f21b6a277947fee902061b4fb196a7806; k6-summary SHA256 cda35e69132a72d41ff90e9f8df723feac227b481e329022d20d7ee7e534f68c",
       "config_hash": "a99abd9313d4643044d07948b6605e63791f0b9e6efa284033503e8946d316e3",
       "config_hash_verified": true
     },
     {
       "run_id": "ac175b6f-f463-4588-b8a8-1a4f77fde2a8",
       "label": "normal",
-      "evidence_ref": "M1 reconciliation; PR #54 commit c1fc822; k6-summary SHA256 ce77c30a76a35aa5e72cbf04d42c6124b567c43c3532c1e748648afe4c28edd5",
+      "evidence_ref": "M1 reconciliation; PR #54 commit c1fc822f21b6a277947fee902061b4fb196a7806; k6-summary SHA256 ce77c30a76a35aa5e72cbf04d42c6124b567c43c3532c1e748648afe4c28edd5",
       "config_hash": "a99abd9313d4643044d07948b6605e63791f0b9e6efa284033503e8946d316e3",
       "config_hash_verified": true
     },
     {
       "run_id": "3f24a63d-5e77-46d2-8517-e51d860ca3da",
       "label": "normal",
-      "evidence_ref": "M1 reconciliation; PR #54 commit c1fc822; k6-summary SHA256 04e18fc8f28fcfa4fa5bf1c22d2c908625c05d4390214e57b6c92c4ef7018f8a",
+      "evidence_ref": "M1 reconciliation; PR #54 commit c1fc822f21b6a277947fee902061b4fb196a7806; k6-summary SHA256 04e18fc8f28fcfa4fa5bf1c22d2c908625c05d4390214e57b6c92c4ef7018f8a",
       "config_hash": "a99abd9313d4643044d07948b6605e63791f0b9e6efa284033503e8946d316e3",
       "config_hash_verified": true
     },
