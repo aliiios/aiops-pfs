@@ -80,6 +80,21 @@ def test_alertmanager_reaches_api_by_service_name_with_the_mounted_token(compose
     assert api_env["AIOPS_WEBHOOK_TOKEN_FILE"] == "/run/secrets/aiops_webhook_token"
 
 
+def _secret_names(service: dict) -> set[str]:
+    return {s if isinstance(s, str) else s["source"] for s in service.get("secrets", [])}
+
+
+def test_read_token_goes_to_the_api_only(compose):
+    """Issue #28 : jeton de lecture distinct, monte seulement dans l'API (moindre exposition)."""
+    api = compose["services"]["aiops-api"]
+    assert api["environment"]["AIOPS_READ_TOKEN_FILE"] == "/run/secrets/aiops_read_token"
+    assert "aiops_read_token" in _secret_names(api)
+    for name, service in compose["services"].items():
+        if name != "aiops-api":
+            assert "aiops_read_token" not in _secret_names(service), name
+    assert compose["secrets"]["aiops_read_token"]["file"].endswith("/aiops_read_token")
+
+
 def test_worker_uses_same_image_with_prometheus_probe(compose):
     worker, api = compose["services"]["incident-worker"], compose["services"]["aiops-api"]
     assert worker["image"] == api["image"]

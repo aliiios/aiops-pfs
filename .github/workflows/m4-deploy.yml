@@ -50,6 +50,7 @@ jobs:
           echo "AIOPS_SECRETS_DIR=$AIOPS_SECRETS_DIR" >> "$GITHUB_ENV"
           mkdir -p "$AIOPS_SECRETS_DIR"
           printf '%s' "$(openssl rand -hex 32)" > "$AIOPS_SECRETS_DIR/aiops_webhook_token"
+          printf '%s' "$(openssl rand -hex 32)" > "$AIOPS_SECRETS_DIR/aiops_read_token"
           printf '%s' "$(openssl rand -hex 16)" > "$AIOPS_SECRETS_DIR/grafana_admin_password"
           printf '%s' 'postgresql://ci:ci@postgres-absent:5432/aiops' > "$AIOPS_SECRETS_DIR/aiops_api_database_url"
           chmod 444 "$AIOPS_SECRETS_DIR"/*

@@ -33,9 +33,12 @@ services:
     environment:
       <<: *api-env
       AIOPS_WEBHOOK_TOKEN_FILE: /run/secrets/aiops_webhook_token
+      # Jeton du role "read" (GET /api/v1/*), distinct du jeton webhook (issue #28).
+      AIOPS_READ_TOKEN_FILE: /run/secrets/aiops_read_token
     secrets:
       - aiops_api_database_url
       - aiops_webhook_token
+      - aiops_read_token
     ports:
       - "127.0.0.1:8000:8000"
     networks: [s1, data]
@@ -140,5 +143,7 @@ secrets:
     file: ${AIOPS_SECRETS_DIR:?AIOPS_SECRETS_DIR required}/aiops_api_database_url
   aiops_webhook_token:
     file: ${AIOPS_SECRETS_DIR:?AIOPS_SECRETS_DIR required}/aiops_webhook_token
+  aiops_read_token:
+    file: ${AIOPS_SECRETS_DIR:?AIOPS_SECRETS_DIR required}/aiops_read_token
   grafana_admin_password:
     file: ${AIOPS_SECRETS_DIR:?AIOPS_SECRETS_DIR required}/grafana_admin_password

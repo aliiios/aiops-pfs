@@ -35,9 +35,10 @@ Prometheus (M1) ──règles──> Alertmanager ──webhook + jeton──> A
 sudo install -d -m 700 -o rssp /srv/aiops/secrets
 cd /srv/aiops/secrets
 printf '%s' "$(openssl rand -hex 32)" > aiops_webhook_token      # jeton Alertmanager -> API (>= 16 caractères)
+printf '%s' "$(openssl rand -hex 32)" > aiops_read_token         # jeton de lecture GET /api/v1/* (différent du webhook)
 printf '%s' "$(openssl rand -hex 16)" > grafana_admin_password
 printf '%s' 'postgresql://aiops_api_svc:<mot_de_passe_donne_par_M2>@postgres:5432/aiops' > aiops_api_database_url
-chmod 444 aiops_webhook_token grafana_admin_password aiops_api_database_url
+chmod 444 aiops_webhook_token aiops_read_token grafana_admin_password aiops_api_database_url
 ```
 
 Le dossier est en `700` : personne d'autre que `rssp` ne peut l'ouvrir. Les fichiers sont en `444`
@@ -174,6 +175,9 @@ Grafana : tunnel `ssh -N -L 3000:localhost:3000 ...` puis http://127.0.0.1:3000 
   de juger une minute « missing ».
 - Rotation du jeton webhook : écrire un nouveau fichier `aiops_webhook_token`, puis
   `sudo docker compose -f compose.yml restart aiops-api alertmanager` (les deux lisent le même fichier).
+- Rotation du jeton de lecture : écrire un nouveau fichier `aiops_read_token`, puis
+  `sudo docker compose -f compose.yml restart aiops-api`. Seule l'API le reçoit (ni Alertmanager,
+  ni le worker, ni Grafana) ; il doit rester **différent** du jeton webhook, sinon l'API répond 503.
 
 ## 7. Retour arrière (complet)
 
