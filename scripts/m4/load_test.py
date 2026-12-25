@@ -3,8 +3,11 @@
 Usage (depuis api/, ou toute machine ayant httpx) :
   python ../scripts/m4/load_test.py --base-url http://127.0.0.1:8000 \
       --read-token-file /srv/aiops/secrets/aiops_read_token \
-      --webhook-token-file /srv/aiops/secrets/aiops_webhook_token \
       --duration 60 --concurrency 20 --out load-report.json
+
+Par defaut, AUCUNE ecriture : seules les routes de lecture et les sondes sont chargees.
+--include-webhook (+ --webhook-token-file) ajoute POST /internal/v1/notifications, qui ECRIT de
+vraies lignes dans la table notifications (alertname=AIOpsLoadTest) : base de test uniquement.
 
 Les jetons sont lus dans des FICHIERS : jamais en argument (visible dans `ps`) ni affiches.
 Codes de sortie : 0 = objectifs tenus, 1 = objectif manque (p95 ou erreurs), 2 = mauvais usage.
@@ -110,7 +113,8 @@ def summarize(samples: dict, elapsed: float) -> dict:
 
 
 async def main_async(args) -> int:
-    read, webhook = read_secret(args.read_token_file), read_secret(args.webhook_token_file)
+    read = read_secret(args.read_token_file)
+    webhook = read_secret(args.webhook_token_file) if args.include_webhook else None
     scenarios = build_scenarios(read, webhook)
     weights = [s[1] for s in scenarios]
     limits = httpx.Limits(max_connections=args.concurrency, max_keepalive_connections=args.concurrency)
@@ -129,6 +133,7 @@ async def main_async(args) -> int:
         elapsed = time.monotonic() - start
     report = summarize(samples, elapsed)
     meta = {"base_url": args.base_url, "duration_s": args.duration, "concurrency": args.concurrency,
+            "include_webhook": args.include_webhook,
             "objective_p95_ms": args.max_p95_ms, "objective_error_rate_pct": args.max_error_rate_pct}
     print(f"{'route':42} {'req':>7} {'err%':>6} {'p50':>7} {'p95':>7} {'p99':>7} {'max':>7} {'rps':>7}")
     for name, r in report.items():
@@ -152,6 +157,8 @@ def main() -> None:
     p.add_argument("--base-url", default="http://127.0.0.1:8000")
     p.add_argument("--read-token-file")
     p.add_argument("--webhook-token-file")
+    p.add_argument("--include-webhook", action="store_true",
+                   help="ajoute le webhook, qui ECRIT dans notifications (base de test uniquement)")
     p.add_argument("--duration", type=float, default=60)
     p.add_argument("--concurrency", type=int, default=20)
     p.add_argument("--timeout", type=float, default=5)
@@ -161,6 +168,11 @@ def main() -> None:
     args = p.parse_args()
     if args.duration <= 0 or args.concurrency <= 0:
         p.error("--duration et --concurrency doivent etre > 0")
+    if args.include_webhook and not args.webhook_token_file:
+        p.error("--include-webhook demande --webhook-token-file")
+    if not args.read_token_file:
+        print("attention : sans --read-token-file, seules les sondes /health /ready /metrics sont chargees",
+              file=sys.stderr)
     sys.exit(asyncio.run(main_async(args)))
 
 

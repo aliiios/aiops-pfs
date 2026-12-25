@@ -90,12 +90,13 @@ les vues PostgreSQL). La hausse du p95 à 20 clients est de l'attente en file : 
 cd /srv/aiops/m4/project/api
 python ../scripts/m4/load_test.py --base-url http://127.0.0.1:8000 \
   --read-token-file /srv/aiops/secrets/aiops_read_token \
-  --webhook-token-file /srv/aiops/secrets/aiops_webhook_token \
   --duration 60 --concurrency 5 --out /tmp/load-node0.json
 ```
 
-Le palier webhook crée de vraies lignes de test (`alertname=AIOpsLoadTest`) dans `notifications` :
-lancer le palier webhook seulement sur une base de démonstration, ou sans `--webhook-token-file`.
+Par défaut le script **n'écrit rien** (lecture et sondes seulement). `--include-webhook`
+(avec `--webhook-token-file`) ajoute la route d'Alertmanager, qui crée de vraies lignes de test
+(`alertname=AIOpsLoadTest`) dans `notifications` : à réserver à une base de test (c'est ainsi
+qu'ont été obtenues les mesures ci-dessus).
 
 ## 5. Lancer les tests
 
@@ -107,3 +108,7 @@ AIOPS_TEST_DATABASE_URL=postgresql://aiops_admin:...@127.0.0.1:5432/aiops uv run
 
 Fichiers : `test_security.py` (codes 401/403/503/413/422), `test_no_secrets_in_logs.py`,
 `test_rbac.py` (PostgreSQL réel).
+
+En CI, `.github/workflows/m4-api-postgres.yml` lance toute la suite sur **PostgreSQL 17** (même
+version majeure que node0) avec les migrations M2 001 → 005. Un garde-fou fait échouer le job si les
+tests PostgreSQL ont été sautés au lieu de tourner.
