@@ -395,8 +395,13 @@ retention policy.
 
 The restore procedure runs on the personal workstation.
 
-It retrieves an encrypted backup from S2, decrypts it and
-verifies the original archive.
+It supports two independent encrypted-backup sources:
+
+- `s2`: retrieve the archive from CloudLab S2 over SSH (default).
+- `offsite`: use the local encrypted workstation replica without
+  SSH access to S1 or S2.
+
+Both modes decrypt and verify the original archive.
 
 PostgreSQL is restored into a disposable Docker container.
 
@@ -425,6 +430,18 @@ export GPG_TTY=$(tty)
 
 ./data/backup/restore_postgres.sh "$BACKUP_ID"
 ```
+
+For a disaster-recovery test where the entire CloudLab environment
+is unavailable, restore from the independent workstation copy:
+
+```bash
+./data/backup/restore_postgres.sh "$BACKUP_ID" offsite
+```
+
+Offsite mode reads `~/.local/share/aiops/m2-backups/$BACKUP_ID/`,
+verifies the local encrypted archive checksum, decrypts it with the
+offline GPG key and restores it into the same isolated Docker
+PostgreSQL environment. No SSH command or CloudLab host is used.
 
 The restoration procedure validates:
 
