@@ -59,7 +59,11 @@ def aggregate_metric(
     window_s: int,
     expected_samples: int,
 ) -> tuple[float | int | None, int]:
-    """Aggregate usable samples inside (start, end]."""
+    """Aggregate usable samples inside (start, end].
+
+    expected_samples is the nominal scrape count, not a maximum:
+    scrape scheduling jitter can legitimately add a sample to a window.
+    """
 
     window_start = window_end - window_s
 
@@ -87,11 +91,6 @@ def aggregate_metric(
             usable.append(value)
 
     count = len(usable)
-
-    if count > expected_samples:
-        raise NormalizationError(
-            f"Too many usable samples: {count}"
-        )
 
     if count == 0:
         return None, 0

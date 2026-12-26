@@ -175,14 +175,33 @@ class TestNormalization(unittest.TestCase):
         self.assertIsNone(row["latency_ms"])
         self.assertNotIn("availability", row["counts"])
 
-    def test_too_many_samples(self):
+    def test_three_samples_meet_minimum_quality_threshold(self):
 
         samples = self.valid_samples()
 
-        samples["cpu_pct"][END - 50] = 20.0
+        samples["cpu_pct"] = {
+            END - 30: 10.0,
+            END - 15: 20.0,
+            END: 30.0,
+        }
 
-        with self.assertRaises(NormalizationError):
-            self.build(samples)
+        row = self.build(samples)
+
+        self.assertEqual(row["quality"], "valid")
+        self.assertEqual(row["cpu_pct"], 20.0)
+        self.assertEqual(row["counts"]["cpu_pct"], 3)
+
+    def test_five_samples_are_aggregated_without_failure(self):
+
+        samples = self.valid_samples()
+
+        samples["cpu_pct"][END - 50] = 21.0
+
+        row = self.build(samples)
+
+        self.assertEqual(row["quality"], "valid")
+        self.assertEqual(row["cpu_pct"], 5.0)
+        self.assertEqual(row["counts"]["cpu_pct"], 5)
 
     def test_unaligned_window(self):
 
