@@ -1,6 +1,6 @@
 # PFS AIOps M2 — suivi de conformité Niveau 1
 
-Dernière analyse : 2026-12-26
+Dernière analyse : 2026-12-26 (audit prioritaire ground truth et PR)
 Branche principale de travail : feat/m2-backup-restore
 Référence main : origin/main b3917a2 (fetch du 2026-12-26)
 Cadrage officiel : PDF 21 pages du 2026-12-18, SHA-256 3c0a279029f01281613082613502a2f5a28a8a605ac246c23d3a3d3f33c449a3. Voir aussi docs/m2/PLAN.md.
@@ -14,8 +14,8 @@ Ce document distingue code présent, tests, validation réelle et seuils mesuré
 | Contrat SQL/JSON, migrations 001–005, rôles/vues | Réalisé et validé | #42/#43/#57 fusionnées; smoke SQL et permissions passés sur base jetable; contrats v1 documentés. |
 | Prometheus query_range et ETL transactionnel | Réalisé, exploitation partiellement validée | #47/#58 et #12 fermées; tests de parser, unité, retry, replay et PostgreSQL passés; preuve CloudLab de reprise disponible. Les seuils de couverture saine et lag p95 du PDF ne sont pas mesurés ici. |
 | Compatibilité count ETL → M3 | Réalisée sur branche isolée, pas encore intégrée/validée par M3 | Commit 0ebc762, PR #74 ouverte et mergeable; 16 tests ciblés, 207 data/ETL, Ruff F passés; 10 cas PostgreSQL ignorés en mode unitaire. |
-| Dataset / ground truth | Pipeline validé; dataset final J10 partiel | #61 et outils testés; dataset pilote cloudlab-lab-api-20261220-v1 vérifié sur node-0; docs le décrivent comme centré sur s3.lab-api et une expérience CPU pressure. Jeu J10 multi-runs/final, data card et acceptation M3 restent à faire. Le répertoire attendu n’a pas été trouvé sur node-1 le 2026-12-26. |
-| Sauvegarde, rétention et restauration | Restore indépendante validée; PR et revues en attente | #62 ouverte, mergeable, M1 approuve. Preuve offsite 2026-12-26 : checksum, 8 tables, 2 cursors, rôles, hashes exclus, RPO 1315.519 s, RTO 10 s. Timer offsite activé. M3/M4 doivent encore relire. |
+| Dataset / ground truth | Pipeline validé; dataset final J10 partiel | #61 et outils testés; dataset pilote cloudlab-lab-api-20261220-v1 vérifié sur node-0 et sur node-1 au chemin /home/rssp/.local/share/aiops/m2-datasets/cloudlab-lab-api-20261220-v1/; les 8 sommes sont valides. Le pilote se concentre sur s3.lab-api et une expérience CPU pressure. Jeu J10 multi-runs/final, data card et acceptation M3 restent à faire. |
+| Sauvegarde, rétention et restauration | Restore indépendante validée; PR et revues en attente | #62 ouverte, mergeable, M1 approuve. Preuve offsite 2026-12-26 : checksum, 8 tables, 2 cursors, rôles, hashes exclus, RPO 1315.519 s, RTO 10 s. Timer offsite activé. M3 et M4 sont demandés comme reviewers (vérifié le 2026-12-26); aucun merge effectué. |
 | Docker ETL / santé / métriques | Partiel | Dockerfile non-root, Compose, logs JSON, tests unitaires et PG présents. Le service ETL n’expose ni /health ni /metrics et Compose ETL n’a pas de healthcheck. Les endpoints M4 ne démontrent pas la santé/fraîcheur ETL. |
 | Documentation/data card/bilan et démo finale | Partiel | Schéma, ETL, datasets, déploiement, DR et preuves documentés. Data card autonome, bilan M2 au format du cours et démonstration finale non attestés. |
 
@@ -62,8 +62,11 @@ Issues : #10, #11 et #12 fermées; #13 datasets/J10, #14 backup/restore, #15 Doc
 ## Contrôles de données et CloudLab
 
 - Lecture seule sur node-0 le 2026-12-26 : manifest et sept fichiers du dataset cloudlab-lab-api-20261220-v1 valides par SHA-256.
-- Le chemin /srv/aiops/m2/datasets/cloudlab-lab-api-20261220-v1 n’existait pas sur node-1 lors de cette vérification. Cela ne prouve pas qu’aucune copie ne se trouve ailleurs; la copie M3 sous le chemin convenu n’est pas validée.
-- node-2 : présence de fichiers de métadonnées NDJSON de run vérifiée par nom/taille uniquement, sans afficher leur contenu. PostgreSQL node-0 rapportait 6 runs done, 1 aborted et 1 running.
+- La copie consommateur du pilote existe sur node-1 au chemin documenté dans docs/m2/datasets.md (/home/rssp/.local/share/aiops/m2-datasets/cloudlab-lab-api-20261220-v1/); le manifest annonce 174 features et les 8 sommes passent. Le chemin /srv/aiops/m2/datasets est le côté producteur node-0, pas le chemin node-1.
+- node-0 staging M1, lu sans écriture : 453 fichiers avec manifest SHA-256 (453/453 valides), 150 UUID uniques. Importer existant : completed 144 done, interrupted 4 aborted, status-repair 1 done, validation-only 1 done; aucun doublon, 1 cas config_hash inconnu sans config.json. Les 144 completed ont 8 510 fenêtres valides; les 4 aborted 83 valides; status-repair 60 valides; validation-only 3 valides + 1 partial.
+- Prévision DB (transaction unique) : 148 insertions + 1 transition running→done; 0 doublon/conflit attendu; le validation-only reste exclu de ce premier lot faute de décision sur CF6C. Rejeu attendu : 149 unchanged. Aucun write effectué; autorisation regroupée du propriétaire en attente. Backups S1/S2 23:00/23:05 UTC sont vérifiés sans échec de checksum.
+- node-2 : agrégat de lecture au 2026-12-26 : 160 répertoires run, 159 started, 158 finished, 153 configs; le producteur a davantage de données que le snapshot staging. La plupart des configs sont healthy_variable; pas de littéral CF6C dans les configs parcourues. Node-0 ne peut pas se connecter en SSH à node-2 et le compte courant ne peut pas lire le spool; automatisation sync bloquée sur un canal restreint à convenir avec M1.
+- CF6C ne figure pas dans les champs run_id/scenario/target/config_hash/expected_symptoms examinés du staging/DB. Le candidat container_failure_validation est en validation-only (4 fenêtres, dont 1 partial), mais son lien à CF6C n’est pas prouvé et il reste hors dataset/import jusqu’à confirmation M1/M3.
 - Aucune donnée n’a été modifiée. Pas de test de panne sur PostgreSQL de production. Pas de secret, archive ou clé affiché.
 - Une ancienne preuve ETL de reprise après perte Prometheus indique 6 fenêtres, 24 feature rows, 18 valid (75 %) et 6 partial. C’est une observation de reprise après incident, pas un essai de couverture saine ≥95 %.
 
@@ -76,6 +79,18 @@ Issues : #10, #11 et #12 fermées; #13 datasets/J10, #14 backup/restore, #15 Doc
 - ML : Ruff et 338 tests passés, 7 ignorés. API : 168 passés, 24 ignorés. Infrastructure Compose/promtool/build validés.
 - Le conteneur PostgreSQL local préexistant sur 15432 a été préservé; tests PostgreSQL sur port 25432.
 
+## PR et revue vérifiées le 2026-12-26
+
+| PR | État actuel | Action requise / proposition |
+|---|---|---|
+| #62 | Ouverte, CLEAN, reviewDecision APPROVED, head 7df627b; checks 5/5 verts au run 52017985514; reviewers M3 (aliiios) et M4 (ilyasZAOUIA) demandés | Aucun nouveau test restore relancé. Attendre les revues; ne pas merger.
+| #74 | Ouverte, CLEAN, head 0ebc762; checks 5/5 verts au run 52014535157; reviewer M3 demandé | Attendre validation sémantique counts par M3.
+| #68 | Ouverte, CLEAN, head 0c8a215; checks 5/5 verts, review CHANGES_REQUESTED M1 | Demande M1 sur scénario d’origine contre healthy-only et test régression fault étiqueté normal toujours ouverte. Proposition M2 : REQUEST_CHANGES après inspection; ne pas publier sans accord.
+| #69 | Ouverte, CLEAN, head ee11b17; checks 5/5 verts, review CHANGES_REQUESTED M1 | Demande M1 de rejeter IsolationForest non entraîné au démarrage + test régression toujours ouverte. Proposition : REQUEST_CHANGES après inspection; ne pas publier sans accord.
+| #73 | Ouverte, CLEAN, head 0504f37; checks 5/5 verts, reviewer M2 demandé, aucune review | M1 CD2/CD3; tests déclarés mockés, publication/scanning live non vérifiés. Proposition COMMENT avec cette limite si les diffs restent conformes; ne pas publier sans accord.
+
+#74 description et demande M3 documentées. Aucune review #68/#69/#73 n’a été publiée par M2.
+
 ## Dépendances et blocages
 
 - M1 : labels/cibles Prometheus, règles/scrape, réseau, interprétation de santé/fraîcheur ETL, runs autorisés et limites du lab. Pour #8, preuves de reprise, restart exporter, overhead et réseau négatif sur clone.
@@ -86,15 +101,20 @@ Issues : #10, #11 et #12 fermées; #13 datasets/J10, #14 backup/restore, #15 Doc
 
 ## Prochaines étapes ordonnées
 
-1. Revue M3 de #74 et validation du contrat counts; suivre CI de la PR.
-2. Cadrer la télémétrie ETL avec M1/M4, puis fermer l’écart /health, /metrics et healthcheck sans refaire le worker existant.
-3. Coordonner les runs M2 disk/DB jetables et l’apport M1/M3 au dataset J10; produire manifest, splits, audit de fuite et mesure réelle.
-4. Vérifier transfert et SHA-256 du dataset sur le chemin S2 convenu, après clarification du chemin manquant sur node-1.
-5. Mesurer couverture saine, lag p95, stale, replay sans doublon et en conserver les dénominateurs; ne pas substituer les tests unitaires à ces mesures.
-6. Obtenir les revues M3/M4 de #62; garder le résultat restore actuel, ne modifier la production et ne fusionner aucune PR.
-7. Compléter data card, bilan individuel et preuve de démo J13/J14 à partir de résultats existants; appliquer le format de cours lorsque fourni.
+1. Obtenir la décision regroupée sur l’import CloudLab des 149 enregistrements (148 insertions et 1 mise à jour); préserver le cas validation-only jusqu’à confirmation CF6C.
+2. Obtenir la revue M3 de #74 et valider le contrat counts; suivre CI de la PR.
+3. Cadrer la télémétrie ETL avec M1/M4, puis fermer l’écart /health, /metrics et healthcheck sans refaire le worker existant.
+4. Coordonner les runs M2 disk/DB jetables et l’apport M1/M3 au dataset J10; produire manifest, splits, audit de fuite et mesure réelle.
+5. Produire le nouveau dataset immuable et vérifier son transfert au chemin node-1 déjà convenu; exclure CF6C du training et faire valider tout usage validation/test par M1/M3.
+6. Développer l’automatisation sur une branche M2 dédiée; M1 doit fournir un canal sync restreint depuis node-2. Demander une autorisation séparée avant installation/activation CloudLab.
+7. Mesurer couverture saine, lag p95, stale, replay sans doublon et conserver les dénominateurs; ne pas substituer les tests unitaires à ces mesures.
+8. Obtenir les revues M3/M4 de #62; conserver les preuves existantes, ne modifier pas la production et ne fusionner aucune PR.
+9. Compléter data card, bilan individuel et preuve de démo J13/J14 à partir de résultats existants; appliquer le format de cours lorsque fourni.
 
 ## Historique
 
 - 2026-12-26 : analyse intégrale du cadrage officiel 21 pages; inventaire GitHub/branches/worktrees et comparaison des livrables M2.
 - 2026-12-26 : rédigé docs/m2/PLAN.md et ajouté AGENTS.md M2, fondés sur les écarts observés. Le plan sépare les exigences déjà validées, partielles et non mesurées.
+- 2026-12-26 : audit staging ground truth et vérification read-only DB/backup/node-1; correction du chemin dataset consommateur; aucune écriture DB ni publication. GitHub CLI authentifié comme Andahmou-Mouatassime.
+- 2026-12-26 : demandé reviewers M3/M4 à #62 et reviewer M3 à #74; #68/#69 changerequests restent ouverts; aucun avis ni merge émis. Relecture des diffs confirme l’absence des deux tests de régression demandés dans #68/#69; #73 contient un pipeline de promotion par digest mais validation live non effectuée. Checks actuels #62/#74/#68/#69/#73 sont 5/5 verts.
+- 2026-12-26 : suivi copié dans la branche isolée feat/m2-ground-truth-sync; worktree créé sous /tmp/aiops-pfs-m2-ground-truth-sync, base origin/main b3917a2. Aucun fichier de la PR #62 n’a été modifié après ce transfert.
