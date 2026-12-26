@@ -535,33 +535,30 @@ The corresponding report is available in
 
 ### Independent offsite restore on December 26, 2026
 
-The latest encrypted backup available on S2 was retrieved to the
-workstation and restored using the independent `offsite` source. The
-restore stage did not contact CloudLab: the encrypted file was read
-from the local workstation copy and PostgreSQL ran in an isolated Docker
-container with no network or published ports. The end-to-end restore was
-repeated with a PATH-precedent `ssh` shim that exits with status 97 if
-invoked; the shim was never invoked. The preceding retrieval had validated
-the S2 metadata and checksum before publishing the local copy.
+The workstation systemd service retrieved the latest encrypted backup
+from S2, `aiops-20261226T210000Z-1846003`, and verified its checksum.
+The restore then read the local copy. It ran in an isolated Docker
+container with no network or published ports. A PATH-precedent `ssh`
+shim that exits with status 97 if invoked was installed for the complete
+restore; it was never invoked.
 
 | Indicator | Target | Measured | Result |
 |-----------|--------|----------|--------|
-| Backup snapshot | — | 2026-12-26 20:30:00 UTC | Verified |
-| RPO | <= 3600 s | 1776.494 s | PASS |
-| RTO | <= 900 s | 5 s | PASS |
-| Encrypted archive SHA-256 | Match S2 copy | `933f240487e4125b55dd0d9d38a5975bbe0040ed00d619a132b6eb4b531d67` | PASS |
-| Table counts | Exact match | 8 tables | PASS |
+| Backup snapshot | — | 2026-12-26 21:00:00 UTC | Verified |
+| RPO | <= 3600 s | 1315.519 s | PASS |
+| RTO | <= 900 s | 10 s | PASS |
+| Encrypted archive SHA-256 | Match S2 copy | `3e6d74e17484e8ee35d9892396dc277a40412ab786f748a1010b76c087ecc94b` | PASS |
+| Table counts | Exact match | 8 tables, 35,336 feature rows | PASS |
 | ETL cursors | Exact match | 2 cursors | PASS |
 | Service privileges | Preserved | Verified | PASS |
 | Role password hashes | Excluded | Verified | PASS |
 
 Detailed machine-readable evidence:
-[Independent offsite restore report](evidence/restore-offsite-20261226T203000Z-1839173.json)
+[Independent offsite restore report](evidence/restore-offsite-20261226T210000Z-1846003.json)
 
-At the time of this check, the latest 20 S2 backups were published at
-30-minute intervals through `aiops-20261226T203000Z-1839173`. The workstation
-`aiops-m2-offsite.timer` was disabled, so the newest copy was retrieved
-manually. Enablement of that user timer remains an operator action.
+The offsite timer was initially disabled. It was re-enabled and its
+service completed successfully, publishing the 21:00 UTC backup. The
+timer is active and waiting for its next scheduled run.
 
 These results demonstrate successful isolated recovery
 under the tested conditions.
