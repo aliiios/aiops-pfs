@@ -8,8 +8,9 @@ Ce document suit l’état GitHub et les worktrees consultés le 26 décembre 20
 
 ## État courant
 
-- `feat/m2-backup-restore` est propre; le commit de suivi `e480b15` vient d’être créé et est prêt à pousser. La branche a intégré `origin/main` par merge sans réécriture ni force-push.
-- PR [#62](https://github.com/aliiios/aiops-pfs/pull/62) est ouverte, mergeable et ses cinq jobs Actions sont verts. Les preuves de restauration sans SSH sont dans le corps et la discussion. Une ancienne revue `CHANGES_REQUESTED` est toujours présente; une nouvelle revue humaine est encore attendue.
+- `feat/m2-backup-restore` est propre, poussée et à jour; tête `8b4815b`, 0 commit derrière / 29 devant `origin/main`. La branche a intégré `origin/main` par merge sans réécriture ni force-push.
+- PR [#62](https://github.com/aliiios/aiops-pfs/pull/62) est ouverte, mergeable et ses cinq jobs Actions sont verts sur `8b4815b`. Les preuves de restauration sans SSH et `PROGRESS.md` sont liées dans la description/discussion. Une ancienne revue `CHANGES_REQUESTED` est toujours présente; une nouvelle revue humaine est encore attendue.
+- La branche `fix/m2-etl-m3-counts` est créée et poussée à `0ebc762` depuis `origin/main`, avec un correctif ETL/M3 et tests. Aucune PR dédiée n’est encore ouverte; une demande d’autorisation pour l’ouvrir et solliciter M3 est en attente.
 - Issue [#14](https://github.com/aliiios/aiops-pfs/issues/14) reste ouverte jusqu’à la fusion de la PR. La PR ne sera pas fusionnée sans autorisation explicite.
 - Le timer utilisateur `aiops-m2-offsite.timer` est activé. Son exécution planifiée de 21:37 UTC a rapatrié `aiops-20261226T213000Z-1852745`; le timer était actif avec prochain lancement à 21:47 UTC lors du dernier contrôle.
 - Dernière restauration isolée documentée : backup `aiops-20261226T210000Z-1846003`; SHA-256 validé, 8 tables et 2 cursors concordants, privilèges validés, hashes de mots de passe exclus, RPO 1315.519 s, RTO 10 s. Le restore a réussi avec un shim SSH configuré pour échouer si appelé; aucune invocation n’a eu lieu. Voir [l’evidence JSON](evidence/restore-offsite-20261226T210000Z-1846003.json) et [le runbook](backup_restore.md).
@@ -19,7 +20,7 @@ Ce document suit l’état GitHub et les worktrees consultés le 26 décembre 20
 
 | Référence | État par rapport à `origin/main` | PR / statut connu | Observation |
 |---|---:|---|---|
-| `feat/m2-backup-restore` (local; remote à `c4d720e` jusqu’au prochain push) | 0 derrière / 28 devant | #62 ouverte | Tête locale `e480b15`; worktree principal, propre. |
+| `feat/m2-backup-restore` (local + remote) | 0 derrière / 29 devant | #62 ouverte | Tête `8b4815b`; worktree principal, propre. |
 | `feat/m2-completion` (local seulement) | 11 derrière / 1 devant | Aucun PR identifié | Pointe sur `b1b0277`, patch local de normalisation avec plafond de compteurs. |
 | `feat/m2-ground-truth` (local) | 11 derrière / 1 devant | #61 fusionnée; remote à `b92a606` | Le commit local supplémentaire est aussi `b1b0277`; ne pas confondre avec le contenu déjà fusionné de PR #61. |
 | `feature/m2-etl-observability` (local seulement) | 11 derrière / 1 devant | Aucun PR identifié | Même pointe `b1b0277` que les deux refs locales ci-dessus. |
@@ -30,6 +31,7 @@ Ce document suit l’état GitHub et les worktrees consultés le 26 décembre 20
 | `feat/m2-migration-005` (local + remote) | 110 derrière / 0 devant | #57 fusionnée | Migration et checkpoint worker intégrés. |
 | `feat/m2-prometheus-client` (local + remote) | local : 158 derrière / 0 devant; remote : 99 derrière / 0 devant | #47 et #58 fusionnées | Branche historique; les deux pointes sont intégrées dans `main`. |
 | `fix/m2-etl-extra-samples` (remote) | 29 derrière / 2 devant | #71 fusionnée | PR fusionnée par merge; la correction accepte les échantillons supplémentaires. |
+| `fix/m2-etl-m3-counts` (local + remote) | 0 derrière / 1 devant | PR dédiée en attente d’autorisation | Tête `0ebc762`; limite le count à 4 tout en agrégeant tous les samples et valide les fenêtres auprès du schéma M3. Worktree sous `/tmp/aiops-pfs-m2-etl-counts`. |
 
 Les trois références locales `feat/m2-completion`, `feat/m2-ground-truth` et `feature/m2-etl-observability` ne sont pas poussées et partagent `b1b0277`. Elles sont conservées. Le worktree `aiops-pfs-schema` est détaché et propre; aucun worktree n’a été supprimé. La branche locale `main` est ancienne; les comparaisons ci-dessus utilisent `origin/main`.
 
@@ -54,7 +56,7 @@ Les trois références locales `feat/m2-completion`, `feat/m2-ground-truth` et `
 |---:|---|---|---|
 | #10 — contrat SQL/JSON, migrations, rôles | Fermée | Contrat v1, migrations 001–005, rôles/vues, fixtures et validations SQL fusionnés. | Rien d’identifié à ce stade; dépendances historiques M3/M4 satisfaites pour le schéma v1. |
 | #11 — client Prometheus | Fermée | Requêtes, parsing, erreurs, retries et tests intégrés. | Rien d’identifié. |
-| #12 — ETL, upsert, watermark | Fermée | Pipeline incrémental, idempotence, reprise et tests. | Vérifier/corriger la cardinalité des compteurs avec M3 (voir blocage ci-dessous). |
+| #12 — ETL, upsert, watermark | Fermée | Pipeline incrémental, idempotence, reprise et tests. | Follow-up M2/M3 sur les compteurs dans `fix/m2-etl-m3-counts`; branche poussée, PR distincte en attente d’autorisation. |
 | #13 — runs ground truth/datasets | Ouverte | Pipeline, manifests, SHA-256, splits chronologiques et dataset initial `cloudlab-lab-api-20261220-v1` livrés via #61. | Ajouter les runs requis, produire/geler l’évaluation J10 et obtenir l’accord M3 sur les besoins d’historique/modèles. Dépend de nouvelles expériences approuvées avec M1 et validation M3. |
 | #14 — backup/restore | Ouverte | Implémentation, test sans SSH, RPO/RTO, timer et preuves prêts dans #62. | Revue M1/M3/M4 puis fusion autorisée par le propriétaire. |
 | #15 — Dockerfile ETL, health/metrics, tests | Ouverte | Dockerfile non-root, tests unitaires/SQL/ETL PostgreSQL, CI et logs structurés présents. | Les endpoints HTTP `/health` et `/metrics` n’existent pas dans `data/etl`; préciser/intégrer l’exposition de métriques et la healthcheck, puis mettre à jour la documentation. Le dossier de tests utilise `unittest` même si le texte d’issue mentionne pytest. |
@@ -63,13 +65,14 @@ Les trois références locales `feat/m2-completion`, `feat/m2-ground-truth` et `
 ## Dépendances M1, M3 et M4
 
 - **M1** fournit l’infrastructure CloudLab, Prometheus, les scénarios et métadonnées d’expériences, ainsi que les contraintes réseau/firewall. L’issue M1 [#8](https://github.com/aliiios/aiops-pfs/issues/8) est ouverte et demande des tests de reprise/overhead avec M2. Les jeux J10 et les runs approuvés de #13 dépendent de la coordination M1.
-- **M3** consomme le contrat `features` et les watermarks pour entraînement/inférence. Le point contrat immédiat est une incompatibilité : `data/etl/normalization.py` accepte 5 samples mais retourne le compte 5, alors que `ml/src/input_validation.py` rejette tout compte supérieur à 4. Les refs locales `b1b0277` plafonnent le compte à `expected_samples`, journalisent l’excès et ajoutent des tests d’acceptation M3; ce patch n’est pas sur une branche distante et diverge de la correction fusionnée #71. À traiter dans une branche/PR distincte de #62 et à faire valider par M3.
+- **M3** consomme le contrat `features` et les watermarks pour entraînement/inférence. Une incompatibilité a été corrigée dans `fix/m2-etl-m3-counts`: `data/etl/normalization.py` agrège les cinq samples de jitter mais émet un count plafonné à 4, comme l’exige `ml/src/input_validation.py`; le nombre brut est journalisé. La correction et les tests du contrat M3 sont poussés à `0ebc762`. Revue M3 à demander après autorisation d’ouvrir la PR dédiée.
 - **M4** dépend des rôles/permissions et cursors incident worker introduits avec #57 et consomme PostgreSQL/API/dashboard. M4 doit relire la restauration, les privilèges et la cohérence des checkpoints dans #62; les scénarios incident worker/API partagent aussi la base de données M2.
 
 ## Tests vérifiés le 2026-12-26
 
 - Offsite : 6 tests dédiés passés; restauration réelle de l’archive locale avec SSH bloqué, SHA-256, tables, cursors et privilèges validés.
-- ETL/data : 209 tests passés; 10 tests PostgreSQL ignorés en mode unitaire. Exécution séparée en PostgreSQL jetable : migrations 001–005 et smoke SQL passés, 1 test ETL d’ingestion et 9 tests repository passés sur port local isolé `25432`.
+- ETL/data sur `feat/m2-backup-restore` : 209 tests passés; 10 tests PostgreSQL ignorés en mode unitaire. Exécution séparée en PostgreSQL jetable : migrations 001–005 et smoke SQL passés, 1 test ETL d’ingestion et 9 tests repository passés sur port local isolé `25432`.
+- Correctif ETL/M3 `fix/m2-etl-m3-counts` : 16 tests normalization/jitter passés; 207 tests data/ETL passés, 10 cas PostgreSQL ignorés en mode unitaire; Ruff `F` passé sur les trois fichiers Python modifiés.
 - Rétention : 6/6; scénarios jetables disque et indisponibilité/reprise PostgreSQL passés.
 - ML : Ruff passé; 338 tests passés, 7 ignorés.
 - API : 168 tests passés, 24 ignorés.
@@ -80,13 +83,13 @@ Le test PostgreSQL a d’abord rencontré `15432` occupé par le conteneur local
 
 ## Prochaines étapes
 
-1. Créer une branche M2 dédiée depuis `origin/main` pour le correctif du compteur d’échantillons et ses tests de contrat M3; ne pas modifier les refs locales historiques ni mélanger ce changement à #62.
-2. Lancer et documenter les tests, pousser sans force, ouvrir une PR dédiée et demander la revue M3.
-3. Définir le plan d’implémentation de `/health` et `/metrics` pour #15, avec les besoins de scraping/réseau du déploiement M1.
-4. Coordonner M1/M3 sur les runs approuvés, la composition et le gel du dataset J10 pour #13.
-5. Compléter le data card et le bilan individuel/documentation #16; demander le format attendu si le cours l’impose.
-6. Obtenir les revues M1/M3/M4 de #62. Ne pas fusionner #62 ni aucune PR dans `main` sans autorisation explicite.
+1. Ouvrir, après autorisation, la PR depuis `fix/m2-etl-m3-counts` et demander une revue M3; les tests et le push sont déjà faits.
+2. Définir le plan d’implémentation de `/health` et `/metrics` pour #15, avec les besoins de scraping/réseau du déploiement M1.
+3. Coordonner M1/M3 sur les runs approuvés, la composition et le gel du dataset J10 pour #13.
+4. Compléter le data card et le bilan individuel/documentation #16; demander le format attendu si le cours l’impose.
+5. Obtenir les revues M1/M3/M4 de #62. Ne pas fusionner #62 ni aucune PR dans `main` sans autorisation explicite.
 
 ## Historique de mise à jour
 
-- 2026-12-26 : inventaire branches/worktrees, PRs #42–#71 et issues M2; restauration offsite/timer/tests/CI vérifiés; incompatibilité de compteur M2/M3 identifiée. Aucun branch/backup/worktree supprimé.
+- 2026-12-26 : inventaire branches/worktrees, PRs #42–#71 et issues M2; restauration offsite/timer/tests/CI vérifiés; incompatibilité de compteur M2/M3 identifiée.
+- 2026-12-26 : correctif M2/M3 `0ebc762` testé et poussé sur une branche séparée; PR en attente d’autorisation. Aucun branch/backup/worktree supprimé.
