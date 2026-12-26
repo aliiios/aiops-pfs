@@ -21,6 +21,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Run mocked lab scenario tests
+        run: python3 -B -m unittest discover -s tests/lab -v
+
       - name: Validate Docker Compose files
         run: |
           docker compose -f infra/compose.s1.yml config --quiet
@@ -102,13 +105,19 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Run Prometheus client tests
+      - name: Install ETL dependencies
         run: |
-          python3 -m unittest discover -s tests/data -p 'test_prometheus*.py' -v
+          python3 -m venv "$RUNNER_TEMP/etl-venv"
+          "$RUNNER_TEMP/etl-venv/bin/python" -m pip install -r data/etl/requirements.txt
+
+      - name: Run ETL unit tests
+        env:
+          M2_RUN_PG_INTEGRATION: "0"
+        run: |
+          "$RUNNER_TEMP/etl-venv/bin/python" -m unittest discover -s tests/data -p 'test_*.py' -v
 
       - name: Test independent offsite restore path
         run: python3 tests/data/test_offsite_restore.py -v
-
 
 
   postgres:
@@ -122,14 +131,26 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Run PostgreSQL schema smoke tests
+      - name: Install ETL dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/etl-venv"
+          "$RUNNER_TEMP/etl-venv/bin/python" -m pip install -r data/etl/requirements.txt
+
+      - name: Run PostgreSQL schema and ETL integration tests
         env:
           SQL_FIXTURE_REF: HEAD
           ML_FIXTURE_REF: HEAD
+          M2_RUN_PG_INTEGRATION: "1"
         run: |
           set -euo pipefail
           umask 077
+
           trap 'rm -f .env.m2.local' EXIT
-          printf 'POSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 24)" > .env.m2.local
+
+          POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+          printf '::add-mask::%s\n' "$POSTGRES_PASSWORD"
+          printf 'POSTGRES_PASSWORD=%s\n' "$POSTGRES_PASSWORD" > .env.m2.local
+
+          export ETL_TEST_PYTHON="$RUNNER_TEMP/etl-venv/bin/python"
 
           bash tests/data/run_schema_smoke.sh

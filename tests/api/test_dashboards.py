@@ -119,7 +119,7 @@ def grafana_db():
     from psycopg.conninfo import make_conninfo
 
     with psycopg.connect(ADMIN_URL, autocommit=True) as admin:
-        for table in ("notifications", "incidents", "analysis_results"):
+        for table in ("incident_events", "notifications", "incidents", "analysis_results"):
             admin.execute(f"DELETE FROM {table}")
         admin.execute("""
             INSERT INTO analysis_results (result_id, target_id, window_end, future_ts, model_version,
@@ -152,7 +152,7 @@ def grafana_db():
                now() - interval '2 hours', now() - interval '1 hour', now() - interval '1 hour', 0, false)""")
         with psycopg.connect(make_conninfo(ADMIN_URL, options="-c role=aiops_grafana")) as conn:
             yield conn
-        for table in ("notifications", "incidents", "analysis_results"):
+        for table in ("incident_events", "notifications", "incidents", "analysis_results"):
             admin.execute(f"DELETE FROM {table}")
 
 

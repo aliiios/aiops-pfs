@@ -111,7 +111,7 @@ def test_mixed_kinds_are_rejected():
 
 def run_worker(results: list[AnalysisResult]):
     store = InMemoryIncidentStore()
-    worker = IncidentWorker(lambda w: list(results), store, probe=lambda t: "ok")
+    worker = IncidentWorker(lambda w: list(results), store, probe=lambda t, w=None: "ok")
     changes = worker.run_once(T0 + timedelta(minutes=1, seconds=5))
     return changes, store
 

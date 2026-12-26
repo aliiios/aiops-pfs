@@ -1,0 +1,11 @@
+[Unit]
+Description=AIOps M2 PostgreSQL firewall
+Before=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/aiops-m2-pg-firewall.sh
+RemainAfterExit=yes
+
+[Install]
+RequiredBy=docker.service
