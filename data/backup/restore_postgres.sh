@@ -6,10 +6,12 @@
 # Run from the personal workstation.
 #
 # Usage:
-#   restore_postgres.sh BACKUP_ID
+#   restore_postgres.sh BACKUP_ID [s2|offsite]
 #
-# Restores an encrypted backup retrieved from S2 into
-# an isolated disposable PostgreSQL container.
+# Restores an encrypted backup into an isolated disposable
+# PostgreSQL container. The default source is S2; offsite
+# mode uses the local encrypted replica and requires no SSH
+# connection to CloudLab.
 #
 # Never connects to production PostgreSQL.
 
@@ -28,12 +30,16 @@ fail() {
     exit 1
 }
 
-if [[ $# -ne 1 ]]; then
-    echo "Usage: $0 BACKUP_ID" >&2
+if [[ $# -lt 1 || $# -gt 2 ]]; then
+    echo "Usage: $0 BACKUP_ID [s2|offsite]" >&2
     exit 2
 fi
 
 BACKUP_ID="$1"
+RESTORE_SOURCE="${2:-s2}"
+
+[[ "$RESTORE_SOURCE" == "s2" || "$RESTORE_SOURCE" == "offsite" ]] \
+    || fail "Restore source must be s2 or offsite"
 
 [[ "$BACKUP_ID" =~ ^aiops-[0-9]{8}T[0-9]{6}Z-[0-9]+$ ]] \
     || fail "Invalid backup identifier"
@@ -109,14 +115,19 @@ trap 'exit 143' TERM
 # ----------------------------------------------------------
 
 for cmd in \
-    docker ssh gpg python3 \
-    sha256sum tar timeout \
+    docker gpg python3 \
+    sha256sum tar timeout cp \
     mktemp date stat
 do
 
     command -v "$cmd" >/dev/null 2>&1 \
         || fail "Missing command: $cmd"
 done
+
+if [[ "$RESTORE_SOURCE" == "s2" ]]; then
+    command -v ssh >/dev/null 2>&1 \
+        || fail "Missing command: ssh"
+fi
 
 [[ -x "$VERIFIER" ]] \
     || fail "Backup verifier unavailable"
@@ -161,14 +172,16 @@ WORK_DIR="$(mktemp -d)"
 
 chmod 700 "$WORK_DIR"
 
-SSH=(
-    ssh
-    -T
-    -o BatchMode=yes
-    -o ConnectTimeout=10
-    -o ServerAliveInterval=15
-    -o ServerAliveCountMax=3
-)
+if [[ "$RESTORE_SOURCE" == "s2" ]]; then
+    SSH=(
+        ssh
+        -T
+        -o BatchMode=yes
+        -o ConnectTimeout=10
+        -o ServerAliveInterval=15
+        -o ServerAliveCountMax=3
+    )
+fi
 
 
 # ----------------------------------------------------------
@@ -181,26 +194,45 @@ SECONDS=0
 
 log "Starting simulated recovery"
 
-log "Recovery source: CloudLab S2"
+log "Recovery source: $RESTORE_SOURCE"
 
 
 # ----------------------------------------------------------
-# 3. Retrieve encrypted backup from S2
+# 3. Retrieve encrypted backup from the selected source
 # ----------------------------------------------------------
 
-"${SSH[@]}" node-1 \
-    "cat /srv/aiops/m2-backups/$BACKUP_ID/backup.tar.gpg" \
-    > "$WORK_DIR/backup.tar.gpg"
+if [[ "$RESTORE_SOURCE" == "s2" ]]; then
 
-ACTUAL_DIGEST="$(
-    sha256sum "$WORK_DIR/backup.tar.gpg" |
-    awk '{print $1}'
-)"
+    "${SSH[@]}" node-1 \
+        "cat /srv/aiops/m2-backups/$BACKUP_ID/backup.tar.gpg" \
+        > "$WORK_DIR/backup.tar.gpg"
 
-[[ "$ACTUAL_DIGEST" == "$EXPECTED_DIGEST" ]] \
-    || fail "Retrieved S2 backup checksum mismatch"
+    ACTUAL_DIGEST="$(
+        sha256sum "$WORK_DIR/backup.tar.gpg" |
+        awk '{print $1}'
+    )"
 
-log "PASS: S2 encrypted archive checksum"
+    [[ "$ACTUAL_DIGEST" == "$EXPECTED_DIGEST" ]] \
+        || fail "Retrieved S2 backup checksum mismatch"
+
+    log "PASS: S2 encrypted archive checksum"
+
+else
+
+    cp -- "$LOCAL_BACKUP/backup.tar.gpg" \
+        "$WORK_DIR/backup.tar.gpg"
+
+    ACTUAL_DIGEST="$(
+        sha256sum "$WORK_DIR/backup.tar.gpg" |
+        awk '{print $1}'
+    )"
+
+    [[ "$ACTUAL_DIGEST" == "$EXPECTED_DIGEST" ]] \
+        || fail "Offsite encrypted archive checksum mismatch"
+
+    log "PASS: Independent offsite archive checksum"
+
+fi
 
 
 # ----------------------------------------------------------
