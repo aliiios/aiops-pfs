@@ -603,6 +603,7 @@ python3 - \
     "$BACKUP_DIR/manifest.json" \
     "$WORK_DIR/restored.json" \
     "$REPORT_PATH" \
+    "$RESTORE_SOURCE" \
     "$FAILURE_UTC" \
     "$RECOVERED_UTC" \
     "$RTO_S" \
@@ -621,6 +622,7 @@ from pathlib import Path
     manifest_path,
     restored_path,
     report_path,
+    restore_source,
     failure_utc,
     recovered_utc,
     rto_s,
@@ -666,11 +668,19 @@ rpo_target = int(rpo_target)
 
 rto_target = int(rto_target)
 
+source_names = {
+    "s2": "cloudlab-s2-encrypted-backup",
+    "offsite": "workstation-offsite-replica",
+}
+
+if restore_source not in source_names:
+    raise SystemExit("ERROR: Unsupported restore source in report")
+
 report = {
     "report_version": 1,
     "event": "isolated_restore_verified",
     "backup_id": manifest["backup_id"],
-    "source": "cloudlab-s2-encrypted-backup",
+    "source": source_names[restore_source],
     "restore_environment": "local-isolated-docker",
     "simulation": True,
     "snapshot_utc": manifest["snapshot_utc"],
