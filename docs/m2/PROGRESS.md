@@ -27,6 +27,7 @@ Comparaison de références par ancêtres contre origin/main b3917a2, lue depuis
 |---|---:|---|
 | feat/m2-backup-restore, locale et distante | 0 / 31 | #62 ouverte; tête locale/remote ef760d5, worktree principal propre au dernier contrôle. CI cinq jobs était verte sur c46bafa; ef760d5 est une mise à jour documentaire et aucun run n’a été retourné pour ce SHA. |
 | fix/m2-etl-m3-counts, locale et distante | 0 / 1 | #74 ouverte; commit 0ebc762; PR CI réussie; worktree /tmp/aiops-pfs-m2-etl-counts. |
+| feat/m2-ground-truth-sync, locale et distante | 0 / 7 | Nouvelle branche issue #13, base origin/main b3917a2; suivi seulement, code automation à venir après clarification du transfert M1; worktree /tmp/aiops-pfs-m2-ground-truth-sync. |
 | feat/m2-completion, locale seulement | 11 / 1 | Pointe b1b0277, aucun PR; branche conservée. |
 | feat/m2-ground-truth, locale | 11 / 1 | #61 fusionnée; commit local b1b0277 en plus du remote b92a606. |
 | feature/m2-etl-observability, locale seulement | 11 / 1 | Pointe b1b0277; aucun PR; branche conservée. |
@@ -39,7 +40,7 @@ Comparaison de références par ancêtres contre origin/main b3917a2, lue depuis
 | fix/m2-etl-extra-samples, remote | 29 / 2 | #71 fusionnée; branche conservée. |
 | main locale | 88 / 0 | Retard historique; comparaison des tâches faite contre origin/main, ne pas utiliser cette main locale comme référence. |
 
-Les écarts de branches historiques ne signifient pas que leurs fonctionnalités manquent de main. Ne pas les rebaser/synchroniser sans besoin concret. Les worktrees recensés sont le principal, aiops-pfs-contracts, aiops-pfs-schema détaché et /tmp/aiops-pfs-m2-etl-counts; aucun n’a été supprimé. Les branches locales b1b0277 ne sont pas poussées. Aucun travail local préexistant n’a été écrasé.
+Les écarts de branches historiques ne signifient pas que leurs fonctionnalités manquent de main. Ne pas les rebaser/synchroniser sans besoin concret. Les worktrees recensés sont le principal, aiops-pfs-contracts, aiops-pfs-schema détaché, /tmp/aiops-pfs-m2-etl-counts et /tmp/aiops-pfs-m2-ground-truth-sync; aucun n’a été supprimé. Les branches locales b1b0277 ne sont pas poussées. Aucun travail local préexistant n’a été écrasé.
 
 ## PR et issues M2
 
