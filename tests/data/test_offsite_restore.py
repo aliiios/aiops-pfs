@@ -49,6 +49,12 @@ class TestOffsiteRestore(unittest.TestCase):
             self.script,
         )
 
+    def test_report_records_the_actual_restore_source(self):
+        self.assertIn('"$RESTORE_SOURCE" \\', self.script)
+        self.assertIn('"s2": "cloudlab-s2-encrypted-backup"', self.script)
+        self.assertIn('"offsite": "workstation-offsite-replica"', self.script)
+        self.assertIn('"source": source_names[restore_source]', self.script)
+
     def test_both_sources_share_the_same_integrity_and_restore_path(self):
         self.assertIn(
             '[[ "$ACTUAL_DIGEST" == "$EXPECTED_DIGEST" ]]',
