@@ -1,0 +1,141 @@
+import json
+import re
+from dataclasses import dataclass
+from math import isfinite
+from pathlib import Path
+
+from ml.src.feature_extraction import FEATURE_NAMES
+from ml.src.if_inference import IFModelSpec
+from ml.src.input_validation import TARGET_PROFILES
+from ml.src.mad_inference import MADModelSpec
+from ml.src.model_artifacts import load_verified_model
+from ml.src.robust_baseline import MADBaseline
+
+
+@dataclass(frozen=True)
+class ModelRegistry:
+    mad_models: dict[tuple[str, str], MADModelSpec]
+    if_models: dict[str, IFModelSpec]
+
+
+def _provenance(entry):
+    if entry["status"] != "cloudlab_validated":
+        raise ValueError("Only validated CloudLab models are accepted")
+
+    metadata = entry["provenance"]
+    version = metadata["dataset_version"]
+    digest = metadata["dataset_manifest_sha256"]
+
+    if not isinstance(version, str) or not version.strip():
+        raise ValueError("Missing dataset version")
+
+    if not isinstance(digest, str) or not re.fullmatch("[a-f0-9]{64}", digest):
+        raise ValueError("Invalid dataset manifest SHA-256")
+
+
+def _number(value):
+    if type(value) not in (int, float) or not isfinite(value):
+        raise ValueError("Expected a finite numeric parameter")
+
+    return float(value)
+
+
+def _model_path(root, value):
+    path = Path(value)
+
+    if path.is_absolute() or ".." in path.parts:
+        raise ValueError("Model path must remain inside the registry directory")
+
+    resolved = (root / path).resolve()
+
+    if not resolved.is_relative_to(root) or not resolved.is_file():
+        raise ValueError("Invalid registry file path")
+
+    return resolved
+
+
+def load_model_registry(path: Path) -> ModelRegistry:
+    """Load a registry from a trusted, read-only model directory."""
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    root = path.resolve().parent
+
+    if type(raw["schema_version"]) is not int or raw["schema_version"] != 1:
+        raise ValueError("Unsupported model registry schema")
+
+    mad_models = {}
+    if_models = {}
+
+    for entry in raw["mad_models"]:
+        _provenance(entry)
+
+        target = entry["target_id"]
+        metric = entry["metric"]
+
+        if target not in TARGET_PROFILES:
+            raise ValueError("Unknown MAD target")
+
+        applicable = {"cpu_pct"}
+
+        if TARGET_PROFILES[target] == "host":
+            applicable.add("disk_pct")
+
+        key = (target, metric)
+
+        if metric not in applicable or key in mad_models:
+            raise ValueError("Invalid or duplicate MAD registration")
+
+        center = _number(entry["center"])
+        mad = _number(entry["mad"])
+        samples = entry["n_samples"]
+
+        if not 0 <= center <= 100 or not 0 < mad <= 100:
+            raise ValueError("Invalid MAD statistics")
+
+        if type(samples) is not int or samples < 5:
+            raise ValueError("Insufficient MAD training samples")
+
+        mad_models[key] = MADModelSpec(
+            model_version=entry["model_version"],
+            threshold=_number(entry["threshold"]),
+            baseline=MADBaseline(center, mad, samples),
+        )
+
+    for entry in raw["isolation_forest_models"]:
+        profile = entry["profile"]
+
+        if profile not in FEATURE_NAMES or profile in if_models:
+            raise ValueError("Invalid or duplicate Isolation Forest profile")
+
+        artifact = _model_path(root, entry["artifact"])
+        manifest_path = _model_path(root, entry["manifest"])
+
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+
+        _provenance(manifest)
+
+        if manifest["method"] != "isolation_forest":
+            raise ValueError("Incorrect model method")
+
+        if manifest["score_convention"] != "-decision_function":
+            raise ValueError("Incorrect Isolation Forest score convention")
+
+        if manifest["feature_names"] != list(FEATURE_NAMES[profile]):
+            raise ValueError("Incorrect profile feature order")
+
+        _number(manifest["threshold"])
+
+        bundle = load_verified_model(artifact, manifest_path)
+
+        if_models[profile] = IFModelSpec(
+            model_version=bundle.model_version,
+            threshold=bundle.threshold,
+            model=bundle.model,
+        )
+
+    if set(if_models) != set(FEATURE_NAMES):
+        raise ValueError("Both Isolation Forest profiles are required")
+
+    if not mad_models:
+        raise ValueError("At least one usable MAD model is required")
+
+    return ModelRegistry(mad_models, if_models)

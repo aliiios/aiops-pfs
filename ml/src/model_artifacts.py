@@ -48,8 +48,12 @@ def save_frozen_model(
     manifest_path: Path,
     *,
     provenance: dict,
+    status: str = "synthetic_provisional",
 ):
     """Save a versioned model without overwriting existing artifacts."""
+    if status not in ("synthetic_provisional", "cloudlab_validated"):
+        raise ValueError("Invalid model status")
+
     if not isfinite(bundle.threshold):
         raise ValueError("Invalid model threshold")
 
@@ -67,7 +71,7 @@ def save_frozen_model(
 
     manifest = {
         "model_version": bundle.model_version,
-        "status": "synthetic_provisional",
+        "status": status,
         "method": "isolation_forest",
         "artifact_filename": artifact_path.name,
         "sha256": file_sha256(artifact_path),

@@ -13,6 +13,7 @@ from ml.src.config import load_baseline_config
 from ml.src.engine import InferenceEngine
 from ml.src.forecasting import load_forecast_config
 from ml.src.metrics import WorkerMetrics, serve_metrics
+from ml.src.model_registry import ModelRegistry, load_model_registry
 from ml.src.scheduler import (
     ScheduleConfig,
     latest_eligible_window,
@@ -31,8 +32,15 @@ CONFIG_DIR = Path(__file__).resolve().parents[1] / "configs"
 
 def build_runtime_engine(
     config_dir: Path,
+    *,
+    model_registry: Path | None = None,
 ) -> InferenceEngine:
-    """Load provisional methods without fabricated trained models."""
+    """Load explicitly selected inference models."""
+    registry = (
+        load_model_registry(model_registry)
+        if model_registry is not None
+        else ModelRegistry({}, {})
+    )
     forecast_path = config_dir / "forecast.json"
 
     forecast_raw = json.loads(forecast_path.read_text(encoding="utf-8"))
@@ -41,8 +49,8 @@ def build_runtime_engine(
         baseline_config=load_baseline_config(config_dir / "baselines.json"),
         forecast_config=load_forecast_config(forecast_path),
         forecast_model_version=forecast_raw["version"],
-        mad_models={},
-        if_models={},
+        mad_models=registry.mad_models,
+        if_models=registry.if_models,
     )
 
 
@@ -75,10 +83,18 @@ def parse_window_end(value: str) -> datetime:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="AIOps ML inference worker")
 
-    parser.add_argument(
+    runtime_mode = parser.add_mutually_exclusive_group(required=True)
+
+    runtime_mode.add_argument(
         "--provisional",
         action="store_true",
         help="Enable provisional static and forecast methods",
+    )
+
+    runtime_mode.add_argument(
+        "--model-registry",
+        type=Path,
+        help="Load validated, versioned MAD and Isolation Forest models",
     )
 
     mode = parser.add_mutually_exclusive_group()
@@ -129,11 +145,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not 1 <= args.metrics_port <= 65535:
         parser.error("Invalid metrics port")
 
-    if not args.provisional:
-        parser.error(
-            "Trained runtime models are not available. Use --provisional explicitly."
-        )
-
     dsn = os.environ.get("AIOPS_ML_DSN", "").strip()
 
     if not dsn:
@@ -145,7 +156,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             replay_minutes=args.replay_minutes,
         )
 
-        engine = build_runtime_engine(args.config_dir)
+        engine = build_runtime_engine(
+            args.config_dir,
+            model_registry=args.model_registry,
+        )
 
     except (OSError, ValueError, TypeError, KeyError) as exc:
         parser.error(f"Invalid ML configuration: {exc}")
@@ -155,9 +169,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         format="%(asctime)s %(levelname)s %(name)s %(message)s",
     )
 
-    LOGGER.warning(
-        "Provisional mode: MAD and Isolation Forest disabled pending trained models"
-    )
+    if args.provisional:
+        LOGGER.warning(
+            "Provisional mode: MAD and Isolation Forest disabled pending trained models"
+        )
+    else:
+        LOGGER.info(
+            "Registry mode: %s MAD models, %s Isolation Forest models",
+            len(engine.mad_models),
+            len(engine.if_models),
+        )
 
     stop = Event()
     install_shutdown_handlers(stop)
