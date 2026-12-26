@@ -8,7 +8,7 @@ Ce document suit l’état GitHub et les worktrees consultés le 26 décembre 20
 
 ## État courant
 
-- `feat/m2-backup-restore` est poussée, propre et à jour avec sa ref distante. La branche a intégré `origin/main` par merge sans réécriture ni force-push.
+- `feat/m2-backup-restore` est propre; le commit de suivi `e480b15` vient d’être créé et est prêt à pousser. La branche a intégré `origin/main` par merge sans réécriture ni force-push.
 - PR [#62](https://github.com/aliiios/aiops-pfs/pull/62) est ouverte, mergeable et ses cinq jobs Actions sont verts. Les preuves de restauration sans SSH sont dans le corps et la discussion. Une ancienne revue `CHANGES_REQUESTED` est toujours présente; une nouvelle revue humaine est encore attendue.
 - Issue [#14](https://github.com/aliiios/aiops-pfs/issues/14) reste ouverte jusqu’à la fusion de la PR. La PR ne sera pas fusionnée sans autorisation explicite.
 - Le timer utilisateur `aiops-m2-offsite.timer` est activé. Son exécution planifiée de 21:37 UTC a rapatrié `aiops-20261226T213000Z-1852745`; le timer était actif avec prochain lancement à 21:47 UTC lors du dernier contrôle.
@@ -19,7 +19,7 @@ Ce document suit l’état GitHub et les worktrees consultés le 26 décembre 20
 
 | Référence | État par rapport à `origin/main` | PR / statut connu | Observation |
 |---|---:|---|---|
-| `feat/m2-backup-restore` (local + remote) | 0 derrière / 27 devant | #62 ouverte | Tête `c4d720e`; worktree principal, propre. |
+| `feat/m2-backup-restore` (local; remote à `c4d720e` jusqu’au prochain push) | 0 derrière / 28 devant | #62 ouverte | Tête locale `e480b15`; worktree principal, propre. |
 | `feat/m2-completion` (local seulement) | 11 derrière / 1 devant | Aucun PR identifié | Pointe sur `b1b0277`, patch local de normalisation avec plafond de compteurs. |
 | `feat/m2-ground-truth` (local) | 11 derrière / 1 devant | #61 fusionnée; remote à `b92a606` | Le commit local supplémentaire est aussi `b1b0277`; ne pas confondre avec le contenu déjà fusionné de PR #61. |
 | `feature/m2-etl-observability` (local seulement) | 11 derrière / 1 devant | Aucun PR identifié | Même pointe `b1b0277` que les deux refs locales ci-dessus. |
@@ -28,7 +28,7 @@ Ce document suit l’état GitHub et les worktrees consultés le 26 décembre 20
 | `feat/m2-etl-deployment` (local + remote) | 89 derrière / 0 devant | #59 fusionnée | Déploiement S1 documenté et réalisé. |
 | `feat/m2-input-contract` (local + remote) | 160 derrière / 0 devant | #42 fusionnée | Worktree `aiops-pfs-contracts`, propre. |
 | `feat/m2-migration-005` (local + remote) | 110 derrière / 0 devant | #57 fusionnée | Migration et checkpoint worker intégrés. |
-| `feat/m2-prometheus-client` (local + remote) | local : 158 derrière / 0 devant | #47 et #58 fusionnées | Branche historique; le remote a également été intégré dans `main`. |
+| `feat/m2-prometheus-client` (local + remote) | local : 158 derrière / 0 devant; remote : 99 derrière / 0 devant | #47 et #58 fusionnées | Branche historique; les deux pointes sont intégrées dans `main`. |
 | `fix/m2-etl-extra-samples` (remote) | 29 derrière / 2 devant | #71 fusionnée | PR fusionnée par merge; la correction accepte les échantillons supplémentaires. |
 
 Les trois références locales `feat/m2-completion`, `feat/m2-ground-truth` et `feature/m2-etl-observability` ne sont pas poussées et partagent `b1b0277`. Elles sont conservées. Le worktree `aiops-pfs-schema` est détaché et propre; aucun worktree n’a été supprimé. La branche locale `main` est ancienne; les comparaisons ci-dessus utilisent `origin/main`.
