@@ -46,6 +46,15 @@
   exige un staging stable et l’accord explicite du propriétaire.
   M4 doit relire #80. #13 et #16 restent ouvertes.
 
+- #78 approuvée à `e9b91b4` après build local et smoke en conteneur
+  sans port publié. Python 3.12.16, UID 65534, HTTP 200 sur /,
+  /health et /metrics. Le scan Trivy est rapporté par l’auteur.
+- Livraison documentaire [#81](https://github.com/aliiios/aiops-pfs/pull/81)
+  ouverte avec revue M1/M3/M4, branche `docs/m2-final-handoff`, premier
+  commit `b9ba391`. L’audit S2 confirme trois runs disjoints et des
+  écarts de 3 720 s et 1 680 s entre partitions. Le SELECT de #80
+  confirme les privilèges effectifs sur S1 (READ ONLY).
+
 ## Historique des opérations
 
 ## Mise à jour prioritaire — 2026-12-27

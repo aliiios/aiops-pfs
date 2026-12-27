@@ -118,3 +118,9 @@ approvals, profile and scenario coverage including host and lab_api,
 chronological split bounds and the lookback plus horizon embargo. Fit
 preprocessing with healthy training data, tune on validation and freeze
 the configuration before consulting the final test.
+
+The S2 CSV audit confirmed one distinct run in each partition, no shared
+run IDs, matching feature/ground-truth window keys, healthy-only train
+rows and no label or run fields in the feature CSV. The observed gaps
+between published window timestamps were 3,720 s and 1,680 s, both above
+the 660 s manifest embargo. CF6C was absent from all three splits.

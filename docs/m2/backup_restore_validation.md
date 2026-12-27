@@ -57,3 +57,7 @@ jetable à partir des migrations 001–005. Elle rejette un grant DELETE API
 excédentaire ou une RLS désactivée. Syntaxe Bash, rétention 6/6 et offsite
 6/6 ont réussi. La preuve complète de restauration du 26 décembre est
 antérieure à ce suivi.
+
+Le SELECT de #80 a aussi renvoyé vrai sur les droits effectifs de S1
+dans une transaction PostgreSQL READ ONLY. Les cinq checks du head
+`3d3e33e` ont passé. La revue M4 est demandée.
