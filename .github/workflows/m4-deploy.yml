@@ -1,0 +1,153 @@
+name: M4 deployment kit
+
+# Valide REELLEMENT le kit de deploiement M4 (deploy/m4) avec Docker :
+# config compose, disponibilite des images, build de l'image API, demarrage des
+# services avec des secrets factices, verifications HTTP, puis nettoyage.
+# Fichier separe de ci.yml (M1) : aucune modification du pipeline existant.
+
+on:
+  pull_request:
+    paths:
+      - "deploy/**"
+      - "api/**"
+      - "alerts/**"
+      - "dashboards/**"
+      - ".github/workflows/m4-deploy.yml"
+  push:
+    branches: [main]
+    paths:
+      - "deploy/**"
+      - "api/**"
+      - "alerts/**"
+      - "dashboards/**"
+      - ".github/workflows/m4-deploy.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-kit:
+    name: M4 deployment kit (Docker)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    env:
+      COMPOSE: docker compose --env-file deploy/m4/env.example -f deploy/m4/compose.yml
+      AIOPS_PG_GRAFANA_PASSWORD: ci-dummy-password
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Create dummy secrets and external networks
+        run: |
+          set -euo pipefail
+          umask 077
+          # Contexte "runner" interdit au niveau job : on fixe le dossier ici, pour les etapes suivantes.
+          AIOPS_SECRETS_DIR="$RUNNER_TEMP/aiops-secrets"
+          echo "AIOPS_SECRETS_DIR=$AIOPS_SECRETS_DIR" >> "$GITHUB_ENV"
+          mkdir -p "$AIOPS_SECRETS_DIR"
+          printf '%s' "$(openssl rand -hex 32)" > "$AIOPS_SECRETS_DIR/aiops_webhook_token"
+          printf '%s' "$(openssl rand -hex 32)" > "$AIOPS_SECRETS_DIR/aiops_read_token"
+          printf '%s' "$(openssl rand -hex 16)" > "$AIOPS_SECRETS_DIR/grafana_admin_password"
+          printf '%s' 'postgresql://ci:ci@postgres-absent:5432/aiops' > "$AIOPS_SECRETS_DIR/aiops_api_database_url"
+          chmod 444 "$AIOPS_SECRETS_DIR"/*
+          chmod 755 "$AIOPS_SECRETS_DIR"
+          docker network create aiops-s1_default
+          docker network create aiops-m2-s1_data_network
+
+      - name: Validate compose configuration
+        run: $COMPOSE config --quiet
+
+      - name: Pull pinned images (availability)
+        run: $COMPOSE pull alertmanager grafana
+
+      - name: Validate Alertmanager configuration (amtool)
+        run: |
+          docker run --rm -v "$PWD/alerts:/etc/alertmanager:ro" --entrypoint amtool \
+            prom/alertmanager:v0.35.1 check-config /etc/alertmanager/alertmanager.yml
+
+      - name: Build API image
+        run: $COMPOSE build aiops-api
+
+      - name: Image checks (non-root, no dev tools, all modules importable)
+        env:
+          # Importe TOUS les modules presents dans l'image (sauf les points d'entree __main__) :
+          # une dependance manquante dans n'importe quel fichier fait echouer l'etape.
+          IMPORT_ALL: |
+            import importlib, pkgutil, aiops_api
+            names = [m.name for m in pkgutil.walk_packages(aiops_api.__path__, "aiops_api.") if not m.name.endswith("__main__")]
+            for name in names:
+                importlib.import_module(name)
+            print(f"{len(names)} modules importes")
+        run: |
+          set -euo pipefail
+          test "$(docker run --rm --entrypoint id aiops-api:dev -u)" = "10001"
+          if docker run --rm aiops-api:dev python -c "import pytest" >/dev/null 2>&1; then
+            echo "pytest must not be in the image"; exit 1
+          fi
+          docker run --rm -e PYTHONPATH=/app/api/src aiops-api:dev \
+            python -c "$IMPORT_ALL"
+
+      - name: Start services (API, Alertmanager, Grafana)
+        run: $COMPOSE up -d aiops-api alertmanager grafana
+
+      - name: Live checks
+        run: |
+          set -euo pipefail
+          wait_for() { for _ in $(seq 1 30); do curl -fsS "$1" >/dev/null 2>&1 && return 0; sleep 2; done; echo "timeout: $1"; return 1; }
+          wait_for http://127.0.0.1:8000/health
+          wait_for http://127.0.0.1:9093/-/ready
+          wait_for http://127.0.0.1:3000/api/health
+
+          echo "--- API health + HEALTHCHECK de l'image"
+          curl -fsS http://127.0.0.1:8000/health
+          status=starting
+          for _ in $(seq 1 40); do
+            status="$(docker inspect --format '{{.State.Health.Status}}' "$($COMPOSE ps -q aiops-api)")"
+            [ "$status" = "healthy" ] && break; sleep 3
+          done
+          test "$status" = "healthy"
+
+          echo "--- /ready sans base : 503 (jamais un faux succes)"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/ready)" = "503"
+
+          echo "--- webhook : 401 sans jeton, 503 avec jeton mais base absente"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8000/internal/v1/notifications -H 'Content-Type: application/json' -d '{}')" = "401"
+          body='{"version":"4","groupKey":"g","status":"firing","receiver":"aiops-api","alerts":[{"status":"firing","labels":{"alertname":"AIOpsApiDown"},"startsAt":"2026-12-20T10:00:00Z","fingerprint":"ci"}]}'
+          code="$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8000/internal/v1/notifications \
+            -H "Authorization: Bearer $(cat "$AIOPS_SECRETS_DIR/aiops_webhook_token")" -H 'Content-Type: application/json' -d "$body")"
+          test "$code" = "503"
+
+          echo "--- pas d'en-tete Server"
+          headers="$(curl -s -D - -o /dev/null http://127.0.0.1:8000/health)"
+          if grep -qi '^server:' <<<"$headers"; then echo "Server header present"; exit 1; fi
+
+          echo "--- Grafana : dashboards provisionnes"
+          expected="$(find dashboards/dashboards -maxdepth 1 -name '*.json' | wc -l)"
+          found=0
+          for _ in $(seq 1 20); do
+            found="$(curl -fsS -u "admin:$(cat "$AIOPS_SECRETS_DIR/grafana_admin_password")" \
+              'http://127.0.0.1:3000/api/search?type=dash-db&tag=aiops' | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')"
+            [ "$found" = "$expected" ] && break; sleep 3
+          done
+          echo "dashboards: $found / $expected"
+          test "$found" = "$expected"
+
+          echo "--- ports publies uniquement sur 127.0.0.1"
+          ports="$(docker ps --format '{{.Names}} {{.Ports}}')"
+          echo "$ports"
+          if grep -q '0\.0\.0\.0' <<<"$ports"; then echo "port published on 0.0.0.0"; exit 1; fi
+
+      - name: Logs on failure
+        if: failure()
+        run: $COMPOSE logs --no-color --tail 100
+
+      - name: Cleanup
+        if: always()
+        run: |
+          $COMPOSE down -v || true
+          docker network rm aiops-s1_default aiops-m2-s1_data_network || true
+          rm -rf "$AIOPS_SECRETS_DIR"
