@@ -1,16 +1,31 @@
 """Offline transfer tests. Run with M2's data package on PYTHONPATH for worker coverage."""
 import hashlib
+import multiprocessing
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 from uuid import uuid4
 
 from infra.ansible.files import m2_sync as m
+
+
+def hold_sync(batch, entered, release):
+    def send(_path):
+        entered.set()
+        if not release.wait(5):
+            raise TimeoutError("test sender was not released")
+
+    m.sync(Path(batch), send)
+
+
+def observe_sync(batch, entered):
+    m.sync(Path(batch), lambda _path: entered.set())
 
 
 class Fixtures:
@@ -21,6 +36,9 @@ class Fixtures:
         self.src = self.root / "runs"
         self.src.mkdir()
         self.batch = self.root / "batch"
+        lock = patch.object(m, "LOCK", self.root / "sync.lock")
+        lock.start()
+        self.addCleanup(lock.stop)
 
     def record(self, scenario="healthy_variable", status="completed", name=None):
         d = self.src / (name or str(uuid4()))
@@ -163,6 +181,30 @@ class RestrictedTests(Fixtures, unittest.TestCase):
         with self.assertRaises(OSError):
             m.sync(self.batch, fail)
         self.assertEqual(self.states[-1]["state"], "syncing")
+
+    def test_concurrent_senders_serialize_marker_updates(self):
+        context = multiprocessing.get_context("fork")
+        entered = context.Event()
+        release = context.Event()
+        second_entered = context.Event()
+        lock = self.root / "sync.lock"
+        with patch.object(m, "LOCK", lock):
+            self.batch.mkdir()
+            (self.batch / str(uuid4())).mkdir()
+            first = context.Process(target=hold_sync, args=(str(self.batch), entered, release))
+            second = context.Process(target=observe_sync, args=(str(self.batch), second_entered))
+            first.start()
+            self.assertTrue(entered.wait(5))
+            second.start()
+            time.sleep(0.2)
+            self.assertFalse(second_entered.is_set())
+            release.set()
+            first.join(5)
+            second.join(5)
+        self.assertEqual(first.exitcode, 0)
+        self.assertEqual(second.exitcode, 0)
+        self.assertTrue(second_entered.is_set())
+
 
     def test_m2_worker(self):
         try:

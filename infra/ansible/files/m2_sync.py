@@ -1,5 +1,6 @@
 """M1 transport for M2 ground-truth protocol v1. No database access."""
 from datetime import datetime, timezone
+import fcntl
 import grp
 import hashlib
 import json
@@ -18,6 +19,7 @@ SOURCE = Path("/srv/aiops/data/runs")
 BATCH = Path("/run/aiops-m2-batch")
 METRICS = Path("/var/lib/node_exporter/textfile_collector")
 WORKER = Path("/srv/aiops/m2/ground-truth/metrics/ground_truth.prom")
+LOCK = Path("/run/lock/aiops-m2-sync.lock")
 CF6C = "88cf4ab0-130c-464b-80b0-e3dc54e69e1e"
 MARKER = ".sync-state.json"
 FILES = ("run.started.ndjson", "run.finished.ndjson", "config.json", "timeline.ndjson")
@@ -72,6 +74,12 @@ def capture(directory, name, batch):
 
 
 def snapshot(source, batch, gid):
+    with LOCK.open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        _snapshot(source, batch, gid)
+
+
+def _snapshot(source, batch, gid):
     # Fixed root-owned path in /run. Never follow links in the producer spool.
     if batch.exists():
         shutil.rmtree(batch)
@@ -122,6 +130,19 @@ def utc():
 
 
 def sync(batch, send=transfer):
+    with LOCK.open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        _sync(batch, send)
+
+
+def send_batch(source=SOURCE, batch=BATCH):
+    with LOCK.open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        _snapshot(source, batch, grp.getgrnam("aiops-sync").gr_gid)
+        _sync(batch, transfer)
+
+
+def _sync(batch, send):
     count = sum(1 for p in batch.iterdir() if p.name != ".audit" and p.is_dir())
     state = dict(version=1, sync_id=str(uuid4()), started_at=utc(), completed_at=None,
                  run_directory_count=count, state="syncing")
@@ -133,6 +154,10 @@ def sync(batch, send=transfer):
         state.update(state="complete", completed_at=utc())
         path.write_text(json.dumps(state) + "\n")
         send(path)
+
+
+def _push(batch):
+    sync(batch)
 
 
 def publish(target, data):
@@ -165,11 +190,20 @@ if __name__ == "__main__":
     elif sys.argv[1:] == ["push"]:
         ok = 0
         try:
-            sync(BATCH)
+            _push(BATCH)
+            ok = 1
+        finally:
+            publish(METRICS / "aiops_sync.prom",
+                    (f"aiops_metadata_sync_success {ok}\n"
+                     f"aiops_metadata_sync_last_attempt_seconds {int(time.time())}\n").encode())
+    elif sys.argv[1:] == ["send"]:
+        ok = 0
+        try:
+            send_batch()
             ok = 1
         finally:
             publish(METRICS / "aiops_sync.prom",
                     (f"aiops_metadata_sync_success {ok}\n"
                      f"aiops_metadata_sync_last_attempt_seconds {int(time.time())}\n").encode())
     else:
-        raise SystemExit("expected snapshot, push or relay")
+        raise SystemExit("expected snapshot, push, send or relay")
