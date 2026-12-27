@@ -1,5 +1,10 @@
 # PFS AIOps M2 — suivi de conformité Niveau 1
 
+> **Mise à jour prioritaire 2026-12-27 (supplante les états historiques ci-dessous).**
+> Le lot CloudLab autorisé a été écrit et rejoué sans effet; le candidat dataset
+> est publié et vérifié depuis node-1. Voir « Résultats du 2026-12-27 » pour les
+> preuves. Le timer d’import reste un fichier de proposition non installé.
+
 Dernière analyse : 2026-12-26 (audit prioritaire ground truth et PR)
 Branche principale de travail : feat/m2-backup-restore
 Référence main : origin/main b3917a2 (fetch du 2026-12-26)
@@ -119,3 +124,69 @@ Issues : #10, #11 et #12 fermées; #13 datasets/J10, #14 backup/restore, #15 Doc
 - 2026-12-26 : audit staging ground truth et vérification read-only DB/backup/node-1; correction du chemin dataset consommateur; aucune écriture DB ni publication. GitHub CLI authentifié comme Andahmou-Mouatassime.
 - 2026-12-26 : demandé reviewers M3/M4 à #62 et reviewer M3 à #74; #68/#69 changerequests restent ouverts; aucun avis ni merge émis. Relecture des diffs confirme l’absence des deux tests de régression demandés dans #68/#69; #73 contient un pipeline de promotion par digest mais validation live non effectuée. Checks actuels #62/#74/#68/#69/#73 sont 5/5 verts.
 - 2026-12-26 : suivi copié dans la branche isolée feat/m2-ground-truth-sync; worktree sous /tmp/aiops-pfs-m2-ground-truth-sync, base origin/main b3917a2; suivi committé (33d7a2c) et branche poussée sans force-push. Aucun fichier de la PR #62 n’a été modifié après ce transfert. Le PR #13 dédié reste à ouvrir après code et tests de l’automatisation.
+
+## Résultats du 2026-12-27 — import, candidat et automatisation
+
+### Import et réconciliation réelle
+
+- Revalidation de l’inventaire source : 453/453 checksums; 150 UUID uniques.
+  L’import transactionnel a sélectionné 149 runs valides : 148 insertions et
+  une transition `running → done`; aucun conflit, 0 ignoré dans le lot choisi.
+  Le run `validation-only` a été explicitement exclu; sources conservées.
+- Rejeu avec le même importer : 0 insertions, 0 mises à jour, 149 inchangés.
+  Après l’opération, DB : `done=151`, `aborted=5`, `running=0`. Les 4 runs
+  interrupted sont `aborted`; le seul `running` visé est passé à `done`.
+- Comptes après réconciliation du lot : 145 `done` et 4 `aborted`; 1 statut
+  `running` déjà présent avant l’opération a été mis à jour. Le staging contient
+  aussi 1 validation-only laissé hors import. Aucun cas CF6C n’a été déclaré
+  identifié.
+- Backups S1/S2 les plus récents contrôlés : sommes vérifiées. L’import n’a
+  supprimé ni déplacé les fichiers source. Aucun autre changement DB n’a été
+  fait.
+
+### Dataset candidat livré à M3
+
+- Version immuable `cloudlab-lab-api-20261227-candidate-v1`, publiée sur node-0
+  puis copiée au chemin consommateur existant sur node-1.
+- SHA-256 du manifest :
+  `356711682ae6ac1c5bac8b56ea7ebc3be984ccacad43c1c9df2f38118f2d403d`.
+  Les 8 sommes de fichiers passent sur node-0 et node-1. Le loader exact de
+  #68 (`0c8a215b48a4b40c0f1a4cd8a9616f11593aafdf`) accepte la copie.
+- Snapshot : 8 904 windows source (8 903 valid, 1 partial); 77 partitionnées
+  (train 10, validation 59, test 8), 8 827 auditées/exclues. Les partitions
+  sont disjointes par run, chronologiques avec embargo 660 s; labels séparés
+  des features. Aucun run importé n’est couvert par les 4 approbations
+  existantes. Le candidat conserve le pilote et ne constitue pas le gel J10.
+- Détail agrégé, dictionnaire, limites et checksums :
+  `docs/m2/dataset-candidate-20261227.md` et
+  `docs/m2/dataset_data_dictionary.md`. Pas de données brutes CloudLab dans Git.
+
+### Automatisation et validations locales
+
+- Ajout en cours sur `feat/m2-ground-truth-sync` : sender rsync à destination
+  unique, marqueurs `syncing/complete`, retry borné et sans suppression;
+  worker transactionnel/idempotent avec verrou concurrent, vérification,
+  quarantaine non destructive, logs structurés et métriques textfile;
+  modèles systemd service/timer non installés. Configuration attendue de M1
+  documentée dans `docs/m2/ground_truth_automation.md`.
+- `python3 -m unittest discover -s tests/data -p 'test_*.py' -v` : 216 tests
+  passés; 10 tests PostgreSQL ignorés car l’intégration locale est désactivée.
+  L’import CloudLab transactionnel et son rejeu ont été vérifiés séparément.
+- `python3 -m py_compile` sur sender, worker et tests : passé.
+- `systemd-analyze verify` sur service/timer : passé. Rien n’a été installé ni
+  activé sur CloudLab. Ruff n’est pas disponible dans l’environnement local.
+
+### Revues GitHub et état
+
+- HEAD actuel vérifié : #62 `7df627b`, ouverte, mergeable, review decision
+  APPROVED; aucune fusion. #74 `0ebc762`, ouverte et mergeable; revue M3 encore
+  attendue.
+- Après vérification des défauts sur les derniers HEAD, M2 a publié
+  REQUEST_CHANGES sur #68 (`0c8a215`) et #69 (`ee11b17`), avec références aux
+  validateurs/tests concernés; commentaire constructif #73 (`0504f37`) sur les
+  validations simulées et le smoke live manquant. Aucun merge effectué.
+- Authentification `gh` vérifiée sous `Andahmou-Mouatassime` le 2026-12-27.
+- Prochaine étape : commit/push de cette branche et PR dédiée liée à #13;
+  demander à M1 le compte/chemin sender, restriction rrsync, propriétaire du
+  staging, textfile collector et rythme. Demander à M1/M3 les approbations et
+  le mapping CF6C. Le timer attend une validation d’infrastructure distincte.
