@@ -106,3 +106,28 @@ def install(logger_names: tuple[str, ...] = ("", "uvicorn", "uvicorn.error", "uv
         for handler in logging.getLogger(name).handlers:
             if not any(isinstance(f, SecretRedactingFilter) for f in handler.filters):
                 handler.addFilter(SecretRedactingFilter())
+
+
+def install_excepthook(logger_name: str = "aiops.uncaught") -> None:
+    """Toute exception non rattrapee passe par le journal filtre (et non par l'affichage brut de
+    Python, qui ecrirait la trace sur stderr sans filtre). Fil principal et autres fils.
+    Ctrl+C garde le comportement normal (sa trace ne contient aucune donnee)."""
+    import sys
+    import threading
+
+    logger = logging.getLogger(logger_name)
+
+    def hook(exc_type, exc, tb):
+        if issubclass(exc_type, KeyboardInterrupt):
+            sys.__excepthook__(exc_type, exc, tb)
+            return
+        logger.critical("uncaught exception", exc_info=(exc_type, exc, tb))
+
+    def thread_hook(args):
+        if args.exc_type is SystemExit:
+            return
+        hook(args.exc_type, args.exc_value, args.exc_traceback)
+
+    sys.excepthook = hook
+    threading.excepthook = thread_hook
+

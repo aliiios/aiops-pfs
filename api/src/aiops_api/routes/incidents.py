@@ -8,12 +8,15 @@ from aiops_api.deps import get_repository
 from aiops_api.models.incident import Incident
 from aiops_api.models.page import Page
 from aiops_api.repositories.fixture_repository import FixtureRepository
-from aiops_api.routes.responses import SOURCE_UNAVAILABLE
+from aiops_api.routes.responses import AUTH_ERRORS, SOURCE_UNAVAILABLE
 from aiops_api.security import TARGET_ID_PATTERN, require_role
 from aiops_api.services.queries import find_incidents
 
 router = APIRouter(
-    prefix="/api/v1", tags=["incidents"], dependencies=[Depends(require_role("read"))]
+    prefix="/api/v1",
+    tags=["incidents"],
+    dependencies=[Depends(require_role("read"))],
+    responses=AUTH_ERRORS,
 )
 
 

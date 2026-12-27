@@ -18,7 +18,8 @@ import os
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import Depends, Header, HTTPException
+from fastapi import Depends, HTTPException, Request, Security
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 MIN_TOKEN_LENGTH = 16
 # Identifiant de cible accepte en parametre (ex. s1.host, s3.lab-api) : refuse tout le reste (422).
@@ -46,14 +47,28 @@ def configured_tokens() -> dict[str, str | None]:
     return {role: load_token(role) for role in ROLES}
 
 
+# Schemas de securite publies dans OpenAPI (un par role). Ils servent a DOCUMENTER le contrat ;
+# la verification reste celle de require_role (codes 401/403/503 testes un par un).
+BEARER_SCHEMES = {
+    role: HTTPBearer(
+        auto_error=False,
+        scheme_name=f"{role}Token",
+        description=f"Jeton du role '{role}' : en-tete Authorization: Bearer <jeton>",
+    )
+    for role in ROLES
+}
+
+
 def require_role(role: str):
     if role not in ROLES:
         raise ValueError(f"unknown role: {role}")
 
     def dependency(
+        request: Request,
         tokens: Annotated[dict[str, str | None], Depends(configured_tokens)],
-        authorization: Annotated[str | None, Header()] = None,
+        _documented: Annotated[HTTPAuthorizationCredentials | None, Security(BEARER_SCHEMES[role])] = None,
     ) -> None:
+        authorization = request.headers.get("authorization")
         expected = tokens[role]
         if expected is None or any(t == expected for r, t in tokens.items() if r != role):
             raise HTTPException(status_code=503, detail=f"{role} token not configured")

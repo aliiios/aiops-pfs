@@ -45,10 +45,26 @@ compris) et du worker. Avant écriture, il remplace par `***` :
   mot de passe comme nom d'hôte dans ses erreurs (cas reproduit dans les tests) ;
 - les jetons `read` et `webhook`.
 
-Le message **et** la trace d'erreur sont filtrés. La forme des valeurs est conservée (le journal
+Le message **et** la trace d'erreur sont filtrés.
+
+Rien ne sort sans ce filtre, même hors journal :
+- `--once` ne relance plus l'exception (Python l'afficherait brute sur la sortie d'erreur) : la trace
+  est écrite dans le journal filtré, puis le processus s'arrête avec un code de sortie
+  (`1` = itération en échec, rien n'est écrit ; `2` = un autre worker tient le verrou) ;
+- toute exception non rattrapée, dans n'importe quel fil, passe par le journal filtré
+  (`log_redaction.install_excepthook`), au lieu de l'affichage brut de Python.
+Preuve : un test lance un **vrai processus** worker `--once` avec un mot de passe contenant `@` et
+lit la sortie brute. Avec l'ancien code, un morceau du mot de passe y apparaissait. La forme des valeurs est conservée (le journal
 d'accès d'uvicorn en a besoin : bug trouvé pendant le test de charge et couvert par un test).
 
-## 3. Moindre privilège dans PostgreSQL (migrations M2 003 et 005)
+## 3. Contrat OpenAPI
+
+`contracts/openapi.json` publie le schéma `readToken` (Bearer) sur les deux routes de lecture,
+avec leurs réponses 401, 403 et 503. `/health` et `/ready` restent sans jeton ; la route interne
+d'Alertmanager n'est pas publiée. Un test compare le contrat à l'application : il échoue dès que le
+fichier est périmé (commande de régénération dans `tests/api/test_openapi_contract.py`).
+
+## 4. Moindre privilège dans PostgreSQL (migrations M2 003 et 005)
 
 | Rôle            | Peut                                                                 | Ne peut pas (testé : erreur 42501) |
 |-----------------|----------------------------------------------------------------------|------------------------------------|
@@ -64,7 +80,7 @@ retiré) : `GRANT DELETE ON incidents TO aiops_api`, `GRANT SELECT ON incidents 
 `GRANT SELECT ON incidents TO aiops_ml` et la désactivation de la RLS sur `cursors` sont tous
 détectés.
 
-## 4. Test de charge
+## 5. Test de charge
 
 Script : `scripts/m4/load_test.py`. Il lit les jetons dans des fichiers (jamais en argument),
 mélange toutes les routes (dont des requêtes sans jeton, qui doivent donner 401) et compte comme
@@ -98,7 +114,7 @@ Par défaut le script **n'écrit rien** (lecture et sondes seulement). `--includ
 (`alertname=AIOpsLoadTest`) dans `notifications` : à réserver à une base de test (c'est ainsi
 qu'ont été obtenues les mesures ci-dessus).
 
-## 5. Lancer les tests
+## 6. Lancer les tests
 
 ```bash
 cd api

@@ -5,9 +5,9 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from aiops_api import log_redaction
 from aiops_api.repositories.fixture_repository import SourceUnavailableError
 from aiops_api.routes import health, incidents, metrics, notifications, results
-from aiops_api import log_redaction
 from aiops_api.security import BodySizeLimitMiddleware
 
 MAX_BODY_BYTES = 1024 * 1024  # 1 Mio : bien au-dela d'un message Alertmanager de 1000 alertes resumees

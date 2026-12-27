@@ -2,7 +2,9 @@
 
 import io
 import logging
+import subprocess
 import sys
+from pathlib import Path
 
 import psycopg
 import pytest
@@ -11,6 +13,7 @@ from fastapi.testclient import TestClient
 from aiops_api import log_redaction
 from aiops_api.main import app
 
+SRC = Path(__file__).resolve().parents[2] / "api" / "src"
 PASSWORD = "Pw@S3cret-ZZ"                       # '@' NON encode : psycopg en affiche un morceau
 LEAKY_URL = f"postgresql://aiops_api_svc:{PASSWORD}@127.0.0.1:1/aiops"
 READ = "r" * 32
@@ -79,8 +82,9 @@ def test_worker_main_logs_failure_without_secrets(leaky_env, monkeypatch, caplog
     monkeypatch.setattr(sys, "argv", ["worker", "--once"])
     monkeypatch.delenv("PROMETHEUS_URL", raising=False)
     caplog.set_level(logging.INFO)
-    with pytest.raises(psycopg.Error):
+    with pytest.raises(SystemExit) as stop:          # code de sortie, pas d'exception relancee
         worker_main.main()
+    assert stop.value.code == worker_main.EXIT_FAILED
     text = caplog.text + "".join(r.exc_text or "" for r in caplog.records)
     assert "worker iteration failed" in text
     for part in SECRET_PARTS:
@@ -136,3 +140,41 @@ def test_non_string_args_keep_their_type(leaky_env):
     record = logging.LogRecord("x", logging.INFO, __file__, 1, "%d %s %.1f", (3, WEBHOOK, 2.5), None)
     log_redaction.SecretRedactingFilter().filter(record)
     assert record.getMessage() == "3 *** 2.5"
+
+
+# --- review M1 sur #66 : rien ne doit sortir SANS filtre, meme hors journal -------------------
+
+def _run(code_or_module: list[str], env_extra: dict) -> subprocess.CompletedProcess:
+    import os
+    env = {k: v for k, v in os.environ.items() if not k.startswith("AIOPS_")}
+    env.pop("PROMETHEUS_URL", None)
+    env.update(env_extra)
+    env["PYTHONPATH"] = str(SRC) + os.pathsep + env.get("PYTHONPATH", "")
+    return subprocess.run([sys.executable, *code_or_module], capture_output=True, text=True,
+                          env=env, timeout=60)
+
+
+def test_worker_once_process_prints_no_secret_and_exits_1():
+    """Vrai processus, comme sur node0 : on lit stdout ET stderr bruts (pas seulement le journal)."""
+    proc = _run(["-m", "aiops_api.worker", "--once"],
+                {"AIOPS_DATABASE_URL": LEAKY_URL, "AIOPS_WEBHOOK_TOKEN": WEBHOOK})
+    out = proc.stdout + proc.stderr
+    assert proc.returncode == 1, out[-2000:]
+    assert "worker iteration failed" in out and "***" in out
+    for part in SECRET_PARTS:
+        assert part not in out, part
+
+
+def test_any_uncaught_exception_goes_through_the_filter():
+    """Filet de securite : une erreur imprevue (hors boucle du worker) est filtree aussi."""
+    code = (
+        "import logging; from aiops_api import log_redaction\n"
+        "logging.basicConfig(level=logging.INFO)\n"
+        "log_redaction.install(); log_redaction.install_excepthook()\n"
+        f"raise RuntimeError('boom with {PASSWORD} and {READ}')\n"
+    )
+    proc = _run(["-c", code], {"AIOPS_DATABASE_URL": LEAKY_URL, "AIOPS_READ_TOKEN": READ})
+    out = proc.stdout + proc.stderr
+    assert proc.returncode == 1 and "uncaught exception" in out and "RuntimeError" in out, out
+    for part in SECRET_PARTS:
+        assert part not in out, part
