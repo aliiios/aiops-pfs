@@ -1,0 +1,48 @@
+{
+  "archive_integrity_verified": true,
+  "backup_id": "aiops-20261226T210000Z-1846003",
+  "cursors_match": true,
+  "encrypted_archive_sha256": "3e6d74e17484e8ee35d9892396dc277a40412ab786f748a1010b76c087ecc94b",
+  "event": "isolated_restore_verified",
+  "recovered_utc": "2026-12-26T21:22:06Z",
+  "report_version": 1,
+  "restore_environment": "local-isolated-docker",
+  "restored_cursors": [
+    {
+      "committed_until": "2026-12-26T20:56:00+00:00",
+      "source": "incident_worker",
+      "updated_at": "2026-12-26T20:59:11.502388+00:00"
+    },
+    {
+      "committed_until": "2026-12-26T20:59:00+00:00",
+      "source": "prometheus",
+      "updated_at": "2026-12-26T20:59:18.061502+00:00"
+    }
+  ],
+  "restored_table_counts": {
+    "public.analysis_results": 0,
+    "public.cursors": 2,
+    "public.experiment_runs": 8,
+    "public.features": 35336,
+    "public.incident_events": 0,
+    "public.incidents": 0,
+    "public.notifications": 0,
+    "public.targets": 4
+  },
+  "role_password_hashes_excluded": true,
+  "rpo_s": 1315.519,
+  "rpo_target_met": true,
+  "rpo_target_s": 3600,
+  "rto_s": 10,
+  "rto_target_met": true,
+  "rto_target_s": 900,
+  "service_privileges_verified": true,
+  "simulated_failure_utc": "2026-12-26T21:21:56Z",
+  "simulation": true,
+  "snapshot_utc": "2026-12-26T21:00:00.480688Z",
+  "source": "workstation-offsite-replica",
+  "ssh_shim_behavior": "PATH-precedent shim exits 97 if invoked",
+  "ssh_shim_invocations": 0,
+  "ssh_unavailable_test": true,
+  "table_counts_match": true
+}

@@ -144,6 +144,10 @@ Aucune mesure requise exploitable n'est disponible.
 - Les métriques non applicables restent à NULL
   sans dégrader la qualité de la fenêtre.
 - counts contient uniquement les métriques applicables.
+- Chaque count est compris entre 0 et expected_samples (4).
+- L’ETL agrège tous les échantillons valides de la fenêtre;
+  si le jitter dépasse 4 points, le count est plafonné à 4
+  et l’ETL journalise le nombre brut.
 - Une métrique requise absente possède un count de 0.
 - Un taux d'erreur inconnu en l'absence de requêtes
   ne doit pas être remplacé par 0 %.

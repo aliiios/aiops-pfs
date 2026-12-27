@@ -31,18 +31,24 @@ def build_probe() -> ProbeFn:
 
 def build_worker() -> IncidentWorker:
     database_url = get_database_url()
+    probe = build_probe()
+    # Applications a surveiller (disponibilite) : configuration Blackbox de Prometheus et
+    # catalogue des cibles, jamais deduites des seuls resultats ML (review M1 sur #64).
+    blackbox_targets = [probe.configured_targets] if isinstance(probe, PrometheusProbe) else []
     if database_url is not None:
         repo = PostgresRepository(database_url)
         return IncidentWorker(
             fetch_results=repo.list_results_for_window,
             store=PostgresIncidentStore(database_url),
-            probe=build_probe(),
+            probe=probe,
+            app_target_sources=[*blackbox_targets, repo.list_app_targets],
         )
     fixtures = get_repository()
     return IncidentWorker(
         fetch_results=lambda window: fixtures.list_results(),
         store=InMemoryIncidentStore(),
-        probe=build_probe(),
+        probe=probe,
+        app_target_sources=blackbox_targets,
     )
 
 

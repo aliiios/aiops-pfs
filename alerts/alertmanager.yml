@@ -20,9 +20,9 @@ route:
 receivers:
   - name: aiops-api
     webhook_configs:
-      # Meme serveur que l'API (S1). A adapter au deploiement (M1),
-      # ex. http://aiops-api:8000/... dans un reseau Docker. Jamais expose sur Internet.
-      - url: http://127.0.0.1:8000/internal/v1/notifications
+      # Reseau Docker prive de S1 (deploy/m4/compose.yml) : l'API est joignable par son nom.
+      # Jamais expose sur Internet. (Test local hors Docker : config temporaire, voir #51.)
+      - url: http://aiops-api:8000/internal/v1/notifications
         send_resolved: true
         max_alerts: 0
         http_config:

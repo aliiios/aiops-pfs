@@ -85,6 +85,13 @@ class PostgresRepository:
         )
         return self._validate_results(rows)
 
+    def list_app_targets(self) -> set[str]:
+        """Applications activees du catalogue (table targets de M2) : tout sauf les hotes."""
+        rows = self._fetch(
+            "SELECT target_id FROM targets WHERE enabled AND kind <> 'host' ORDER BY target_id"
+        )
+        return {r["target_id"] for r in rows}
+
     def list_incidents(self) -> list[Incident]:
         rows = self._fetch(f"SELECT {_INCIDENT_COLUMNS} FROM incidents")
         return self._validate_incidents(rows)

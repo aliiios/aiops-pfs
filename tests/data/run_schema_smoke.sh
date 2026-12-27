@@ -8,6 +8,15 @@ export SQL_FIXTURE_REF="${SQL_FIXTURE_REF:-origin/main}"
 export ML_FIXTURE_REF="${ML_FIXTURE_REF:-origin/main}"
 
 PROJECT="m2-schema-test-$(date +%s)-$$"
+PG_TEST_PORT="${M2_TEST_PG_PORT:-15432}"
+
+if [[ ! "$PG_TEST_PORT" =~ ^[0-9]{1,5}$ ]] \
+    || (( PG_TEST_PORT < 1024 || PG_TEST_PORT > 65535 )); then
+    echo "Invalid M2_TEST_PG_PORT: expected a TCP port from 1024 to 65535" >&2
+    exit 2
+fi
+
+export M2_TEST_PG_PORT="$PG_TEST_PORT"
 
 DC=(
     docker compose
@@ -153,7 +162,7 @@ CREATE ROLE aiops_ingest_ci
 SQL
 
     (
-        export PGHOST=127.0.0.1 PGPORT=15432 PGDATABASE=aiops
+        export PGHOST=127.0.0.1 PGPORT="$PG_TEST_PORT" PGDATABASE=aiops
         export PGUSER=aiops_ingest_ci PGPASSWORD="$ETL_PASSWORD"
         export M2_RUN_PG_INTEGRATION=1
         python_bin="${ETL_TEST_PYTHON:-python3}"

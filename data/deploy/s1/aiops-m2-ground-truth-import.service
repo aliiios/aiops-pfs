@@ -1,0 +1,15 @@
+[Unit]
+Description=AIOps M2 transactional ground-truth import
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/srv/aiops/m2/project
+UMask=0077
+TimeoutStartSec=5min
+ExecStart=/bin/bash -euc 'DATA_UID=$(id -u rssp); DATA_GID=$(id -g rssp); docker compose --env-file .env.m2.s1 -f data/compose.s1.yml run --rm --no-deps -T --user "$DATA_UID:$DATA_GID" -v /srv/aiops/m2/project/data/datasets:/app/data/datasets:ro -v /srv/aiops/m2/ground-truth/incoming:/runs:ro -v /srv/aiops/m2/ground-truth/quarantine:/quarantine:rw -v /srv/aiops/m2/ground-truth/metrics:/metrics:rw -v /srv/aiops/m2/ground-truth/state:/state:rw --entrypoint python etl -m data.datasets.ground_truth_worker --runs-dir /runs --quarantine-dir /quarantine --metrics-file /metrics/ground_truth.prom --lock-file /state/import.lock --attempts 3 --retry-delay-s 1'
+StandardOutput=journal
+StandardError=journal
+

@@ -33,6 +33,7 @@ from aiops_api.services.incident_lifecycle import Probe
 
 log = logging.getLogger("aiops.blackbox_probe")
 
+BLACKBOX_JOB = "blackbox"
 SERIES = 'probe_success{{job="blackbox", target_id="{target_id}"}}'
 QUERY = "min_over_time({s}[1m]) and count_over_time({s}[1m]) >= {n}"
 MIN_SAMPLES = 3  # sur 4 attendues (scrape 15 s, fenetre 60 s)
@@ -67,6 +68,7 @@ class PrometheusProbe:
         if min_samples < 1:
             raise ValueError("min_samples must be >= 1")
         self.query_url = prometheus_url.rstrip("/") + "/api/v1/query"
+        self.targets_url = prometheus_url.rstrip("/") + "/api/v1/targets"
         self.timeout = timeout
         self.fetch = fetch
         self.min_samples = min_samples
@@ -87,6 +89,22 @@ class PrometheusProbe:
             log.warning("probe query failed for %s at %s: %r", target_id, window, exc)
             return "unknown"
         return self.interpret(body, target_id, window)
+
+    def configured_targets(self) -> set[str]:
+        """target_id des cibles que Blackbox sonde, d'apres la CONFIGURATION de Prometheus
+        (/api/v1/targets, job "blackbox"), sans dependre d'aucun resultat ML (review M1 sur #64).
+        Leve une exception si Prometheus ne repond pas correctement (l'appelant la gere)."""
+        body = self.fetch(self.targets_url, {"state": "active"}, self.timeout)
+        if not isinstance(body, dict) or body.get("status") != "success":
+            raise ValueError("unexpected answer from /api/v1/targets")
+        found = set()
+        for target in body.get("data", {}).get("activeTargets", []):
+            labels = target.get("labels", {}) if isinstance(target, dict) else {}
+            target_id = labels.get("target_id")
+            if (labels.get("job") == BLACKBOX_JOB and isinstance(target_id, str)
+                    and _valid_target_id(target_id) and not target_id.endswith(".host")):
+                found.add(target_id)
+        return found
 
     @staticmethod
     def interpret(body: dict[str, Any], target_id: str, window: datetime) -> Probe:

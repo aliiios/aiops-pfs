@@ -1,0 +1,18 @@
+# Fichier d ignore PROPRE a api/Dockerfile (BuildKit) : n affecte pas les autres images (ml/, lab/).
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/*.pyc
+.git
+.github
+**/.env
+**/*.token
+**/secrets
+data
+ml
+lab
+infra
+monitoring
+dashboards
+docs
+tests

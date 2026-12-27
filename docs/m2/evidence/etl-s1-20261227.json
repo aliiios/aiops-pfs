@@ -1,0 +1,60 @@
+{
+  "revision": "0c8917aa60be60f701980926d09d3843f856031d",
+  "node": "node-0",
+  "image_id": "sha256:edce9610f52c438ccec93d6599476881c56ae9fe71faca748157b2d34f28c833",
+  "archive_sha256": "c1fb5bb43a5a568254e3af7a1c7a89d88beed5f5264c0d52c66b8e23c455cda8",
+  "etl_started_utc": "2026-12-27T19:29:04.37258341Z",
+  "postgres_started_utc": "2026-12-20T20:00:12.35914393Z",
+  "networks_with_etl_alias": [
+    "aiops-m2-s1_data_network",
+    "aiops-s1_default"
+  ],
+  "host_port_bindings": {},
+  "stale_threshold_s": 120,
+  "samples": [
+    {
+      "utc": "2026-12-27T19:55:15.796213Z",
+      "health_http": 200,
+      "metrics_http": 200,
+      "cursor_utc": "2026-12-27T19:54:00Z",
+      "cycles_ok": 27,
+      "cycles_failed": 0,
+      "inserted": 104,
+      "updated": 0,
+      "cursor_age_s": 75.819,
+      "ingestion_lag_s": 0,
+      "stale": false
+    },
+    {
+      "utc": "2026-12-27T19:56:18.209648Z",
+      "health_http": 200,
+      "metrics_http": 200,
+      "cursor_utc": "2026-12-27T19:56:00Z",
+      "cycles_ok": 29,
+      "cycles_failed": 0,
+      "inserted": 112,
+      "updated": 0,
+      "cursor_age_s": 18.232,
+      "ingestion_lag_s": 0,
+      "stale": false
+    }
+  ],
+  "read_only_sql": {
+    "utc": "2026-12-27T19:55:16.111060Z",
+    "rows": 40836,
+    "distinct_keys": 40836,
+    "count_entries": 265434,
+    "invalid_counts": 0,
+    "zero_with_value": 0,
+    "positive_with_null": 0
+  },
+  "cycle_log": {
+    "first_committed_cursor": "2026-12-27T19:29:00Z",
+    "last_committed_cursor": "2026-12-27T20:00:00Z",
+    "commits": 32,
+    "idle": 1,
+    "failed": 0,
+    "nearest_rank_p95_lag_s": 0,
+    "healthy_run_qualification": false
+  }
+}

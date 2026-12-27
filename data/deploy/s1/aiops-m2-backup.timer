@@ -1,0 +1,14 @@
+[Unit]
+Description=Schedule AIOps PostgreSQL backups every 30 minutes
+
+[Timer]
+OnCalendar=*-*-* *:00,30:00 UTC
+
+AccuracySec=1s
+
+Persistent=true
+
+Unit=aiops-m2-backup.service
+
+[Install]
+WantedBy=timers.target
