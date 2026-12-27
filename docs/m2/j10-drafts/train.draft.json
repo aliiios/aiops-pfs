@@ -1,0 +1,50 @@
+{
+  "document_type": "j10_approval_draft",
+  "status": "pending_review",
+  "proposed_partition": "train",
+  "manifest_ref": "#79 b160bfb",
+  "candidates": [
+    {
+      "run_id": "082a30d6-948d-4ea1-89d4-dde9f11053a3",
+      "status": "pending_review",
+      "target_id": "s3.lab-api",
+      "profile": "lab_api",
+      "scenario": "healthy_variable",
+      "run_start_utc": "2026-12-20T22:37:57Z",
+      "run_end_utc": "2026-12-20T23:37:58Z",
+      "observed_config_hash": "0d1e5697f3394b91117ad2e17b3f69ec3346404f646d4b7e097d2e36531f6f90",
+      "candidate_evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/b160bfb5427d4d060492edde36f34f52e168f6ab/docs/m1/scenario-evidence/2026-12-27/manifest.json#run=082a30d6-948d-4ea1-89d4-dde9f11053a3",
+      "proposed_label": "normal",
+      "proposed_phases": [],
+      "potential_windows": {
+        "normal": 59,
+        "fault": 0
+      },
+      "decisions_pending": [
+        "M1: validate target, run and UTC phase evidence",
+        "M2: record approval after verification"
+      ]
+    },
+    {
+      "run_id": "f69d02d7-ffbf-4f04-bbec-d6bacee84a33",
+      "status": "pending_review",
+      "target_id": "s3.lab-api",
+      "profile": "lab_api",
+      "scenario": "healthy_variable",
+      "run_start_utc": "2026-12-21T01:38:16Z",
+      "run_end_utc": "2026-12-21T02:38:17Z",
+      "observed_config_hash": "51571dc1e10a917087330b7e0ea024cc56d0dd7b0220618686037aaf8cba7a21",
+      "candidate_evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/b160bfb5427d4d060492edde36f34f52e168f6ab/docs/m1/scenario-evidence/2026-12-27/manifest.json#run=f69d02d7-ffbf-4f04-bbec-d6bacee84a33",
+      "proposed_label": "normal",
+      "proposed_phases": [],
+      "potential_windows": {
+        "normal": 59,
+        "fault": 0
+      },
+      "decisions_pending": [
+        "M1: validate target, run and UTC phase evidence",
+        "M2: record approval after verification"
+      ]
+    }
+  ]
+}

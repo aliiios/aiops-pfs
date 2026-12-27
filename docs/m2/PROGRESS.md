@@ -1,5 +1,26 @@
 # PFS AIOps M2 — suivi de conformité Niveau 1
 
+## Préparation J10 et soutenance — 2026-12-27
+
+- Branche locale `docs/m2-j10-demo`, basée sur `c47b17a`. #81 reste
+  au même head. Les trois brouillons contiennent neuf UUID en attente.
+  Le chargeur M2 a refusé les trois fichiers. Aucune approbation ajoutée.
+- La [répétition synthétique](soutenance-repetition.md) a appelé le
+  vrai client HTTP, l’ETL, PostgreSQL, le dry-run et l’exporteur. 240
+  clés, 238 valid / 1 partial / 1 missing, checkpoint 01:00 UTC,
+  zéro modification au rejeu. Splits 7/8/8, 37 exclusions, huit
+  checksums et refus d’écraser la version.
+- La restauration synthétique après arrêt de la source a contrôlé
+  trois checksums, les empreintes de huit tables, les rôles/grants
+  et le curseur. Un premier essai de répétition a révélé que les
+  migrations ciblent le nom `aiops`. Un autre a confirmé la nécessité
+  de restaurer avec le même rôle bootstrap pour préserver le grantor.
+  La relance corrigée a passé. [Reçu daté](evidence/soutenance-synthetique-20261227.json).
+- [Procédure J10](j10-execution.md), [repli hors CloudLab](soutenance-repetition.md)
+  et [fiche du code](soutenance-code-m2.md) préparés. Le test a utilisé
+  deux conteneurs jetables sans réseau ni port hôte. Aucune opération
+  CloudLab, publication finale ou modification du candidat.
+
 ## Qualification et issue #15 — 2026-12-27
 
 - [#15 clôturée](https://github.com/aliiios/aiops-pfs/issues/15#issuecomment-8129964112)
