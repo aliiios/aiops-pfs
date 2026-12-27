@@ -2,6 +2,7 @@
 """PostgreSQL repository for AIOps feature windows."""
 
 from collections.abc import Iterable
+from dataclasses import dataclass
 from datetime import datetime, timezone
 
 import psycopg
@@ -109,6 +110,14 @@ IS DISTINCT FROM ROW(
 """
 
 
+@dataclass(frozen=True)
+class BatchWriteStats:
+    """Counts measured inside the same transaction as feature upserts."""
+
+    inserted_rows: int
+    affected_rows: int
+
+
 class FeatureRepository:
     """Persist normalized feature windows."""
 
@@ -195,7 +204,27 @@ class FeatureRepository:
         end: int,
         target_ids,
     ) -> int:
-        """Persist features and checkpoint atomically."""
+        """Persist features and checkpoint atomically; return changed rows."""
+        return self.save_batch_with_stats(
+            rows,
+            source=source,
+            expected_previous=expected_previous,
+            start=start,
+            end=end,
+            target_ids=target_ids,
+        ).affected_rows
+
+    def save_batch_with_stats(
+        self,
+        rows,
+        *,
+        source: str,
+        expected_previous: int | None,
+        start: int,
+        end: int,
+        target_ids,
+    ) -> BatchWriteStats:
+        """Persist atomically and report inserted and changed feature rows."""
 
         if not self.connection.autocommit:
             raise ValueError("Autocommit connection required")
@@ -266,7 +295,23 @@ class FeatureRepository:
                         "Checkpoint changed concurrently"
                     )
 
+                cursor.execute(
+                    """
+                    SELECT COUNT(*)
+                    FROM public.features
+                    WHERE target_id = ANY(%s)
+                      AND window_end BETWEEN %s AND %s
+                    """,
+                    (
+                        list(target_ids),
+                        datetime.fromtimestamp(start, tz=timezone.utc),
+                        datetime.fromtimestamp(end, tz=timezone.utc),
+                    ),
+                )
+                existing_rows = cursor.fetchone()[0]
+
                 affected = self.upsert_features(rows)
+                inserted = max(0, len(rows) - existing_rows)
 
                 cursor.execute(
                     """
@@ -290,4 +335,7 @@ class FeatureRepository:
                     ),
                 )
 
-        return affected
+        return BatchWriteStats(
+            inserted_rows=inserted,
+            affected_rows=affected,
+        )

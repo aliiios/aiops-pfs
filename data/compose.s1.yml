@@ -70,6 +70,20 @@ services:
       - --max-batch-windows
       - "60"
 
+    expose:
+      - "9108"
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9108/health', timeout=3).read()"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+
     networks:
       - data_network
       - monitoring_network
