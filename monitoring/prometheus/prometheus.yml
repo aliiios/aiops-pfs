@@ -6,6 +6,11 @@ global:
   scrape_timeout: 5s
   evaluation_interval: 15s
 
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
 scrape_configs:
   - job_name: prometheus
     static_configs:
@@ -100,3 +105,16 @@ scrape_configs:
           service_id: "lab-api"
           kind: "container"
           env: "lab"
+
+  - job_name: aiops-api
+    metrics_path: /metrics
+    # Preserve the affected target_id on incidents. Health metrics identify the API.
+    honor_labels: true
+    static_configs:
+      - targets: ["aiops-api:8000"]
+        labels:
+          target_id: s1.aiops-api
+          host_id: s1
+          service_id: aiops-api
+          kind: service
+          env: stable

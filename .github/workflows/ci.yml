@@ -37,11 +37,23 @@ jobs:
           NODE_PRIVATE_IP=10.10.1.1 docker compose -f infra/compose.exporters.yml -f infra/compose.m2-textfile.yml config --quiet
           docker compose -f infra/compose.s3.yml config --quiet
 
-      - name: Validate Prometheus configuration
+      - name: Validate Prometheus with the deployed rule layout
         run: |
-          docker compose -f infra/compose.s1.yml run --rm --no-deps \
-            --entrypoint /bin/promtool prometheus \
-            check config /etc/prometheus/prometheus.yml
+          set -eo pipefail
+          candidate="$(mktemp -d)"
+          cp -R monitoring/prometheus/. "$candidate/"
+          cp alerts/rules/incidents.yml "$candidate/rules/incidents.yml"
+          chmod 755 "$candidate"
+          image="$(docker compose -f infra/compose.s1.yml config --images prometheus)"
+          docker run --rm --network=none --entrypoint /bin/promtool \
+            --mount "type=bind,src=$candidate,dst=/etc/prometheus,readonly" \
+            "$image" check config /etc/prometheus/prometheus.yml | tee "$RUNNER_TEMP/promtool.log"
+          for rule in host lab incidents; do
+            grep -Fx "Checking /etc/prometheus/rules/$rule.yml" "$RUNNER_TEMP/promtool.log"
+          done
+
+      - name: Test Prometheus deployment and rollback offline
+        run: python3 -B -m unittest discover -s tests/infra -v
 
       - name: Build lab application
         run: docker compose -f infra/compose.s3.yml build lab-api

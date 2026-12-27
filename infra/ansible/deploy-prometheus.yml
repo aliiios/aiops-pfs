@@ -2,6 +2,8 @@
 - name: Deploy Prometheus
   hosts: central
   become: true
+  vars:
+    project: /srv/aiops/project
 
   tasks:
     - name: Verify dedicated SSD is mounted
@@ -10,58 +12,64 @@
 
     - name: Create deployment directories
       ansible.builtin.file:
-        path: "{{ item }}"
+        path: "{{ project }}/{{ item }}"
         state: directory
         owner: rssp
         mode: "0755"
       loop:
-        - /srv/aiops/project/infra
-        - /srv/aiops/project/monitoring/prometheus
-        - /srv/aiops/project/monitoring/blackbox
+        - infra
+        - monitoring/prometheus
+        - monitoring/blackbox
 
-    - name: Copy Prometheus configuration
-      ansible.builtin.copy:
-        src: ../../monitoring/prometheus/
-        dest: /srv/aiops/project/monitoring/prometheus/
-        mode: preserve
-        directory_mode: "0755"
-      register: prometheus_config
-
-    - name: Copy Blackbox configuration
-      ansible.builtin.copy:
-        src: ../../monitoring/blackbox/
-        dest: /srv/aiops/project/monitoring/blackbox/
-        mode: preserve
-        directory_mode: "0755"
-
-    - name: Copy Docker Compose configuration
-      ansible.builtin.copy:
-        src: ../compose.s1.yml
-        dest: /srv/aiops/project/infra/compose.s1.yml
-        mode: "0644"
-
-    - name: Validate Docker Compose configuration
-      ansible.builtin.command:
-        cmd: docker compose -f compose.s1.yml config --quiet
-        chdir: /srv/aiops/project/infra
+    - name: Allocate private staging directory outside the live mount
+      ansible.builtin.tempfile:
+        state: directory
+        path: /srv/aiops
+        prefix: prometheus-stage-
+      register: stage
       changed_when: false
 
-    - name: Validate Prometheus configuration
-      ansible.builtin.command:
-        cmd: docker compose -f compose.s1.yml run --rm --no-deps --entrypoint /bin/promtool prometheus check config /etc/prometheus/prometheus.yml
-        chdir: /srv/aiops/project/infra
+    - name: Prepare and apply the complete candidate
+      block:
+        - name: Create candidate layout
+          ansible.builtin.file:
+            path: "{{ stage.path }}/{{ item }}"
+            state: directory
+            mode: "0755"
+          loop: [infra, monitoring/prometheus/rules, monitoring/blackbox]
+          changed_when: false
 
-    - name: Start Prometheus
-      ansible.builtin.command:
-        cmd: "docker compose -f compose.s1.yml up -d {{ '--force-recreate' if prometheus_config.changed else '' }}"
-        chdir: /srv/aiops/project/infra
+        - name: Stage repository files and canonical incident rules
+          ansible.builtin.copy:
+            src: "{{ item.src }}"
+            dest: "{{ stage.path }}/{{ item.dest }}"
+            directory_mode: "0755"
+            mode: "0644"
+          loop:
+            - { src: "../../monitoring/prometheus/", dest: "monitoring/prometheus/" }
+            - { src: "../../alerts/rules/incidents.yml", dest: "monitoring/prometheus/rules/incidents.yml" }
+            - { src: "../../monitoring/blackbox/", dest: "monitoring/blackbox/" }
+            - { src: "../compose.s1.yml", dest: "infra/" }
+            - { src: "prometheus_deploy.py", dest: "prometheus_deploy.py" }
+          changed_when: false
 
-    - name: Verify Prometheus readiness
-      ansible.builtin.uri:
-        url: http://127.0.0.1:9090/-/ready
-        status_code: 200
-      register: readiness
-      retries: 10
-      delay: 3
-      until: readiness.status == 200
+        - name: Validate, back up and activate with rollback on reload failure
+          ansible.builtin.command:
+            argv:
+              - python3
+              - "{{ stage.path }}/prometheus_deploy.py"
+              - "{{ 'restore' if prometheus_restore is defined else 'apply' }}"
+              - "{{ stage.path }}"
+              - "{{ prometheus_restore | default('') }}"
+          register: deployment
+          changed_when: "'CHANGED' in deployment.stdout"
 
+        - name: Report deployment outcome and backup location
+          ansible.builtin.debug:
+            var: deployment.stdout_lines
+      always:
+        - name: Remove only the private staging directory
+          ansible.builtin.file:
+            path: "{{ stage.path }}"
+            state: absent
+          changed_when: false
