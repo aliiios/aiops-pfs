@@ -42,6 +42,7 @@ class ETLStatus:
             "errors_total": {"postgres": 0, "prometheus": 0, "etl": 0},
             "postgres_up": None,
             "prometheus_up": None,
+            "prometheus_last_observed": None,
             "checkpoint_timestamp": None,
             "latest_closed_timestamp": None,
             "last_error_component": None,
@@ -73,7 +74,9 @@ class ETLStatus:
                 ):
                     values["last_ingestion_success"] = now
             values["postgres_up"] = True
-            values["prometheus_up"] = True
+            if result.start is not None:
+                values["prometheus_up"] = True
+                values["prometheus_last_observed"] = now
             values["last_error_component"] = None
 
     def record_failure(self, component: str, duration_s: float) -> None:
@@ -93,6 +96,7 @@ class ETLStatus:
                 values["postgres_up"] = False
             elif component == "prometheus":
                 values["prometheus_up"] = False
+                values["prometheus_last_observed"] = now
             # Unknown ETL errors do not assert that an external dependency is down.
             values["last_cycle_finished"] = now
 
@@ -209,6 +213,11 @@ class ETLStatus:
             "availability (0 or 1; -1 unknown).",
             "# TYPE aiops_etl_prometheus_up gauge",
             f"aiops_etl_prometheus_up {_bool_number(state['prometheus_up'])}",
+            "# HELP aiops_etl_prometheus_last_observed_timestamp_seconds "
+            "Last successful or failed Prometheus request time.",
+            "# TYPE aiops_etl_prometheus_last_observed_timestamp_seconds gauge",
+            "aiops_etl_prometheus_last_observed_timestamp_seconds "
+            f"{_number(state['prometheus_last_observed'])}",
             "# HELP aiops_etl_cursor_timestamp_seconds Latest committed cursor timestamp.",
             "# TYPE aiops_etl_cursor_timestamp_seconds gauge",
             f"aiops_etl_cursor_timestamp_seconds {_number(state['checkpoint_timestamp'])}",

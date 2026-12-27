@@ -15,6 +15,7 @@ class Result:
     checkpoint_before: int | None = 120
     checkpoint_after: int | None = 180
     latest_closed: int = 240
+    start: int | None = 180
     extracted_rows: int = 4
     affected_rows: int = 4
     inserted_rows: int = 4
@@ -53,6 +54,68 @@ class TestETLStatus(unittest.TestCase):
         self.assertIn("aiops_etl_cycle_duration_last_seconds 0.25", metrics)
         self.assertIn("aiops_etl_cursor_freshness_seconds 120.0", metrics)
         self.assertIn("aiops_etl_ingestion_lag_seconds 60.0", metrics)
+
+    def test_no_new_windows_does_not_claim_prometheus_available(self):
+        result = Result(
+            checkpoint_before=180,
+            checkpoint_after=180,
+            latest_closed=240,
+            start=None,
+            extracted_rows=0,
+            affected_rows=0,
+            inserted_rows=0,
+        )
+
+        self.status.record_success(result, 0.1)
+
+        code, health = self.status.health()
+        self.assertEqual(code, 503)
+        self.assertEqual(health["checks"]["prometheus"], "unknown")
+        self.assertIsNone(self.status.snapshot()["prometheus_up"])
+
+    def test_no_new_windows_preserves_last_prometheus_up_observation(self):
+        self.status.record_success(Result(), 0.1)
+        observed_at = self.status.snapshot()["prometheus_last_observed"]
+        self.now += 30
+
+        self.status.record_success(
+            Result(
+                checkpoint_before=180,
+                checkpoint_after=180,
+                latest_closed=240,
+                start=None,
+                extracted_rows=0,
+                affected_rows=0,
+                inserted_rows=0,
+            ),
+            0.1,
+        )
+
+        state = self.status.snapshot()
+        self.assertIs(state["prometheus_up"], True)
+        self.assertEqual(state["prometheus_last_observed"], observed_at)
+
+    def test_no_new_windows_preserves_last_prometheus_down_observation(self):
+        self.status.record_failure("prometheus", 0.1)
+        observed_at = self.status.snapshot()["prometheus_last_observed"]
+        self.now += 30
+
+        self.status.record_success(
+            Result(
+                checkpoint_before=180,
+                checkpoint_after=180,
+                latest_closed=240,
+                start=None,
+                extracted_rows=0,
+                affected_rows=0,
+                inserted_rows=0,
+            ),
+            0.1,
+        )
+
+        state = self.status.snapshot()
+        self.assertIs(state["prometheus_up"], False)
+        self.assertEqual(state["prometheus_last_observed"], observed_at)
 
     def test_cursor_age_marks_status_stale(self):
         self.status.record_success(Result(), 0.1)
