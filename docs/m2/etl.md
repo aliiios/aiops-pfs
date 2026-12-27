@@ -274,11 +274,20 @@ Metrics include:
 | `aiops_etl_rows_affected_total`, `aiops_etl_rows_extracted_total` | Changed DB rows and extracted source rows, respectively. |
 | `aiops_etl_errors_total{component=...}` | Failed cycles grouped by `postgres`, `prometheus` or `etl`; no run IDs or error strings. |
 | `aiops_etl_postgresql_up`, `aiops_etl_prometheus_up` | Last observed availability; `-1` means not observed in this process. |
+| `aiops_etl_prometheus_last_observed_timestamp_seconds` | Timestamp of the last successful or failed Prometheus request; idle cycles do not advance it. |
 | `aiops_etl_ingestion_lag_seconds`, `aiops_etl_cursor_freshness_seconds`, `aiops_etl_stale` | Window lag, cursor age and stale state. |
 
-Counters and timestamps are process-local and reset after a container restart.
-Prometheus `up` independently reports scrape reachability. Do not sum process
-counters across restarts without applying counter-reset-aware PromQL.
+A no-new-window cycle remains a successful ETL cycle and renews the cycle
+health timestamp, but it performs no Prometheus request. It therefore preserves
+the last dependency state (`up`, `down` or `unknown`) and does not renew the
+Prometheus observation timestamp. A successful query-range request marks it
+`up`; a Prometheus request failure marks it `down`.
+
+`aiops_etl_prometheus_last_observed_timestamp_seconds` records the time of the
+last successful or failed Prometheus request. Counters and timestamps are
+process-local and reset after a container restart. Prometheus `up` independently
+reports scrape reachability. Do not sum process counters across restarts
+without applying counter-reset-aware PromQL.
 
 ## 14. Tests
 
