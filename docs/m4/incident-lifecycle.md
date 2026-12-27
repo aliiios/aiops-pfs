@@ -29,8 +29,8 @@
 | `WINDOW` | 60 s | Deux fenêtres normales ne sont consécutives que si elles sont séparées d'exactement 60 s. |
 | `COOLDOWN` | 10 min | Délai après résolution pendant lequel une rechute rouvre le **même** incident. |
 | `FLAP_THRESHOLD` | 3 | Nombre de réouvertures qui marque l'incident comme **instable** (flapping). |
-| `PROBE_FAIL_THRESHOLD` | 3 | Nombre d'échecs **successifs** de la sonde HTTP avant d'ouvrir un incident (debounce). |
-| `PROBE_INTERVAL` | 15 s | Intervalle de la sonde HTTP (Blackbox, M1) → 3 échecs ≈ 45 s. |
+| `AVAILABILITY_OPEN_WINDOWS` | 3 | Nombre de **minutes consécutives** où la sonde HTTP est en échec avant d'ouvrir (ou de rouvrir) un incident `availability` (debounce). Une minute est en échec si au moins une sonde Blackbox de la minute a échoué. |
+| `PROBE_INTERVAL` | 15 s | Intervalle de la sonde HTTP (Blackbox, M1) : 4 sondes par minute, 3 au minimum pour conclure. |
 | `STALE_AFTER` | 120 s | Au-delà, l'absence de résultat est traitée comme une donnée absente. |
 
 Contrainte : délai cible début de panne → alerte visible **≤ 120 s** (objectif à mesurer, p.18 du plan).
@@ -45,14 +45,36 @@ Contrainte : délai cible début de panne → alerte visible **≤ 120 s** (obje
 | 4 | `open` | donnée absente / périmée | `unknown` | `updated_at`, `reason = stale_data`. Compteur normal = 0. **Ne jamais fermer.** |
 | 5 | `unknown` | donnée encore absente | `unknown` | `updated_at`. |
 | 6 | `unknown` | résultat anormal (valid) | `open` | `updated_at`, `reason` mise à jour. Compteur normal = 0. |
-| 7 | `open` ou `unknown` | résultat normal (valid) | inchangé | Compteur + 1 si la fenêtre suit **directement** la précédente fenêtre normale, sinon compteur = 1. |
-| 8 | `open` ou `unknown` | compteur = `RESOLVE_WINDOWS` **et** sonde `ok` ou `not_applicable` | `resolved` | `resolved_at`, `reason = recovered`. |
-| 9 | `open` ou `unknown` | compteur = `RESOLVE_WINDOWS` **mais** sonde `failed` ou `unknown` | inchangé | Ne pas résoudre. Attendre une sonde saine. |
+| 7 | `open` ou `unknown` | résultat normal (valid) **et** sonde `ok` ou `not_applicable` | inchangé | Compteur + 1 si la fenêtre suit **directement** la précédente fenêtre comptée, sinon compteur = 1. |
+| 8 | `open` ou `unknown` | compteur = `RESOLVE_WINDOWS` | `resolved` | `resolved_at`, `reason = recovered`. |
+| 9 | `open` ou `unknown` | résultat normal **mais** sonde `failed` ou `unknown` | inchangé | **Compteur = 0** (règle stricte) : la fenêtre n'est pas une preuve de rétablissement. La résolution exige `RESOLVE_WINDOWS` fenêtres consécutives normales **avec** sonde saine. |
 | 14 | n'importe lequel | fenêtre **déjà traitée** (même timestamp) | inchangé | Ignorée (dédoublonnage). Une fenêtre plus ancienne est refusée. |
 | 10 | `resolved` | résultat anormal **pendant** `COOLDOWN` | `open` | Rouvrir le **même** incident : `resolved_at = NULL`, `reopen_count + 1`. |
 | 11 | `open` (rouvert) | `reopen_count` ≥ `FLAP_THRESHOLD` | `open` | Marquer l'incident comme **instable** (flapping). Voir question ouverte 2. |
 | 12 | `resolved` | résultat anormal **après** `COOLDOWN` | — | Créer un **nouvel** incident (règle 1). |
-| 13 | aucun incident | sonde HTTP en échec `PROBE_FAIL_THRESHOLD` fois de suite | `open` | Créer un incident `type = availability`. |
+| 13 | aucun incident (ou résolu) | application : sonde HTTP en échec `AVAILABILITY_OPEN_WINDOWS` minutes de suite | `open` | Créer (ou rouvrir pendant `COOLDOWN`) un incident `type = availability`, `opened_at` = 3e minute en échec. Ensuite : échec → reste `open` ; sonde `unknown` → `unknown` (jamais résolu sans preuve) ; `RESOLVE_WINDOWS` minutes saines consécutives → `resolved`. Jamais pour un hôte (`*.host`). |
+
+**Pourquoi la règle stricte (9) et la règle 13 codée** : le test de bout en bout (vrai moteur ML de
+M3 → worker → API → Grafana, sonde Blackbox simulée) a montré qu'avec l'ancienne règle un incident
+d'application était résolu dès la **première** minute de sonde saine, même si la sonde avait échoué
+pendant les minutes « normales » précédentes. Décision M4 : chaque minute de la série doit avoir une
+sonde saine. La règle 13 était documentée mais pas codée : elle l'est désormais.
+
+**Quelles applications sont surveillées (règle 13)** : la liste vient de la **configuration**, pas du
+ML. À chaque tour, le worker relit les cibles du job Blackbox de Prometheus (`/api/v1/targets`) et les
+applications activées du catalogue (`targets` de M2, tout sauf les hôtes), en plus de celles déjà
+vues. Ainsi, si le ML est arrêté et que le worker redémarre, l'application reste surveillée
+(test `test_restart_during_ml_outage_still_detects_application_down`). Une source en panne est
+ignorée et journalisée ; si toutes échouent, la dernière liste connue est gardée.
+Délai pendant une panne du ML : le worker attend le ML jusqu'à 3 minutes par fenêtre avant de la
+juger. L'incident de disponibilité s'ouvre donc environ 3 minutes plus tard qu'en temps normal,
+mais il s'ouvre.
+
+**Sonde demandée pour l'instant de chaque fenêtre** (paramètre `time=W`), jamais « maintenant » :
+la décision reste juste après un redémarrage ou un rattrapage, sans compteur à sauvegarder. Chaque
+(cible, minute) n'est demandée **qu'une fois** à Prometheus, quel que soit le nombre de types
+d'incidents de la cible (cache). Limite connue : une application n'est surveillée qu'après avoir été
+vue une fois (résultat ML ou incident chargé au démarrage).
 
 ## 5. Sonde HTTP « target-aware »
 

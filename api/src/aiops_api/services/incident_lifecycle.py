@@ -7,7 +7,9 @@ Corrections relecture M1 (PR #39) :
 - une meme fenetre rejouee est ignoree (dedup par timestamp) ;
 - la resolution exige des fenetres normales DISTINCTES et CONSECUTIVES ;
 - la sonde est "target-aware" : not_applicable (hotes sans sonde HTTP)
-  est distinct de unknown (sonde absente) et de failed (sonde en echec).
+  est distinct de unknown (sonde absente) et de failed (sonde en echec) ;
+- (test de bout en bout) chaque fenetre de la serie de retablissement exige une sonde
+  saine : une sonde failed/unknown remet le compteur a zero.
 """
 
 from dataclasses import dataclass, replace
@@ -145,12 +147,21 @@ def step(
             event,
         )
 
-    # Signal normal (regles 7, 8, 9) : fenetres distinctes ET consecutives
+    # Signal normal mais sonde pas saine (regle 9, stricte) : la fenetre n'est PAS une preuve
+    # de retablissement. Elle casse la serie, comme une fenetre manquante : la resolution
+    # exige RESOLVE_WINDOWS fenetres consecutives normales ET sonde saine (decision M4).
+    if obs.probe not in RECOVERY_PROBES:
+        return (
+            replace(state, normal_streak=0, last_normal_at=None, updated_at=obs.ts),
+            "updated",
+        )
+
+    # Signal normal (regles 7, 8) : fenetres distinctes ET consecutives, sonde saine
     consecutive = (
         state.last_normal_at is not None and obs.ts - state.last_normal_at == cfg.window
     )
     streak = state.normal_streak + 1 if consecutive else 1
-    if streak >= cfg.resolve_windows and obs.probe in RECOVERY_PROBES:
+    if streak >= cfg.resolve_windows:
         return (
             replace(
                 state,
