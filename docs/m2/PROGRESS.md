@@ -1,5 +1,36 @@
 # PFS AIOps M2 — suivi de conformité Niveau 1
 
+## Suivi incrémental — 2026-12-27 vers 20:26 UTC
+
+- `git fetch origin` a confirmé `0c8917a`. #80 a 5/5 checks verts
+  et attend M4. #81 a reçu l’approbation M1 à `b8419ed`, avec 5/5
+  checks sur cette révision. Les revues M3/M4 sont encore demandées.
+  Aucune demande de changes ni discussion ouverte sur ces deux PRs.
+- #77 reste à `2f33fe9`. La comparaison à trois voies confirme
+  que les chemins de #74 prennent leur contenu de main. Le
+  conflit dans `.github/workflows/ci.yml` est confirmé, et la
+  [revue existante](https://github.com/aliiios/aiops-pfs/pull/77#pullrequestreview-6522371430)
+  a été corrigée sans approbation. #79, #68, #69 et #70 n’ont pas
+  de nouveau head. #13, #15 et #16 restent ouvertes.
+- Import conditionnel des 22 runs terminé sur S1. Snapshot privé,
+  124 hashes sources et 68 fichiers de staging revérifiés, contrôle
+  du backup S1 4/4 et checksum chiffré S2, dry-run 0 ID présent,
+  22 inserts, rejeu après commit 22 inchangés, total 173 done et
+  5 aborted, CF6C absent. [Reçu](evidence/import-22-s1-20261227.json).
+- Audit S1/S3 : aucun inbox ni timer de synchronisation/import
+  observé. L’ETL est healthy. Prometheus ne scrute toujours pas
+  le port 9108. Aucun redéploiement ni répétition de tests lourds.
+- SQL READ ONLY et logs agrégés : premier lot de 240 lignes
+  sur 60 minutes, cohérent avec le bootstrap. La lacune historique
+  est contiguë. Couverture récente de continuité 58/58 par cible.
+  p95 récent du lag 0 s, fraîcheur au log 18,078844 s, arrivée
+  persistée 18,063400 s. Catalogue sain récent vide. Les critères
+  PDF restent limités aux périodes qualifiées.
+  [Mesures](evidence/etl-coverage-followup-20261227.json).
+- Étapes restantes : les revues #80/#81, le scrape et #77 côté M1,
+  puis la qualification M1/M3 des nouveaux runs avec le protocole
+  existant. [Suivi #13](https://github.com/aliiios/aiops-pfs/issues/13#issuecomment-8129711505).
+
 ## Audit de finalisation — 2026-12-27 UTC
 
 - Audit de tous les worktrees, authentification GitHub

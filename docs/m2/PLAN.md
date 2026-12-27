@@ -12,7 +12,7 @@ Les seuils de la page 18 sont des objectifs d’ingénierie initiaux.
 | 1 — Contrats SQL/JSON, 8 h | Migrations 001–005, fixtures SQL/JSON, vues et privilèges. #42, #43, #57 et correctif counts #74 intégrés. Contrats p. 10–12 et smoke SQL isolé passé. | #80 ajoute les contrôles M4 au restore. Revue consommateur requise pour les changements de contrat. |
 | 2 — Client Prometheus, 10 h | Requête `query_range`, step 60 s, fenêtres UTC fermées, retry et timeout bornés, NULL et absence explicites. #47/#58 intégrées. Les cycles S1 confirment la dépendance Prometheus active. | Couverture saine par cible à reproduire sur des périodes approuvées. |
 | 3 — ETL transactionnel, 10 h | Normalisation, qualités, lots bornés, upsert et cursor atomiques. Test d’interruption/reprise sur PostgreSQL jetable réussi. Sur S1, 40 836 clés uniques pour 40 836 lignes et counts cohérents. | Sain historique 128/177 (72,32 %), sous 95 %. Le p95 d’exploitation après déploiement est décrit dans l’audit ETL. Il reste à le mesurer sur des runs sains vérifiés. |
-| 4 — Ground truth et splits, 8 h | Import et rejeu transactionnels testés, #75 intégrée. Dataset pilote immuable, manifest v1, CSV, SHA-256, data card et dictionnaire. 8/8 sommes sur S2 lors de l’audit. CF6C exclu des futurs splits. | Gel J10 en attente. Le candidat d’intégration a 77 fenêtres. La préparation de 22 nouveaux runs ne vaut pas approbation ML. |
+| 4 — Ground truth et splits, 8 h | Import et rejeu transactionnels testés, #75 intégrée. Dataset pilote immuable, manifest v1, CSV, SHA-256, data card et dictionnaire. 8/8 sommes sur S2 lors de l’audit. CF6C exclu des futurs splits. | Gel J10 en attente. Le candidat d’intégration a 77 fenêtres. Les 22 nouveaux runs ont été importés, puis rejoués sans modification. Le catalogue d’approbations ML demeure inchangé. |
 | 5 — Rétention, backup et DR, 8 h | #62 intégrée. Backup S1 et copies S2 et poste vérifiés. Restore du 26 décembre isolée avec 8 tables et 2 cursors. RPO 1 315,519 s ≤ 3 600 et RTO 10 s ≤ 900 pour cette simulation. Disque et DB locaux jetables répétés. | Valider en revue #80 et maintenir la surveillance des timers. Le scénario disque valide le quota du tmpfs et le scénario DB valide la reconnexion et la persistance. |
 | 6 — Image, santé et tests, 6 h | #76 intégrée. S1 à `0c8917a`, HTTP 200 sur les deux endpoints internes, seuil stale configuré à 120 s et testé localement. Suites data, SQL et PostgreSQL réussies. | M1 configure et vérifie le scrape partagé. Le test du stale est local. |
 | 7 — Documentation et démo, 6 h | Runbooks, data card, bilan individuel, preuve JSON et déroulé de deux minutes. Revue M2 du manifeste M1 #79. | Revue de la livraison #16 et démonstration collective. |
@@ -44,3 +44,12 @@ Les seuils de la page 18 sont des objectifs d’ingénierie initiaux.
 
 Les volumes, datasets complets, dumps et secrets restent hors Git.
 Les travaux de Niveau 1 conservent l’architecture et les interfaces v1.
+
+## Suite du 27 décembre, 20:26 UTC
+
+[Import S1](evidence/import-22-s1-20261227.json) terminé. Les 49
+fenêtres absentes précèdent le premier lot borné à 60 fenêtres.
+[Avec les mesures ETL récentes](etl-operational-audit-20261227.md),
+la couverture saine prouvée demeure 128/177 et le lag p95 sur des
+runs sains approuvés reste à mesurer. Le scrape ETL et le staging
+automatisé dépendent de M1. Le gel J10 dépend des validations M1/M3.

@@ -102,3 +102,33 @@ de l’heure de lecture et vaut 75,819 s puis 18,232 s dans les deux sondes.
 Pour le p95 du critère sain, conserver les échantillons de la jauge lag à
 cadence fixe sur des intervalles approuvés, les run IDs et les comptes
 attendus/reçus, puis publier la méthode de percentile et les lacunes.
+
+## Suivi de 20:22–20:27 UTC — origine de la lacune et nouvelles mesures
+
+La [requête SQL en lecture seule](evidence/healthy-coverage-readonly-20261227.sql)
+rapproche les trois approbations historiques saines des hashes en base.
+Les 49 fenêtres du run `91918a28-1e4d-486e-bd25-9ef64cdaf124` forment
+un intervalle continu de 16:57 à 17:45 UTC le 20 décembre. Les quatre
+cibles partagent la première fenêtre stockée, à 17:46. Le premier
+lot de 240 lignes porte un seul timestamp d’ingestion (18:45:31.893996 UTC)
+et va de 17:46 à 18:45, soit exactement les 60 fenêtres du bootstrap
+configuré dans `dc68ba9`. Cette borne d’ingestion explique la lacune
+observée en base. Le plus ancien timestamp de la TSDB encore observé
+est 18:00:02 UTC le 20 décembre, et les requêtes CPU et disponibilité
+sur l’intervalle absent sont vides. La disponibilité originelle des séries
+sur cet intervalle demeure indéterminée.
+
+| Mesure | Observation |
+|---|---|
+| Couverture des runs sains approuvés | 128/177 (72,32 %). Dernier run approuvé sain le 20 décembre, trois hashes concordants. |
+| Couverture de continuité après déploiement | 58 fenêtres valides sur 58 pour chacune des quatre cibles de 19:29 à 20:26 UTC le 27 décembre. Aucun run sain approuvé ne qualifie cette période. |
+| p95 du lag d’ingestion | 0 s sur 58/58 commits, par rang supérieur, pour `latest_closed − checkpoint_after`. |
+| p95 de fraîcheur à la fin du cycle | 18,078844 s sur 58/58 commits, entre l’horodatage UTC Docker du log et le curseur. La fraîcheur à cadence fixe doit être mesurée au scrape. |
+| p95 du délai d’arrivée persisté | 18,063400 s par cible sur 58 lignes, entre `ingested_at` et `window_end`. Une reprise peut modifier ce délai. |
+
+Aucune cible de scrape ETL sur 9108 ni série `aiops_etl_ingestion_lag_seconds`
+n’a été relevée dans Prometheus à 20:22 UTC. Pour la mesure en période
+saine, coordonner le scrape M1, sélectionner des runs approuvés et garder
+les observations manquantes dans les dénominateurs. Les résultats récents
+ci-dessus décrivent la continuité du service. Le seuil PDF de lag p95 en
+sain reste à mesurer. [Preuve JSON](evidence/etl-coverage-followup-20261227.json).

@@ -124,3 +124,20 @@ run IDs, matching feature/ground-truth window keys, healthy-only train
 rows and no label or run fields in the feature CSV. The observed gaps
 between published window timestamps were 3,720 s and 1,680 s, both above
 the 660 s manifest embargo. CF6C was absent from all three splits.
+
+## Transaction S1 à 20:26 UTC
+
+The authorized lot was imported from a private, fixed snapshot of the
+same 22 IDs. All 124 declared source artifact hashes were rechecked,
+and the 68 staged metadata file hashes were checked with the actual
+M2 parser. The dry-run found zero existing IDs. The verified pre-import
+backup was `aiops-20261227T200000Z-2170354`. The importer serialized
+the preflight and the upsert with a table lock, reported 22 inserts and
+zero updates, and verified 22 unchanged after commit. S1 now has 173
+done, five aborted and no CF6C. The source files were preserved.
+[Receipt](evidence/import-22-s1-20261227.json).
+
+The four historical approvals remain the only catalog entries.
+Importing the runs does not change training eligibility. The J10 freeze
+awaits M1/M3 agreement on approvals, profile coverage and boundaries.
+[Coordination on issue #13](https://github.com/aliiios/aiops-pfs/issues/13#issuecomment-8129711505).
