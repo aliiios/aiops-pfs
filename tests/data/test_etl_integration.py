@@ -13,6 +13,7 @@ from data.etl.catalog import load_catalog
 from data.etl.pipeline import run_once
 from data.etl.repository import FeatureRepository
 from data.etl.prometheus_client import PrometheusError
+from data.etl.observability import ETLStatus
 
 
 TARGET_IDS = {
@@ -127,6 +128,7 @@ class TestETLIntegration(unittest.TestCase):
 
                 self.assertEqual(first.extracted_rows, 8)
                 self.assertEqual(first.affected_rows, 8)
+                self.assertEqual(first.inserted_rows, 8)
                 self.assertEqual(
                     first.quality_counts, {"valid": 8}
                 )
@@ -135,6 +137,18 @@ class TestETLIntegration(unittest.TestCase):
                     latest,
                 )
                 self.assertEqual(count_rows(), 8)
+
+                # Runtime health state reflects the real PostgreSQL commit and
+                # fake-Prometheus extraction from this integration cycle.
+                status_clock = lambda: now.timestamp() + 30
+                status = ETLStatus(clock=status_clock)
+                status.record_success(first, 0.125)
+                code, health = status.health()
+                self.assertEqual(code, 200)
+                self.assertEqual(health["checks"]["postgresql"], "up")
+                self.assertEqual(health["checks"]["prometheus"], "up")
+                self.assertIn("aiops_etl_rows_affected_total 8",
+                              status.prometheus_text())
 
                 # 2. No-op when already up to date.
                 replay = run_once(
@@ -146,6 +160,7 @@ class TestETLIntegration(unittest.TestCase):
                 )
 
                 self.assertEqual(replay.affected_rows, 0)
+                self.assertEqual(replay.inserted_rows, 0)
                 self.assertEqual(count_rows(), 8)
 
                 # 3. Simulated network outage.
@@ -185,6 +200,7 @@ class TestETLIntegration(unittest.TestCase):
                 self.assertEqual(
                     recovered.affected_rows, 8
                 )
+                self.assertEqual(recovered.inserted_rows, 8)
                 self.assertEqual(
                     recovered.remaining_windows, 0
                 )

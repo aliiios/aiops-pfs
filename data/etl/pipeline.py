@@ -37,6 +37,7 @@ class BatchResult:
     quality_counts: dict[str, int]
 
     remaining_windows: int
+    inserted_rows: int = 0
 
 
 def run_once(
@@ -124,7 +125,7 @@ def run_once(
     )
 
     # Persist features and checkpoint atomically.
-    affected = repository.save_batch(
+    write_stats = repository.save_batch_with_stats(
         rows,
         source=source,
         expected_previous=previous,
@@ -140,7 +141,8 @@ def run_once(
         end=end,
         latest_closed=latest,
         extracted_rows=len(rows),
-        affected_rows=affected,
+        affected_rows=write_stats.affected_rows,
+        inserted_rows=write_stats.inserted_rows,
         quality_counts=quality_counts,
         remaining_windows=(latest - end) // step,
     )

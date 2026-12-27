@@ -27,6 +27,7 @@ from data.etl.prometheus_client import (
     PrometheusError,
 )
 from data.etl.repository import FeatureRepository
+from data.etl.observability import ETLStatus, start_metrics_server
 from data.etl.scheduler import delay_after_cycle
 
 
@@ -41,6 +42,13 @@ def positive_int(value: str) -> int:
             "Value must be positive"
         )
 
+    return number
+
+
+def valid_port(value: str) -> int:
+    number = int(value)
+    if not 0 <= number <= 65535:
+        raise argparse.ArgumentTypeError("Port must be between 0 and 65535")
     return number
 
 
@@ -93,6 +101,26 @@ def parse_args(argv=None):
         choices=range(1, 61),
         default=DEFAULT_MAX_BATCH_WINDOWS,
         metavar="1-60",
+    )
+
+    parser.add_argument(
+        "--metrics-host",
+        default=os.getenv("ETL_METRICS_HOST", "0.0.0.0"),
+        help="Bind address for /health and /metrics",
+    )
+
+    parser.add_argument(
+        "--metrics-port",
+        type=valid_port,
+        default=int(os.getenv("ETL_METRICS_PORT", "9108")),
+        help="HTTP port for /health and /metrics",
+    )
+
+    parser.add_argument(
+        "--stale-after-seconds",
+        type=positive_int,
+        default=int(os.getenv("ETL_STALE_AFTER_SECONDS", "120")),
+        help="Health becomes stale after this cursor/cycle age",
     )
 
     args = parser.parse_args(argv)
@@ -166,6 +194,8 @@ def main(argv=None, *, stop_event=None) -> int:
     args = parse_args(argv)
 
     stop = stop_event if stop_event is not None else Event()
+    status = ETLStatus(stale_after_s=args.stale_after_seconds)
+    http_server = None
 
     try:
         catalog = load_catalog()
@@ -174,14 +204,21 @@ def main(argv=None, *, stop_event=None) -> int:
             args.prometheus_url
         )
 
-        logger.info(
-            "ETL started: mode=%s interval=%ss "
-            "bootstrap=%s max_batch=%s",
-            "once" if args.once else "continuous",
-            args.interval,
-            args.bootstrap_windows,
-            args.max_batch_windows,
-        )
+        if not args.once:
+            http_server = start_metrics_server(
+                status,
+                args.metrics_host,
+                args.metrics_port,
+            )
+
+        logger.info(json.dumps({
+            "event": "etl_started",
+            "mode": "once" if args.once else "continuous",
+            "interval_seconds": args.interval,
+            "bootstrap_windows": args.bootstrap_windows,
+            "max_batch_windows": args.max_batch_windows,
+            "metrics_port": args.metrics_port if not args.once else None,
+        }, sort_keys=True))
 
         while not stop.is_set():
             cycle_started_at = wall_time()
@@ -194,25 +231,33 @@ def main(argv=None, *, stop_event=None) -> int:
                     max_batch_windows=args.max_batch_windows,
                 )
 
+                cycle_finished_at = wall_time()
+                cycle_duration = max(0.0, cycle_finished_at - cycle_started_at)
+                status.record_success(result, cycle_duration)
                 log_result(result)
 
-            except (
-                PrometheusError,
-                psycopg.OperationalError,
-            ) as exc:
-
-                logger.error(
-                    "ETL cycle failed: %s: %s",
-                    type(exc).__name__,
-                    exc,
-                )
+            except Exception as exc:
+                cycle_finished_at = wall_time()
+                cycle_duration = max(0.0, cycle_finished_at - cycle_started_at)
+                if isinstance(exc, PrometheusError):
+                    component = "prometheus"
+                elif isinstance(exc, psycopg.Error):
+                    component = "postgres"
+                else:
+                    component = "etl"
+                status.record_failure(component, cycle_duration)
+                logger.error(json.dumps({
+                    "event": "etl_cycle_failed",
+                    "component": component,
+                    "error_type": type(exc).__name__,
+                }, sort_keys=True))
 
                 if args.once:
                     return 1
 
                 delay = delay_after_cycle(
                     started_at=cycle_started_at,
-                    finished_at=wall_time(),
+                    finished_at=cycle_finished_at,
                     interval_s=args.interval,
                     align_second=args.align_second,
                 )
@@ -226,28 +271,34 @@ def main(argv=None, *, stop_event=None) -> int:
             # Catch up faster when historical windows remain.
             delay = delay_after_cycle(
                 started_at=cycle_started_at,
-                finished_at=wall_time(),
+                finished_at=cycle_finished_at,
                 interval_s=args.interval,
                 align_second=args.align_second,
                 backlog=result.remaining_windows > 0,
             )
 
-            logger.debug(
-                "Next ETL cycle in %.2f seconds",
-                delay,
-            )
+            logger.debug(json.dumps({
+                "event": "etl_cycle_scheduled",
+                "delay_seconds": round(delay, 3),
+            }, sort_keys=True))
 
             stop.wait(delay)
 
     except KeyboardInterrupt:
-        logger.info("Keyboard interrupt received")
+        logger.info(json.dumps({"event": "etl_interrupt_received"}))
 
-    except Exception:
-        logger.exception("Fatal ETL error")
+    except Exception as exc:
+        logger.error(json.dumps({
+            "event": "etl_fatal_error",
+            "error_type": type(exc).__name__,
+        }, sort_keys=True))
         return 1
 
     finally:
-        logger.info("ETL stopped")
+        if http_server is not None:
+            http_server.shutdown()
+            http_server.server_close()
+        logger.info(json.dumps({"event": "etl_stopped"}))
 
     return 0
 

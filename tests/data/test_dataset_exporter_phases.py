@@ -12,6 +12,7 @@ import test_dataset_exporter as base
 
 from data.datasets.dataset_exporter import (
     DatasetExportError,
+    build_manifest,
     export_dataset,
     sha256_file,
 )
@@ -221,6 +222,60 @@ class TestDatasetExporterPhases(unittest.TestCase):
                 == "excluded"
                 for row in rows
             )
+        )
+
+    def test_manifest_records_policy_excluded_cf6c_metadata(self):
+        cf6c = "88cf4ab0-130c-464b-80b0-e3dc54e69e1e"
+        source_run = self.snapshot.runs[0]
+        run = replace(
+            source_run,
+            run_id=cf6c,
+            scenario="container_failure_validation",
+        )
+        snapshot = replace(
+            self.snapshot,
+            runs=[run],
+            features=[self.snapshot.features[0]],
+        )
+        assignments = label_windows(
+            [snapshot.features[0].as_window()],
+            [run],
+            {
+                cf6c: RunApproval(
+                    label="anomaly",
+                    evidence_ref="synthetic-test-evidence",
+                    config_hash_verified=True,
+                ),
+            },
+        )
+        result = split_dataset(snapshot, assignments, self.fixture.config)
+
+        manifest = build_manifest(
+            snapshot,
+            result,
+            "dataset-v2-cf6c-audit",
+            self.fixture.revision,
+            {},
+            {},
+        )
+
+        self.assertEqual(manifest["runs"], [])
+        self.assertEqual(
+            manifest["split_policy"]["excluded_run_ids"],
+            [cf6c],
+        )
+        self.assertEqual(
+            manifest["excluded_runs"],
+            [{
+                "run_id": cf6c,
+                "reason": "policy_excluded_cf6c",
+                "target_id": run.target_id,
+                "scenario": "container_failure_validation",
+                "status": run.status,
+                "start_utc": run.start_utc.isoformat(),
+                "end_utc": run.end_utc.isoformat(),
+                "config_hash": run.config_hash,
+            }],
         )
 
     def test_manifest_phase_statistics(self):

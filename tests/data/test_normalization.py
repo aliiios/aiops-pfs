@@ -197,11 +197,14 @@ class TestNormalization(unittest.TestCase):
 
         samples["cpu_pct"][END - 50] = 21.0
 
-        row = self.build(samples)
+        with self.assertLogs(
+            "data.etl.normalization", level="WARNING"
+        ):
+            row = self.build(samples)
 
         self.assertEqual(row["quality"], "valid")
         self.assertEqual(row["cpu_pct"], 5.0)
-        self.assertEqual(row["counts"]["cpu_pct"], 5)
+        self.assertEqual(row["counts"]["cpu_pct"], 4)
 
     def test_unaligned_window(self):
 

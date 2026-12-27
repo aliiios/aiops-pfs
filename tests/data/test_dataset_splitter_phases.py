@@ -161,6 +161,34 @@ class TestDatasetSplitterPhases(unittest.TestCase):
 
         return snapshot, assignments
 
+    def test_cf6c_run_is_excluded_from_every_partition(self):
+        snapshot, assignments = self.case(150)
+        cf6c = "88cf4ab0-130c-464b-80b0-e3dc54e69e1e"
+        snapshot = replace(
+            snapshot,
+            runs=[replace(snapshot.runs[0], run_id=cf6c)],
+        )
+        assignments = [
+            replace(assignment, run_id=cf6c)
+            for assignment in assignments
+        ]
+
+        result = split_dataset(snapshot, assignments, self.config)
+
+        self.assertEqual(result.total_rows, 0)
+        self.assertEqual(result.run_partitions, {})
+        self.assertEqual(
+            result.exclusion_counts,
+            {"policy_excluded_cf6c": len(assignments)},
+        )
+        self.assertTrue(
+            all(
+                item.assignment.run_id == cf6c
+                and item.reason == "policy_excluded_cf6c"
+                for item in result.excluded_rows
+            )
+        )
+
     def test_mixed_labels_in_validation(self):
 
         snapshot, assignments = self.case(150)
