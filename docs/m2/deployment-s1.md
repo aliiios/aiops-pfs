@@ -316,3 +316,7 @@ to validate this procedure.
 
 
 Do not commit .env files, pgpass, passwords, private keys or database dumps.
+
+## ETL observability rollout
+
+The [27 December audit](etl-operational-audit-20261227.md) confirms revision `0c8917a`, port 9108 internal and the `etl` alias on `aiops-s1_default`. M1 owns the shared scrape.

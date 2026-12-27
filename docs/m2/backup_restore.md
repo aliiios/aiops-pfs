@@ -664,9 +664,9 @@ AIOPS_DOCKER_SUDO=1 \
   bash test_disposable_scenarios.sh
 ```
 
-CloudLab evidence:
+Local repetition on 27 December 2026:
 
-[Disposable scenario results](evidence/disposable-scenarios-cloudlab.log)
+[Disposable scenario results](evidence/disposable-scenarios-local-20261227.log)
 
 These scenarios are M2 resilience tests.
 

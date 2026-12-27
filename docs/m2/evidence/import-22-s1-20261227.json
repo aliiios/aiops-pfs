@@ -1,0 +1,47 @@
+{
+  "confirmed_after_transaction": {
+    "done": 22
+  },
+  "expected_runs": 22,
+  "idempotent_replay": {
+    "inserted": 0,
+    "unchanged": 22,
+    "updated": 0
+  },
+  "idempotent_replay_after_commit": {
+    "inserted": 0,
+    "unchanged": 22,
+    "updated": 0
+  },
+  "import_result": {
+    "inserted": 22,
+    "unchanged": 0,
+    "updated": 0
+  },
+  "lot_id_sha256": "b9735339fed19836b9ad3ec943359bf702402372c6394dc949d320c570eaad71",
+  "mode": "apply",
+  "observed_utc": "2026-12-27T20:26:02.058817+00:00",
+  "preexisting_rows": 0,
+  "scenarios": {
+    "healthy_variable": 20,
+    "ram_pressure": 2
+  },
+  "snapshot_sha256": "a079e07f3e45273525b953edc259dc5cce9f9e3d1beb262dea5f281bec23374b",
+  "staged_files_verified": 68,
+  "backup": {
+    "event": "backup_verified",
+    "backup_id": "aiops-20261227T200000Z-2170354",
+    "snapshot_utc": "2026-12-27T20:00:00.497768Z",
+    "duration_s": 1,
+    "tables": 8,
+    "features": 40856,
+    "verified_files": 4
+  },
+  "backup_s2_encrypted_sha256_verified": true,
+  "source_artifact_hashes_verified": 124,
+  "total_done": 173,
+  "total_aborted": 5,
+  "cf6c_rows": 0,
+  "source_manifest_commit": "b160bfb5427d4d060492edde36f34f52e168f6ab",
+  "repository_baseline": "0c8917aa60be60f701980926d09d3843f856031d"
+}

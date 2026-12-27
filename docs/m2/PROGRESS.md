@@ -1,5 +1,113 @@
 # PFS AIOps M2 — suivi de conformité Niveau 1
 
+## Qualification et issue #15 — 2026-12-27
+
+- [#15 clôturée](https://github.com/aliiios/aiops-pfs/issues/15#issuecomment-8129964112)
+  après rapprochement du code, des preuves S1 et des checks de #76.
+  Pytest ciblé : 18 réussis. Contrôle de 73 événements structurés
+  S1 : zéro occurrence de mot de passe configuré ou d’URI PostgreSQL
+  avec identifiants. Scrape partagé sous responsabilité M1.
+- Qualification du manifeste #79 à `b160bfb` et PostgreSQL READ ONLY
+  à 20:39:33 UTC. 174 UUID, 161 candidats sains à couverture complète
+  et 5 nouveaux candidats CPU/RAM avec baseline/fault exploitables.
+  Quatre approbations historiques conservées et CF6C exclu.
+  [Matrice et proposition J10](j10-qualification-20261227.md).
+- [Revue M2 de #70](https://github.com/aliiios/aiops-pfs/pull/70#pullrequestreview-6523639342)
+  sur SQL v1, embargo 660 s, phases et protection du test held-out.
+  Neuf UUID proposés pour lab_api. Host, réseau, disque et interruption
+  restent à couvrir. [Protocole de mesure saine](etl-healthy-validation.md)
+  prêt à utiliser sur une période qualifiée.
+- #80 attend la revue M4. #81 attend les revues sur la version courante.
+  Aucun redéploiement, nouvel import, gel J10 ou test répété de #80/#81.
+
+## Suivi incrémental — 2026-12-27 vers 20:26 UTC
+
+- `git fetch origin` a confirmé `0c8917a`. #80 a 5/5 checks verts
+  et attend M4. #81 a reçu l’approbation M1 à `b8419ed`, avec 5/5
+  checks sur cette révision. Les revues M3/M4 sont encore demandées.
+  Aucune demande de changes ni discussion ouverte sur ces deux PRs.
+- #77 reste à `2f33fe9`. La comparaison à trois voies confirme
+  que les chemins de #74 prennent leur contenu de main. Le
+  conflit dans `.github/workflows/ci.yml` est confirmé, et la
+  [revue existante](https://github.com/aliiios/aiops-pfs/pull/77#pullrequestreview-6522371430)
+  a été corrigée sans approbation. #79, #68, #69 et #70 n’ont pas
+  de nouveau head. #13, #15 et #16 restent ouvertes.
+- Import conditionnel des 22 runs terminé sur S1. Snapshot privé,
+  124 hashes sources et 68 fichiers de staging revérifiés, contrôle
+  du backup S1 4/4 et checksum chiffré S2, dry-run 0 ID présent,
+  22 inserts, rejeu après commit 22 inchangés, total 173 done et
+  5 aborted, CF6C absent. [Reçu](evidence/import-22-s1-20261227.json).
+- Audit S1/S3 : aucun inbox ni timer de synchronisation/import
+  observé. L’ETL est healthy. Prometheus ne scrute toujours pas
+  le port 9108. Aucun redéploiement ni répétition de tests lourds.
+- SQL READ ONLY et logs agrégés : premier lot de 240 lignes
+  sur 60 minutes, cohérent avec le bootstrap. La lacune historique
+  est contiguë. Couverture récente de continuité 58/58 par cible.
+  p95 récent du lag 0 s, fraîcheur au log 18,078844 s, arrivée
+  persistée 18,063400 s. Catalogue sain récent vide. Les critères
+  PDF restent limités aux périodes qualifiées.
+  [Mesures](evidence/etl-coverage-followup-20261227.json).
+- Étapes restantes : les revues #80/#81, le scrape et #77 côté M1,
+  puis la qualification M1/M3 des nouveaux runs avec le protocole
+  existant. [Suivi #13](https://github.com/aliiios/aiops-pfs/issues/13#issuecomment-8129711505).
+
+## Audit de finalisation — 2026-12-27 UTC
+
+- Audit de tous les worktrees, authentification GitHub
+  `Andahmou-Mouatassime`, `git fetch origin` et PDF p. 6, 10–12,
+  14–18 et 20. `origin/main` observé à `0c8917a`. #62, #73, #74,
+  #75 et #76 fusionnées. #68/`0c8a215` et #69/`ee11b17` gardent
+  les demandes de changements. #70 ouverte et approuvée par M1.
+  #77/`2f33fe9` reste conflictuelle sur le workflow CI. Le diff de
+  #77 préserve le changement counts de #74. Les 9 tests sender/worker
+  #77 repassent avec rsync/rrsync et persistance simulée.
+- S1 à la révision `0c8917a`. Les sondes internes HTTP 200 et les
+  requêtes SQL `BEGIN READ ONLY` confirment 27 → 29 cycles réussis,
+  zéro erreur, curseur 19:54 → 19:56 UTC et 40 836 clés distinctes sur
+  40 836 lignes. Le suivi #76 signale l’alias réseau à M1.
+  [Preuve](evidence/etl-s1-20261227.json).
+- Couverture saine historique vérifiée à 19:58 UTC. 128/177 = 72,32 %,
+  dont 49 fenêtres absentes sur un run. Les délais SQL p95 par run sont
+  consignés séparément. Sur 32 commits de cycle S1 (curseurs 19:29 à 20:00
+  UTC), le p95 de l’écart dernière fenêtre fermée → cursor valait 0 s.
+  Cette série d’exploitation ne porte pas de qualification saine par run.
+- Backup `aiops-20261227T193000Z-2161734`, vérification S1 4/4,
+  copies S2 et poste SHA-256 valides, derniers jobs backup/réplication
+  et offsite réussis. Le suivi M4 est poussé à `3d3e33e` sur
+  `fix/m2-restore-api-grants`, PR #80, revue M4 demandée. Contrôles
+  Bash, tests rétention 6/6, offsite 6/6 et validation ciblée sur
+  PostgreSQL 17 isolé réussis.
+- Suite data sur `0c8917a` : 229 réussis, 10 ignorés par défaut.
+  La première exécution confinée a échoué sur l’ouverture des sockets.
+  La relance autorisée a réussi. `run_schema_smoke.sh` a passé les
+  migrations, fixtures, contraintes et droits. Relance avec
+  `M2_RUN_PG_INTEGRATION=1 M2_TEST_PG_PORT=25432` réussie, dont
+  reprise ETL 1/1 et import PostgreSQL 9/9 (rollback/rejeu inclus).
+- Scénarios isolés par `test_disposable_scenarios.sh`, passés en local
+  à 19:58 UTC. Quota de 32 Mio, pic 81,25 %, récupération à 0 %.
+  DB temporaire sur réseau interne et sans port, 3/3 lignes et checksum
+  concordants après arrêt/reprise. [Trace](evidence/disposable-scenarios-local-20261227.log).
+- #79 approuvée pour le manifeste `b160bfb`. 22 runs proposés, 124
+  hashes vérifiés sur S3, 0/22 présents en base. L’audit S1 observe
+  151 runs done, 5 aborted, CF6C absent et aucun inbox `incoming`.
+  Aucun timer de transfert/import M1/M2 observé. Le candidat S2
+  conserve ses 8 sommes valides et ses 77 fenêtres.
+- Suite concrète : M1 intègre le scrape et résout #77. M1/M3 valident
+  les phases, approbations et bornes J10. Une écriture du lot de 22
+  exige un staging stable et l’accord explicite du propriétaire.
+  M4 doit relire #80. #13 et #16 restent ouvertes.
+
+- #78 approuvée à `e9b91b4` après build local et smoke en conteneur
+  sans port publié. Python 3.12.16, UID 65534, HTTP 200 sur /,
+  /health et /metrics. Le scan Trivy est rapporté par l’auteur.
+- Livraison documentaire [#81](https://github.com/aliiios/aiops-pfs/pull/81)
+  ouverte avec revue M1/M3/M4, branche `docs/m2-final-handoff`, premier
+  commit `b9ba391`. L’audit S2 confirme trois runs disjoints et des
+  écarts de 3 720 s et 1 680 s entre partitions. Le SELECT de #80
+  confirme les privilèges effectifs sur S1 (READ ONLY).
+
+## Historique des opérations
+
 ## Mise à jour prioritaire — 2026-12-27
 
 - PR #74 : fusionnée dans main, contrat counts ETL/M3 intégré.

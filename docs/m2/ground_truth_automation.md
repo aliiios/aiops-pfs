@@ -107,3 +107,21 @@ identifié CF6C (`88cf4ab0-130c-464b-80b0-e3dc54e69e1e`); le sender le garde
 sous `.audit/<uuid>` hors inventaire actif et le splitter M2 l’exclut aussi
 par défaut. Ses métadonnées restent conservées pour audit. Tout autre scénario
 ambigu reste exclu jusqu’à décision M1/M3.
+
+## CloudLab audit, 27 December
+
+No transfer/import timer or incoming inbox was observed. The existing staging root is mode 0700, owned by `rssp:rssp`. #77 at `2f33fe9` conflicts with main in the shared CI workflow. See the [22 pending runs](dataset-readiness-20261227.md) for the source verification.
+
+### Après l’import ponctuel de 20:26 UTC
+
+L’inbox reste absent et aucune unité sender/worker n’est installée dans
+les contrôles S1/S3. L’import autorisé a utilisé un snapshot ponctuel
+privé avec validation par le parseur M2 et transaction verrouillée.
+Il n’a créé aucun service, timer, compte ni ACL.
+
+Pour la mise en service, M1 résout le conflit CI de #77, confirme le compte
+de transport et la clé d’hôte, puis prépare l’inbox restreint. Avec M2,
+contrôler les droits du conteneur lecteur, effectuer une génération
+ponctuelle et vérifier le marqueur, l’inventaire et le résultat du rejeu.
+Activer les timers seulement après validation de ces étapes et de
+l’autorisation CloudLab.

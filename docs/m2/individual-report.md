@@ -1,61 +1,214 @@
-# Bilan individuel technique M2 — version de suivi
+# Bilan individuel technique — Membre 2
 
 **Auteur :** Andahmou-Mouatassime
 
-**Périmètre :** PostgreSQL, ETL, datasets/ground truth, sauvegarde et reprise
+**Projet :** PFS AIOps — Niveau 1
 
-**Date de mise à jour :** 2026-12-27
+**Périmètre :** Data Engineering et fiabilité des données
 
-Ce bilan résume les faits actuellement vérifiés. Il pourra être adapté au
-gabarit académique demandé par l’encadrant; aucun gabarit ou barème final n’a
-été fourni dans le dépôt.
+**Date :** 2026-12-27
 
-## Contributions et état des preuves
+## 1. Mission
 
-| Domaine | Développé | Tests exécutés | Validé/déployé | Limite restante |
-|---|---|---|---|---|
-| PostgreSQL et ETL transactionnel | Schéma v1, migrations, rôles/vues, upsert/checkpoint atomique, lots bornés et replay | Tests de contrat, unité et intégration sur PostgreSQL jetable/CI | Les tables et services sont utilisés sur S1; sauvegarde/restauration indépendante vérifiée | Les seuils d’exploitation de couverture et lag p95 doivent être mesurés continuellement |
-| Import ground truth | Import transactionnel/idempotent, réconciliation des statuts, sender/worker proposés | 216 tests data passés sur la branche candidate; CI #75 5/5 verte | Import autorisé : 148 inserts, une transition `running → done`; rejeu 149 inchangés | Sender et timer CloudLab non déployés; configuration M1 attendue |
-| Dataset | Pipeline immuable, splits chronologiques, audit d’exclusions, manifest, SHA-256, data card et dictionnaire | Contrôles qualité/fuite et loader actuel #68 exécutés | Candidat vérifié sur node-0 et node-1; 8/8 sommes valides | 77 fenêtres du pilote ne suffisent pas à l’évaluation finale; aucune nouvelle approbation de run |
-| Sauvegarde/restauration | Scripts, rétention et runbooks dans les changements M2 dédiés | Restore isolée, checksums/tables/cursors/grants | RPO 1 315.519 s; RTO 10 s sur la preuve du 26 décembre | PR #62 ouverte; une preuve ne remplace pas la surveillance répétée |
-| Santé/metrics ETL (#15) | `/health`, `/metrics`, métriques de cycles/cursor/rows/dépendances, healthcheck Compose | Suite data locale, tests HTTP et intégration CI en attente | Aucun déploiement CloudLab effectué | CI issue #15, revue M1 et configuration scrape Prometheus requises |
+Ma responsabilité consiste à assurer la collecte, la transformation,
+le stockage, la qualité et la disponibilité des données utilisées
+par les composants ML, API et monitoring du projet.
 
-## Dataset et protocole
+Le périmètre comprend PostgreSQL, le pipeline ETL, les contrats SQL,
+la gestion du ground truth, les datasets versionnés, la rétention
+et la restauration des données.
 
-Le candidat `cloudlab-lab-api-20261227-candidate-v1` couvre
-`s3.lab-api` et contient 8 904 fenêtres source (8 903 valides, une partielle),
-77 fenêtres approuvées (train 10, validation 59, test 8) et 8 827 exclusions.
-Le test actuel n’est pas un jeu final représentatif. Les nouveaux runs importés
-ne sont pas couverts par les quatre approbations existantes. Les données brutes
-restent sur les hôtes privés et ne sont pas versionnées dans Git. CF6C demeure
-non identifié; aucun label n’est déduit du nom de scénario.
+## 2. Contributions techniques
 
-## Principaux commits et PRs
+### PostgreSQL et contrats
 
-- #62 backup/restore : HEAD observé `7df627b`, ouverte, approuvée par M1,
-  revues M3/M4 demandées.
-- #74 counts ETL/M3 : `0ebc762`, ouverte; revue M3 attendue.
-- #75 ground truth/dataset/automatisation/documentation : HEAD observé
-  `45a8643`, CI 5/5 verte, revue M3 demandée; timer non activé.
-- Observabilité #15 : branche `feat/m2-etl-observability` depuis
-  `origin/main`; commits `9925d4e`/`edcf0d9`, PR #76 ouverte, CI 5/5 verte.
-  Pas encore déployé; configuration Prometheus et revue M1 attendues.
+- Schéma SQL versionné et migrations 001 à 005.
+- Contraintes, clés, indexes, vues et rôles applicatifs.
+- Contrat de consommation des features pour M3.
+- Gestion des données manquantes sans remplacement artificiel par zéro.
+- Validation des contraintes et des permissions en CI.
 
-## Ce que les preuves ne démontrent pas
+### Pipeline ETL
 
-- La couverture saine ≥95 %, le lag p95 ≤90 s et la détection stale récurrente
-  doivent être mesurés dans le protocole autorisé avec unités et dénominateurs.
-- L’acceptation du loader #68 confirme la compatibilité de cette version; elle
-  n’approuve pas le protocole d’évaluation ni les nouveaux labels.
-- Les unités systemd proposées ne démontrent pas leur fonctionnement sur
-  CloudLab puisqu’elles n’y sont ni installées ni activées.
-- Une CI verte ne remplace pas les revues M1/M3/M4 ni les preuves live.
+- Client Prometheus query_range avec retry borné.
+- Fenêtres de collecte de 60 secondes alignées sur UTC.
+- Normalisation, agrégation et classification de la qualité.
+- Upsert transactionnel et checkpoint durable.
+- Reprise après interruption et protection contre les doublons.
+- Correction du comptage des échantillons intégrée par la PR #74.
 
-## Prochaines étapes
+### Ground truth et datasets
 
-1. Finaliser et faire relire #15; M1 doit fournir le scrape Prometheus réel.
-2. Obtenir les approbations de runs et la décision CF6C de M1/M3 avant tout
-   nouvel usage ML; garder le candidat courant et ses preuves immuables.
-3. Attendre les revues de #62, #74 et #75 sans fusionner sans autorisation.
-4. Adapter ce bilan au barème de cours et compléter une démonstration croisée
-   ETL → PostgreSQL → dataset → restauration si le protocole le demande.
+- Import transactionnel et idempotent des métadonnées expérimentales.
+- Réconciliation des runs terminés et interrompus.
+- Séparation chronologique par run.
+- Exclusion des fenêtres incomplètes, non approuvées ou ambiguës.
+- Vérification de la provenance de configuration.
+- Manifest versionné, SHA-256, data card et dictionnaire.
+- Publication immuable des datasets.
+- Protection contre les changements de génération pendant l'import.
+
+### Sauvegarde et disaster recovery
+
+- Sauvegarde PostgreSQL et réplication sur S2.
+- Copie chiffrée hors CloudLab.
+- Vérification des archives par SHA-256.
+- Restauration dans une instance PostgreSQL isolée.
+- Contrôle des tables, cursors et privilèges.
+- Politique de rétention et scénarios de panne jetables.
+
+### Observabilité ETL
+
+- Endpoints internes /health et /metrics.
+- Healthcheck Compose.
+- Indicateurs de fraîcheur du cursor, lag et durées de cycle.
+- Compteurs de lignes insérées et mises à jour.
+- Observation distincte des dépendances PostgreSQL et Prometheus.
+- Conservation de l'état Prometheus lors des cycles sans requête.
+- Logs structurés sans exposition de credentials.
+
+## 3. Résultats vérifiés
+
+### Import des expériences
+
+| Indicateur | Résultat |
+|---|---:|
+| Nouvelles insertions | 148 |
+| Transition running vers done | 1 |
+| Conflits | 0 |
+| Enregistrements inchangés au rejeu | 149 |
+| Runs terminés lors de l'audit | 151 |
+| Runs interrompus | 5 |
+
+L'audit du 27 décembre confirme que les expériences actuellement
+importées ciblent s3.lab-api.
+
+Quatre runs possèdent une approbation de configuration vérifiée.
+Les 147 autres runs terminés ne disposent pas encore
+d'approbation enregistrée.
+
+Voir dataset-readiness-20261227.md.
+
+### Dataset candidat
+
+Version : cloudlab-lab-api-20261227-candidate-v1.
+
+| Indicateur | Résultat |
+|---|---:|
+| Fenêtres source | 8904 |
+| Fenêtres valides | 8903 |
+| Fenêtres partielles | 1 |
+| Train | 10 |
+| Validation | 59 |
+| Test | 8 |
+| Exclusions auditées | 8827 |
+| Checksums valides | 8/8 sur chaque noeud |
+
+Le dataset a été vérifié sur node-0 et node-1.
+
+Le candidat reste réservé aux tests d'intégration.
+Il ne constitue pas le dataset scientifique final J10.
+
+CF6C a été identifié et est exclu des futurs splits selon la
+politique implémentée. Le candidat publié reste immuable.
+
+### Restauration indépendante
+
+Preuve du 26 décembre 2026 :
+
+| Indicateur | Mesure | Objectif |
+|---|---:|---:|
+| RPO | 1315.519 s | <= 3600 s |
+| RTO | 10 s | <= 900 s |
+| Tables vérifiées | 8 | Concordance |
+| Feature rows restaurées | 35336 | Concordance |
+| Cursors restaurés | 2 | Concordance |
+
+La restauration a utilisé une copie chiffrée locale indépendante
+de CloudLab, avec vérification des privilèges et des checksums.
+
+Ces résultats concernent une restauration documentée et ne
+garantissent pas un RPO/RTO identique pour toutes les périodes.
+
+## 4. Validation automatisée
+
+- PR #75 : 220 tests data réussis, 10 tests PostgreSQL
+  ignorés dans le contexte local.
+- PR #76 : 212 tests data réussis, 10 tests PostgreSQL
+  ignorés dans le contexte local.
+- Intégration locale sender / worker : 9/9 avec rsync/rrsync
+  et persistance PostgreSQL simulée.
+- Tests offsite restore : 6/6.
+- Tests de rétention et scénarios jetables précédemment validés.
+- CI GitHub : cinq jobs réussis pour les PR #62, #75 et #76
+  lors des dernières vérifications.
+
+Les suites PostgreSQL d'intégration ont également réussi en CI.
+
+## 5. Traçabilité des contributions
+
+| PR | Contribution | Dernier état vérifié |
+|---|---|---|
+| #62 | Backup et restauration | Fusionnée à `0c8917a`, CI 5/5, M1/M3/M4 approuvent |
+| #80 | Privilèges de restauration M4 et shebangs | `3d3e33e`, CI 5/5, revue M4 demandée |
+| #74 | Correction du count ETL | Fusionnée |
+| #75 | Ground truth et datasets | Fusionnée |
+| #76 | Observabilité ETL | Fusionnée |
+
+Les contributions historiques couvrent également les migrations
+SQL, le client Prometheus, le contrat ML et le déploiement ETL.
+
+## 6. Choix techniques à expliquer
+
+- La transaction garantit la cohérence entre features et checkpoint.
+- L'idempotence permet le rejeu sans création de doublons.
+- Les NULL et indicateurs de qualité distinguent absence de mesure
+  et valeur numérique réelle.
+- Le split par run limite les fuites entre partitions.
+- Les labels proviennent des preuves expérimentales, pas des features.
+- La copie hors CloudLab réduit la dépendance à l'infrastructure.
+- RPO et RTO mesurent respectivement la perte potentielle de données
+  et le délai de reprise.
+
+## 7. Limites et travaux restants
+
+- Le dataset final J10 nécessite davantage d'approbations,
+  de preuves et de couverture expérimentale.
+- Le candidat de 77 fenêtres reste limité à l'intégration.
+- La couverture saine >= 95 % et le lag p95 <= 90 s doivent
+  être mesurés avec des dénominateurs et périodes explicites.
+- L’ETL S1 à `0c8917a` répond sur les deux endpoints internes. M1 doit intégrer le scrape partagé.
+- Le déploiement de la synchronisation automatique sur CloudLab
+  reste soumis à la coordination infrastructure.
+- Les expérimentations disque/DB doivent rester isolées de S1.
+- La revue finale et la démonstration collective restent à réaliser.
+
+## 8. Conclusion
+
+Le développement principal du périmètre M2 est réalisé et testé.
+
+Les garanties de stockage, de reprise, d'intégrité et de traçabilité
+ont été démontrées sur les périmètres documentés.
+
+La finalisation nécessite les validations opérationnelles,
+les données expérimentales approuvées et la coordination avec
+les autres membres, sans prétendre que les critères non mesurés
+sont déjà satisfaits.
+
+## 9. Documentation associée
+
+- [postgresql](postgresql.md)
+- [prometheus_client](prometheus_client.md)
+- [etl](etl.md)
+- [datasets](datasets.md)
+- [DATA_CARD](DATA_CARD.md)
+- [dataset_data_dictionary](dataset_data_dictionary.md)
+- [ground_truth_automation](ground_truth_automation.md)
+- [backup_restore_validation](backup_restore_validation.md)
+- [dataset-readiness-20261227](dataset-readiness-20261227.md)
+
+Ce bilan technique sera adapté au format académique final
+si un gabarit est fourni par l'encadrant.
+- [etl-operational-audit-20261227](etl-operational-audit-20261227.md)
+
+[Matrice des sept lots](PLAN.md) · [Démo et questions techniques](soutenance-m2.md)

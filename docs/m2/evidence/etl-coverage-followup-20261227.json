@@ -1,0 +1,33 @@
+{
+  "event_counts": {
+    "no_new_windows": 1,
+    "batch_committed": 58
+  },
+  "source": "ETL committed cycle logs with Docker UTC timestamps",
+  "qualified_healthy_run_ids": [],
+  "first_cursor_utc": "2026-12-27T19:29:00+00:00",
+  "last_cursor_utc": "2026-12-27T20:26:00+00:00",
+  "cycle_samples": 58,
+  "expected_minute_slots": 58,
+  "p95_ingestion_lag_s": 0.0,
+  "p95_cursor_age_at_log_s": 18.078844,
+  "approved_recent_runs": 0,
+  "historical_healthy_runs": 3,
+  "historical_valid": 128,
+  "historical_expected": 177,
+  "historical_absent": 49,
+  "historical_gap_run": "91918a28-1e4d-486e-bd25-9ef64cdaf124",
+  "historical_first_absent_window": "2026-12-20T16:57:00Z",
+  "historical_last_absent_window": "2026-12-20T17:45:00Z",
+  "first_batch": {
+    "insert_timestamp_utc": "2026-12-20T18:45:31.893996Z",
+    "first_window_utc": "2026-12-20T17:46:00Z",
+    "last_window_utc": "2026-12-20T18:45:00Z",
+    "window_count": 60,
+    "feature_rows": 240
+  },
+  "tsdb_oldest_observed": "2026-12-20T18:00:02Z",
+  "recent_expected_per_target": 58,
+  "recent_valid_per_target": 58,
+  "recent_p95_persisted_arrival_s_per_target": 18.0634
+}
