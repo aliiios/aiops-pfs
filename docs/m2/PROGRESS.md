@@ -249,7 +249,9 @@ Issues : #10, #11 et #12 fermées; #13 datasets/J10, #14 backup/restore, #15 Doc
   corruption de copie, absence d’import DB avant validation, exclusion CF6C
   des trois partitions et conservation de ses métadonnées dans le manifest.
   `unittest discover -s tests/data -p 'test_*.py'` : 220 tests passés,
-  10 ignorés (tests PostgreSQL désactivés). `git diff --check` passe.
+  10 ignorés (tests PostgreSQL désactivés). Le test M1 `test_m2_sync.py`,
+  exécuté avec le code worker #75 sur `PYTHONPATH` et rsync/rrsync locaux,
+  passe 9/9; DB mockée, aucun SSH/CloudLab. `git diff --check` passe.
 - #76 : un cycle `start=None` ne modifie plus l’état de disponibilité Prometheus
   ni `prometheus_last_observed`. Toute requête réussie ou échouée met à jour
   l’état up/down et son timestamp; un cycle sans requête conserve up/down/unknown.
@@ -276,8 +278,9 @@ Issues : #10, #11 et #12 fermées; #13 datasets/J10, #14 backup/restore, #15 Doc
   jobs #77 passaient, mais ne détectaient pas cette régression. Transport,
   marqueurs et exclusion sender CF6C sont compatibles sous l’unique service
   systemd documenté.
-- Code/tests #75 commit `dff579a` (`fix(m2): import stable ground truth generations`).
-  Code/tests #76 commit `fcb37bf`, documentation ETL `440f03b`; les deux
+- Code/tests #75 commit `dff579a` (`fix(m2): import stable ground truth generations`);
+  documents M2 de cette mise à jour committés dans `cb66c94`. Code/tests #76
+  commit `fcb37bf`, documentation ETL `440f03b`; les deux
   commits #76 préservent up/down/unknown et documentent le timestamp d’observation.
 - #62 est approuvée par M1 et M3; aucune review M4 n’est visible, donc la PR
   n’est pas prête à fusionner. #68 et #69 n’ont pas de commit après les demandes
