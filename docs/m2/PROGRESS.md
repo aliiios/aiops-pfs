@@ -159,7 +159,8 @@ Issues : #10, #11 et #12 fermées; #13 datasets/J10, #14 backup/restore, #15 Doc
   existantes. Le candidat conserve le pilote et ne constitue pas le gel J10.
 - Détail agrégé, dictionnaire, limites et checksums :
   `docs/m2/dataset-candidate-20261227.md` et
-  `docs/m2/dataset_data_dictionary.md`. Pas de données brutes CloudLab dans Git.
+  `docs/m2/dataset_data_dictionary.md`; data card ajoutée dans
+  `docs/m2/DATA_CARD.md`. Pas de données brutes CloudLab dans Git.
 
 ### Automatisation et validations locales
 
@@ -186,7 +187,10 @@ Issues : #10, #11 et #12 fermées; #13 datasets/J10, #14 backup/restore, #15 Doc
   validateurs/tests concernés; commentaire constructif #73 (`0504f37`) sur les
   validations simulées et le smoke live manquant. Aucun merge effectué.
 - Authentification `gh` vérifiée sous `Andahmou-Mouatassime` le 2026-12-27.
-- Prochaine étape : commit/push de cette branche et PR dédiée liée à #13;
+- PR #75 ouverte sur `feat/m2-ground-truth-sync` pour #13. Elle présente le
+  candidat comme provisoire; issue #13 à garder ouverte tant que l’apport M1,
+  les approbations M1/M3, l’intégration infra et le gel J10 ne sont pas validés.
+- Prochaine étape :
   demander à M1 le compte/chemin sender, restriction rrsync, propriétaire du
   staging, textfile collector et rythme. Demander à M1/M3 les approbations et
   le mapping CF6C. Le timer attend une validation d’infrastructure distincte.
