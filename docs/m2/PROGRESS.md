@@ -190,6 +190,9 @@ Issues : #10, #11 et #12 fermées; #13 datasets/J10, #14 backup/restore, #15 Doc
 - PR #75 ouverte sur `feat/m2-ground-truth-sync` pour #13. Elle présente le
   candidat comme provisoire; issue #13 à garder ouverte tant que l’apport M1,
   les approbations M1/M3, l’intégration infra et le gel J10 ne sont pas validés.
+- CI PR #75, run `52032769411`, terminée 5/5 verte : ML, API, Infrastructure,
+  PostgreSQL integration et Data. La CI PostgreSQL a réussi même si les 10
+  tests de repository étaient ignorés dans le run local sans DB.
 - Prochaine étape :
   demander à M1 le compte/chemin sender, restriction rrsync, propriétaire du
   staging, textfile collector et rythme. Demander à M1/M3 les approbations et
