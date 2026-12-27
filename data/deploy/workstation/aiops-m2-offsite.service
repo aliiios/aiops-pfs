@@ -1,0 +1,20 @@
+[Unit]
+Description=AIOps M2 encrypted off-CloudLab backup retrieval
+
+[Service]
+Type=oneshot
+
+WorkingDirectory=%h/Projects/aiops-pfs
+
+Environment=TZ=UTC
+
+ExecStart=/usr/bin/bash %h/Projects/aiops-pfs/data/backup/pull_backup_offsite.sh
+
+UMask=0077
+
+TimeoutStartSec=10min
+
+Nice=10
+
+StandardOutput=journal
+StandardError=journal

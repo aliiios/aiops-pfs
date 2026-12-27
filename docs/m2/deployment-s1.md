@@ -316,4 +316,3 @@ to validate this procedure.
 
 
 Do not commit .env files, pgpass, passwords, private keys or database dumps.
-

@@ -119,6 +119,9 @@ jobs:
         run: |
           "$RUNNER_TEMP/etl-venv/bin/python" -m unittest discover -s tests/data -p 'test_*.py' -v
 
+      - name: Test independent offsite restore path
+        run: python3 tests/data/test_offsite_restore.py -v
+
 
   postgres:
     name: PostgreSQL integration tests

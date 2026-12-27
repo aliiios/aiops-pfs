@@ -1,5 +1,26 @@
 # Plan M2 actualisé — Niveau 1 AIOps
 
+## Mise à jour prioritaire — 2026-12-27
+
+- PR #74 : fusionnée dans main, contrat counts ETL/M3 intégré.
+- PR #75 : approuvée par M1/M3 et fusionnée (84da373).
+- PR #76 : approuvée par M1 et fusionnée (5271a88).
+- PR #73 : fusionnée (8fd3c33).
+- PR #62 : approuvée par M1/M3 ; revue M4 encore attendue.
+- PR #77 : la régression counts précédemment signalée
+  n'est pas établie par le diff réel de la PR.
+  Un commentaire de correction a été publié.
+  La simulation de fusion révèle un conflit dans le workflow CI.
+- Issue #13 : dataset final J10 toujours en attente des approbations
+  par run et de la validation du protocole avec M1/M3.
+- Issue #15 : code intégré ; configuration Prometheus et validation
+  CloudLab à coordonner avec M1.
+- Issue #16 : documentation technique présente, finalisation restante.
+
+Cette mise à jour prévaut sur les anciens états de PR et de branches
+conservés ci-dessous à titre historique.
+
+
 Mise à jour : 2026-12-26  
 Référence de cadrage : AIOps_Niveau_1_Architecture_Repartition_14_Jours.pdf, ENSA Marrakech, 18 décembre 2026, 21 pages. Fichier local : ~/Projects/aiops-context/AIOps_Niveau_1_Architecture_Repartition_14_Jours.pdf. SHA-256 : 3c0a279029f01281613082613502a2f5a28a8a605ac246c23d3a3d3f33c449a3.
 

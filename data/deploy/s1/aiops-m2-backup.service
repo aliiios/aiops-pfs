@@ -1,0 +1,31 @@
+[Unit]
+Description=AIOps M2 PostgreSQL consistent backup
+After=docker.service
+Requisite=docker.service
+RequiresMountsFor=/srv/aiops
+ConditionPathIsMountPoint=/srv/aiops
+
+[Service]
+Type=oneshot
+
+User=rssp
+
+WorkingDirectory=/srv/aiops/m2/project
+
+Environment=TZ=UTC
+Environment=AIOPS_BACKUP_ROOT=/srv/aiops/m2/backups
+Environment=AIOPS_POSTGRES_CONTAINER=aiops-m2-s1-postgres-1
+
+ExecStart=/usr/bin/bash /srv/aiops/m2/project/data/backup/backup_postgres.sh
+
+UMask=0077
+
+TimeoutStartSec=15min
+
+Nice=10
+
+IOSchedulingClass=best-effort
+IOSchedulingPriority=6
+
+StandardOutput=journal
+StandardError=journal

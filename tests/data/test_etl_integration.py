@@ -66,7 +66,10 @@ class TestETLIntegration(unittest.TestCase):
 
         # Safety check: use only the local development DB.
         self.assertEqual(os.getenv("PGHOST"), "127.0.0.1")
-        self.assertEqual(os.getenv("PGPORT"), "15432")
+        self.assertEqual(
+            os.getenv("PGPORT"),
+            os.getenv("M2_TEST_PG_PORT", "15432"),
+        )
         self.assertEqual(os.getenv("PGDATABASE"), "aiops")
 
         catalog = load_catalog()
