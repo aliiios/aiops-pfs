@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 #
 # AIOps M2 - Autonomous encrypted backup replication S1 -> S2.
