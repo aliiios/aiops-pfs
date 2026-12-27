@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "AIOps lab-api release",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "service", "source", "commit", "ci_run", "ci_attempt", "release_run", "release_attempt", "version", "image", "scan"],
+  "properties": {
+    "schema_version": {"type": "integer", "const": 1},
+    "service": {"type": "string", "const": "lab-api"},
+    "source": {"type": "string", "const": "aliiios/aiops-pfs"},
+    "commit": {"type": "string", "pattern": "^[0-9a-f]{40}$", "maxLength": 40},
+    "ci_run": {"type": "integer", "minimum": 1},
+    "ci_attempt": {"type": "integer", "minimum": 1},
+    "release_run": {"type": "integer", "minimum": 1},
+    "release_attempt": {"type": "integer", "minimum": 1},
+    "version": {"type": "string", "pattern": "^v0\\.[1-9][0-9]*\\.[1-9][0-9]*(?![\\s\\S])", "maxLength": 128},
+    "image": {"type": "string", "pattern": "^ghcr\\.io/aliiios/aiops-lab-api@sha256:[0-9a-f]{64}$", "maxLength": 101},
+    "scan": {"type": "string", "const": "trivy-critical-passed"}
+  }
+}
