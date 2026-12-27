@@ -100,3 +100,15 @@ scrape_configs:
           service_id: "lab-api"
           kind: "container"
           env: "lab"
+
+  - job_name: "etl"
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["etl:9108"]
+        labels:
+          target_id: "s1.etl"
+          host_id: "s1"
+          hostname: "node0"
+          service_id: "etl"
+          kind: "container"
+          env: "stable"
