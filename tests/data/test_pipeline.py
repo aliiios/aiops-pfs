@@ -8,6 +8,7 @@ from unittest.mock import Mock, patch
 
 from data.etl.catalog import load_catalog
 from data.etl.pipeline import run_once
+from data.etl.repository import BatchWriteStats
 from data.etl.prometheus_client import PrometheusError
 
 
@@ -19,7 +20,10 @@ class TestPipeline(unittest.TestCase):
         self.client = Mock()
         self.repository = Mock()
 
-        self.repository.save_batch.return_value = 20
+        self.repository.save_batch_with_stats.return_value = BatchWriteStats(
+            inserted_rows=20,
+            affected_rows=20,
+        )
 
         self.now = datetime(
             2026, 12, 20, 4, 30, 30,
@@ -63,6 +67,7 @@ class TestPipeline(unittest.TestCase):
         self.assertEqual(result.checkpoint_after, self.latest)
         self.assertEqual(result.extracted_rows, 20)
         self.assertEqual(result.affected_rows, 20)
+        self.assertEqual(result.inserted_rows, 20)
         self.assertEqual(result.remaining_windows, 0)
 
         self.assertEqual(
@@ -77,7 +82,7 @@ class TestPipeline(unittest.TestCase):
             self.latest,
         )
 
-        self.repository.save_batch.assert_called_once_with(
+        self.repository.save_batch_with_stats.assert_called_once_with(
             self.rows,
             source="prometheus",
             expected_previous=None,
@@ -104,7 +109,7 @@ class TestPipeline(unittest.TestCase):
         self.assertEqual(result.start, previous + 60)
         self.assertEqual(result.end, self.latest)
 
-        self.repository.save_batch.assert_called_once()
+        self.repository.save_batch_with_stats.assert_called_once()
 
     @patch("data.etl.pipeline.extract_feature_batch")
     def test_bounded_batch(self, extract):
@@ -130,7 +135,7 @@ class TestPipeline(unittest.TestCase):
         self.assertEqual(result.checkpoint_after, self.latest)
 
         extract.assert_not_called()
-        self.repository.save_batch.assert_not_called()
+        self.repository.save_batch_with_stats.assert_not_called()
 
     @patch("data.etl.pipeline.extract_feature_batch")
     def test_prometheus_failure(self, extract):
@@ -140,14 +145,14 @@ class TestPipeline(unittest.TestCase):
         with self.assertRaises(PrometheusError):
             self.run_pipeline()
 
-        self.repository.save_batch.assert_not_called()
+        self.repository.save_batch_with_stats.assert_not_called()
 
     @patch("data.etl.pipeline.extract_feature_batch")
     def test_database_failure(self, extract):
         self.repository.get_checkpoint.return_value = None
         extract.return_value = self.rows
 
-        self.repository.save_batch.side_effect = RuntimeError(
+        self.repository.save_batch_with_stats.side_effect = RuntimeError(
             "Database unavailable"
         )
 

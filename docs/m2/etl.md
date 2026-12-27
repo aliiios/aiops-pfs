@@ -226,7 +226,74 @@ Events include:
 Temporary network and database connection failures are
 retried in continuous mode.
 
-## 13. Tests
+Cycle success and failure records are emitted as one-line JSON. Failure
+records contain a bounded component name and exception class only; raw exception
+messages, connection strings and credentials are not logged.
+
+## 13. Runtime health and Prometheus metrics
+
+In continuous mode the ETL process serves an internal HTTP listener on
+`0.0.0.0:9108` by default. It adds no host port mapping:
+
+- `GET /health` returns HTTP 200 only after a successful recent ETL cycle,
+  with both PostgreSQL and Prometheus last observed available and the cursor
+  no older than the configured threshold. Startup, a failed latest cycle,
+  either unavailable dependency, or stale cycle/cursor returns HTTP 503.
+- `GET /metrics` returns Prometheus text exposition. Unknown timestamps are
+  `-1` until observed; this is documented rather than represented as zero.
+- Other paths return 404. The listener emits no per-request access logs.
+
+The default stale threshold is 120 seconds. M1 can override the listener and
+threshold with `ETL_METRICS_HOST`, `ETL_METRICS_PORT`, and
+`ETL_STALE_AFTER_SECONDS`; matching CLI options are available. The ETL Compose
+service exposes port 9108 only to its Docker networks, not to a host interface.
+The current service joins M1's external monitoring network, so the proposed
+Prometheus scrape target is `etl:9108` from that network. M1 must add the job
+to the authoritative Prometheus configuration, select labels/interval and
+reload it through M1's existing reviewed process. M2 does not change the
+shared Prometheus service.
+
+Illustrative scrape stanza for M1 review (merge into the existing config;
+do not install it independently):
+
+```yaml
+scrape_configs:
+  - job_name: aiops-etl
+    static_configs:
+      - targets: ["etl:9108"]
+```
+
+M1 must confirm that Prometheus shares the Compose monitoring network and
+that its configuration/reload procedure accepts this target. The example
+intentionally omits team-specific labels and interval policy.
+
+Metrics include:
+
+| Metric | Meaning |
+|---|---|
+| `aiops_etl_last_successful_cycle_timestamp_seconds` | Completion time of the last successful cycle, including a no-new-window cycle. |
+| `aiops_etl_last_successful_ingestion_timestamp_seconds` | Completion time of the last cycle that extracted rows or advanced the cursor. |
+| `aiops_etl_cycle_duration_seconds` | Process-local duration sum/count; `aiops_etl_cycle_duration_last_seconds` is the most recent duration. |
+| `aiops_etl_rows_inserted_total`, `aiops_etl_rows_updated_total` | Process-local inserts and changed existing rows. Counts are measured transactionally before the upsert. |
+| `aiops_etl_rows_affected_total`, `aiops_etl_rows_extracted_total` | Changed DB rows and extracted source rows, respectively. |
+| `aiops_etl_errors_total{component=...}` | Failed cycles grouped by `postgres`, `prometheus` or `etl`; no run IDs or error strings. |
+| `aiops_etl_postgresql_up`, `aiops_etl_prometheus_up` | Last observed availability; `-1` means not observed in this process. |
+| `aiops_etl_prometheus_last_observed_timestamp_seconds` | Timestamp of the last successful or failed Prometheus request; idle cycles do not advance it. |
+| `aiops_etl_ingestion_lag_seconds`, `aiops_etl_cursor_freshness_seconds`, `aiops_etl_stale` | Window lag, cursor age and stale state. |
+
+A no-new-window cycle remains a successful ETL cycle and renews the cycle
+health timestamp, but it performs no Prometheus request. It therefore preserves
+the last dependency state (`up`, `down` or `unknown`) and does not renew the
+Prometheus observation timestamp. A successful query-range request marks it
+`up`; a Prometheus request failure marks it `down`.
+
+`aiops_etl_prometheus_last_observed_timestamp_seconds` records the time of the
+last successful or failed Prometheus request. Counters and timestamps are
+process-local and reset after a container restart. Prometheus `up` independently
+reports scrape reachability. Do not sum process counters across restarts
+without applying counter-reset-aware PromQL.
+
+## 14. Tests
 
 Unit tests:
 
@@ -254,7 +321,7 @@ Validation results:
 - Atomic rollback verified.
 - Incremental checkpoint verified.
 
-## 14. Real CloudLab recovery evidence
+## 15. Real CloudLab recovery evidence
 
 Date: 2026-12-20 (UTC).
 
@@ -282,6 +349,18 @@ After connectivity was restored, the ETL recovered:
 
 The recovered batch covered every expected target and
 window in the tested interval.
+
+## 16. Issue #15 validation record (2026-12-27)
+
+The observability implementation adds HTTP health and metrics, Compose health
+checks, cursor freshness and lag, process-local cycle/row/error counters,
+separate PostgreSQL/Prometheus availability, and structured redacted logs.
+Local verification on the dedicated branch ran 209 data tests successfully;
+10 PostgreSQL integration tests were skipped by the local configuration. The
+ETL Docker image built and its CLI help smoke check included the new listener
+options. Compose configuration validation passed using disposable placeholder
+values. No CloudLab service or shared Prometheus scrape configuration was
+changed. The issue #15 PR CI and M1 scrape review remain the deployment gates.
 
 No manual checkpoint adjustment was required.
 

@@ -25,6 +25,7 @@ class TestMain(unittest.TestCase):
             affected_rows=4,
             quality_counts={"valid": 4},
             remaining_windows=0,
+            inserted_rows=4,
         )
 
     def test_default_arguments(self):
@@ -59,14 +60,15 @@ class TestMain(unittest.TestCase):
     @patch("data.etl.main.run_cycle")
     def test_once_prometheus_failure(self, cycle, catalog):
         cycle.side_effect = PrometheusError(
-            "Prometheus unavailable"
+            "Prometheus unavailable at https://user:secret@example.invalid"
         )
 
-        with self.assertLogs(level="ERROR"):
+        with self.assertLogs(level="ERROR") as captured:
             code = main(["--once"])
 
         self.assertEqual(code, 1)
         cycle.assert_called_once()
+        self.assertNotIn("secret", "\n".join(captured.output))
 
     @patch("data.etl.main.load_catalog")
     @patch("data.etl.main.run_cycle")
@@ -96,7 +98,8 @@ class TestMain(unittest.TestCase):
         with self.assertLogs(level="INFO"):
             code = main(
                 ["--interval", "60",
-                 "--align-second", "18"],
+                 "--align-second", "18",
+                 "--metrics-port", "0"],
                 stop_event=stop,
             )
 
@@ -115,7 +118,7 @@ class TestMain(unittest.TestCase):
 
         with self.assertLogs(level="INFO"):
             code = main(
-                ["--interval", "60"],
+                ["--interval", "60", "--metrics-port", "0"],
                 stop_event=stop,
             )
 
@@ -138,7 +141,7 @@ class TestMain(unittest.TestCase):
 
         with self.assertLogs(level="INFO"):
             code = main(
-                ["--interval", "10"],
+                ["--interval", "10", "--metrics-port", "0"],
                 stop_event=stop,
             )
 
