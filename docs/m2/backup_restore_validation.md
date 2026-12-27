@@ -3,9 +3,7 @@
 ## État
 
 La procédure complète, les contrôles de droits et les scripts versionnés sont
-portés par la PR [#62](https://github.com/aliiios/aiops-pfs/pull/62), encore
-ouverte et non fusionnée. Ce document consigne les résultats déjà vérifiés;
-il ne remplace pas la procédure d’exploitation de cette PR.
+intégrés par la [PR #62](https://github.com/aliiios/aiops-pfs/pull/62) à `0c8917a`. Voir le [runbook](backup_restore.md).
 
 ## Preuve de restauration indépendante
 
@@ -43,3 +41,19 @@ démontre pas à elle seule la restauration de chaque période, la persistance
 après reboot de tous les timers, ni un RPO/RTO récurrent. Aucun test de panne
 ou de restauration n’est autorisé sur la production CloudLab par cette
 documentation.
+
+## Audit du 27 décembre
+
+`aiops-20261227T193000Z-2161734`, snapshot 19:30:00.497366 UTC.
+S1 : 4/4 SHA-256, 8 tables, 40 736 features, métadonnées cursors et
+en-tête d’archive validés. S2 et poste : `sha256sum -c SHA256SUMS`
+valide sur la copie chiffrée. Backup, réplication et offsite ont
+terminé avec le code 0 à 19:30:01, 19:55:00 et 19:47:07 UTC.
+Les entrées filtrées du journal consultées étaient de priorité 5 ou 6.
+
+La [PR #80](https://github.com/aliiios/aiops-pfs/pull/80) ajoute les
+contrôles du compte API et de la RLS. La requête passe sur PostgreSQL 17
+jetable à partir des migrations 001–005. Elle rejette un grant DELETE API
+excédentaire ou une RLS désactivée. Syntaxe Bash, rétention 6/6 et offsite
+6/6 ont réussi. La preuve complète de restauration du 26 décembre est
+antérieure à ce suivi.

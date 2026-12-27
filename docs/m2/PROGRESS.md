@@ -1,5 +1,53 @@
 # PFS AIOps M2 — suivi de conformité Niveau 1
 
+## Audit de finalisation — 2026-12-27 UTC
+
+- Audit de tous les worktrees, authentification GitHub
+  `Andahmou-Mouatassime`, `git fetch origin` et PDF p. 6, 10–12,
+  14–18 et 20. `origin/main` observé à `0c8917a`. #62, #73, #74,
+  #75 et #76 fusionnées. #68/`0c8a215` et #69/`ee11b17` gardent
+  les demandes de changements. #70 ouverte et approuvée par M1.
+  #77/`2f33fe9` reste conflictuelle sur le workflow CI. Le diff de
+  #77 préserve le changement counts de #74. Les 9 tests sender/worker
+  #77 repassent avec rsync/rrsync et persistance simulée.
+- S1 à la révision `0c8917a`. Les sondes internes HTTP 200 et les
+  requêtes SQL `BEGIN READ ONLY` confirment 27 → 29 cycles réussis,
+  zéro erreur, curseur 19:54 → 19:56 UTC et 40 836 clés distinctes sur
+  40 836 lignes. Le suivi #76 signale l’alias réseau à M1.
+  [Preuve](evidence/etl-s1-20261227.json).
+- Couverture saine historique vérifiée à 19:58 UTC. 128/177 = 72,32 %,
+  dont 49 fenêtres absentes sur un run. Les délais SQL p95 par run sont
+  consignés séparément. Sur 32 commits de cycle S1 (curseurs 19:29 à 20:00
+  UTC), le p95 de l’écart dernière fenêtre fermée → cursor valait 0 s.
+  Cette série d’exploitation ne porte pas de qualification saine par run.
+- Backup `aiops-20261227T193000Z-2161734`, vérification S1 4/4,
+  copies S2 et poste SHA-256 valides, derniers jobs backup/réplication
+  et offsite réussis. Le suivi M4 est poussé à `3d3e33e` sur
+  `fix/m2-restore-api-grants`, PR #80, revue M4 demandée. Contrôles
+  Bash, tests rétention 6/6, offsite 6/6 et validation ciblée sur
+  PostgreSQL 17 isolé réussis.
+- Suite data sur `0c8917a` : 229 réussis, 10 ignorés par défaut.
+  La première exécution confinée a échoué sur l’ouverture des sockets.
+  La relance autorisée a réussi. `run_schema_smoke.sh` a passé les
+  migrations, fixtures, contraintes et droits. Relance avec
+  `M2_RUN_PG_INTEGRATION=1 M2_TEST_PG_PORT=25432` réussie, dont
+  reprise ETL 1/1 et import PostgreSQL 9/9 (rollback/rejeu inclus).
+- Scénarios isolés par `test_disposable_scenarios.sh`, passés en local
+  à 19:58 UTC. Quota de 32 Mio, pic 81,25 %, récupération à 0 %.
+  DB temporaire sur réseau interne et sans port, 3/3 lignes et checksum
+  concordants après arrêt/reprise. [Trace](evidence/disposable-scenarios-local-20261227.log).
+- #79 approuvée pour le manifeste `b160bfb`. 22 runs proposés, 124
+  hashes vérifiés sur S3, 0/22 présents en base. L’audit S1 observe
+  151 runs done, 5 aborted, CF6C absent et aucun inbox `incoming`.
+  Aucun timer de transfert/import M1/M2 observé. Le candidat S2
+  conserve ses 8 sommes valides et ses 77 fenêtres.
+- Suite concrète : M1 intègre le scrape et résout #77. M1/M3 valident
+  les phases, approbations et bornes J10. Une écriture du lot de 22
+  exige un staging stable et l’accord explicite du propriétaire.
+  M4 doit relire #80. #13 et #16 restent ouvertes.
+
+## Historique des opérations
+
 ## Mise à jour prioritaire — 2026-12-27
 
 - PR #74 : fusionnée dans main, contrat counts ETL/M3 intégré.

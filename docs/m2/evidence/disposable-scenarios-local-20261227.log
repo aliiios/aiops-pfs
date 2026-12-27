@@ -1,0 +1,35 @@
+[2026-12-27T19:58:35Z] Starting disposable failure scenarios
+[2026-12-27T19:58:35Z] Run ID: fe614a9f-e94d-491b-bca7-56b5c2c34c4f
+[2026-12-27T19:58:36Z] PASS: Docker and required images available
+[2026-12-27T19:58:36Z] SCENARIO 1: Disposable filesystem pressure
+{"scenario": "disposable_disk_pressure", "phase": "baseline", "timestamp_utc": "2026-12-27T19:58:36.551958+00:00", "total_bytes": 33554432, "used_bytes": 0, "available_bytes": 33554432, "usage_pct": 0.0}
+PASS: Disposable filesystem capacity is bounded
+{"scenario": "disposable_disk_pressure", "phase": "fault", "timestamp_utc": "2026-12-27T19:58:36.559145+00:00", "total_bytes": 33554432, "used_bytes": 27262976, "available_bytes": 6291456, "usage_pct": 81.25}
+PASS: Disk pressure threshold exceeded
+PASS: Disk pressure remains below safety limit
+{"scenario": "disposable_disk_pressure", "phase": "recovery", "timestamp_utc": "2026-12-27T19:58:36.560516+00:00", "total_bytes": 33554432, "used_bytes": 0, "available_bytes": 33554432, "usage_pct": 0.0}
+PASS: Filesystem space recovered
+DISK SCENARIO PASSED
+[2026-12-27T19:58:36Z] PASS: Disposable disk scenario completed
+[2026-12-27T19:58:36Z] SCENARIO 2: Disposable PostgreSQL unavailability
+[2026-12-27T19:58:37Z] PASS: Disposable database and client created
+[2026-12-27T19:58:37Z] PASS: No PostgreSQL ports published
+[2026-12-27T19:58:38Z] PASS: Disposable PostgreSQL ready
+[2026-12-27T19:58:38Z] PHASE: baseline
+[2026-12-27T19:58:39Z] Baseline rows: 3
+[2026-12-27T19:58:39Z] Baseline SHA-256: 3b6ec5729cfd11aa06e57ebd69009ed9a607074ad000865acca9562ef98a74a3
+[2026-12-27T19:58:39Z] PASS: Baseline query successful
+[2026-12-27T19:58:39Z] PHASE: fault
+[2026-12-27T19:58:39Z] PASS: Disposable PostgreSQL stopped
+[2026-12-27T19:58:39Z] Expected connection failure: psql: error: could not translate host name "db" to address: Temporary failure in name resolution
+[2026-12-27T19:58:39Z] PASS: Database unavailability detected
+[2026-12-27T19:58:39Z] PHASE: recovery
+[2026-12-27T19:58:40Z] Recovered rows: 3
+[2026-12-27T19:58:40Z] Recovered SHA-256: 3b6ec5729cfd11aa06e57ebd69009ed9a607074ad000865acca9562ef98a74a3
+[2026-12-27T19:58:40Z] Stop-to-recovery duration: 1s
+[2026-12-27T19:58:40Z] PASS: Database connection recovered
+[2026-12-27T19:58:41Z] PASS: Original row count preserved
+[2026-12-27T19:58:41Z] PASS: Original data checksum preserved
+[2026-12-27T19:58:41Z] DATABASE SCENARIO PASSED
+[2026-12-27T19:58:41Z] PASS: Disposable resources removed
+[2026-12-27T19:58:41Z] ALL DISPOSABLE FAILURE SCENARIOS PASSED

@@ -107,3 +107,7 @@ identifié CF6C (`88cf4ab0-130c-464b-80b0-e3dc54e69e1e`); le sender le garde
 sous `.audit/<uuid>` hors inventaire actif et le splitter M2 l’exclut aussi
 par défaut. Ses métadonnées restent conservées pour audit. Tout autre scénario
 ambigu reste exclu jusqu’à décision M1/M3.
+
+## CloudLab audit, 27 December
+
+No transfer/import timer or incoming inbox was observed. The existing staging root is mode 0700, owned by `rssp:rssp`. #77 at `2f33fe9` conflicts with main in the shared CI workflow. See the [22 pending runs](dataset-readiness-20261227.md) for the source verification.
