@@ -187,13 +187,14 @@ Issues : #10, #11 et #12 fermées; #13 datasets/J10, #14 backup/restore, #15 Doc
   validateurs/tests concernés; commentaire constructif #73 (`0504f37`) sur les
   validations simulées et le smoke live manquant. Aucun merge effectué.
 - Authentification `gh` vérifiée sous `Andahmou-Mouatassime` le 2026-12-27.
-- PR #75 ouverte sur `feat/m2-ground-truth-sync` pour #13. Elle présente le
+- PR #75 ouverte sur `feat/m2-ground-truth-sync` pour #13 et porte les docs
+  techniques M2 de #16; HEAD `45a8643`. Elle présente le
   candidat comme provisoire; issue #13 à garder ouverte tant que l’apport M1,
   les approbations M1/M3, l’intégration infra et le gel J10 ne sont pas validés.
 - Docs #16 complétés en version technique provisoire : data card, dictionnaire,
   runbook de synchronisation/import, synthèse de validation backup/restore et
   bilan individuel. Le gabarit académique final reste à demander.
-- CI PR #75, run `52032895099`, terminée 5/5 verte : ML, API, Infrastructure,
+- CI PR #75, run `52036747205`, terminée 5/5 verte : ML, API, Infrastructure,
   PostgreSQL integration et Data. La CI PostgreSQL a réussi même si les 10
   tests de repository étaient ignorés dans le run local sans DB.
 - Prochaine étape :
@@ -234,3 +235,4 @@ Issues : #10, #11 et #12 fermées; #13 datasets/J10, #14 backup/restore, #15 Doc
 - M1 doit confirmer le réseau partagé et la config de scrape pour `etl:9108`,
   les labels et intervalle. Sans cette intégration, l’endpoint est testé local
   mais pas observé par Prometheus CloudLab.
+- Reviewer M1 `ElmahdiAmmari` demandé sur #76; aucun changement n’a été déployé.

@@ -35,8 +35,8 @@ non identifié; aucun label n’est déduit du nom de scénario.
 - #62 backup/restore : HEAD observé `7df627b`, ouverte, approuvée par M1,
   revues M3/M4 demandées.
 - #74 counts ETL/M3 : `0ebc762`, ouverte; revue M3 attendue.
-- #75 ground truth/dataset/automatisation : HEAD observé `e7dc964`, CI 5/5
-  verte, revue M3 demandée; timer non activé.
+- #75 ground truth/dataset/automatisation/documentation : HEAD observé
+  `45a8643`, CI 5/5 verte, revue M3 demandée; timer non activé.
 - Observabilité #15 : branche `feat/m2-etl-observability` depuis
   `origin/main`; commits `9925d4e`/`edcf0d9`, PR #76 ouverte, CI 5/5 verte.
   Pas encore déployé; configuration Prometheus et revue M1 attendues.
