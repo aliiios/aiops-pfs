@@ -53,3 +53,12 @@ fenêtres absentes précèdent le premier lot borné à 60 fenêtres.
 la couverture saine prouvée demeure 128/177 et le lag p95 sur des
 runs sains approuvés reste à mesurer. Le scrape ETL et le staging
 automatisé dépendent de M1. Le gel J10 dépend des validations M1/M3.
+
+## Qualification J10 et clôture #15
+
+[#15 est clôturée](https://github.com/aliiios/aiops-pfs/issues/15#issuecomment-8129964112)
+pour l’observabilité ETL M2. Le scrape partagé garde son propriétaire M1.
+La [qualification J10](j10-qualification-20261227.md) propose neuf runs
+à qualifier pour un sous-ensemble lab_api et indique les collectes
+manquantes pour #70. Le [protocole sain](etl-healthy-validation.md) fixe
+la mesure des seuils PDF sur des périodes qualifiées.

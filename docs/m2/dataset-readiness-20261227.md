@@ -141,3 +141,10 @@ The four historical approvals remain the only catalog entries.
 Importing the runs does not change training eligibility. The J10 freeze
 awaits M1/M3 agreement on approvals, profile coverage and boundaries.
 [Coordination on issue #13](https://github.com/aliiios/aiops-pfs/issues/13#issuecomment-8129711505).
+
+## Qualification détaillée
+
+La [matrice par run et la proposition de partitions](j10-qualification-20261227.md)
+couvrent les 174 UUID du manifeste #79. Elles identifient les neuf UUID à
+qualifier en priorité pour un sous-ensemble CPU/RAM lab_api et les lacunes
+restantes pour le gel complet.

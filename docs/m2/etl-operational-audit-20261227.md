@@ -132,3 +132,12 @@ saine, coordonner le scrape M1, sélectionner des runs approuvés et garder
 les observations manquantes dans les dénominateurs. Les résultats récents
 ci-dessus décrivent la continuité du service. Le seuil PDF de lag p95 en
 sain reste à mesurer. [Preuve JSON](evidence/etl-coverage-followup-20261227.json).
+
+## Acceptation #15 et protocole sain
+
+[#15 est clôturée](https://github.com/aliiios/aiops-pfs/issues/15#issuecomment-8129964112)
+sur le périmètre observabilité M2. Les 18 tests pytest ciblés ont passé.
+Les 73 lignes contrôlées correspondaient à des événements structurés
+sans le mot de passe configuré ni URI PostgreSQL avec identifiants.
+Le [protocole de validation en sain](etl-healthy-validation.md) couvre
+la mesure du lag et de la couverture en coordination avec M1.

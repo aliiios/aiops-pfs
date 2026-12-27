@@ -1,5 +1,25 @@
 # PFS AIOps M2 — suivi de conformité Niveau 1
 
+## Qualification et issue #15 — 2026-12-27
+
+- [#15 clôturée](https://github.com/aliiios/aiops-pfs/issues/15#issuecomment-8129964112)
+  après rapprochement du code, des preuves S1 et des checks de #76.
+  Pytest ciblé : 18 réussis. Contrôle de 73 événements structurés
+  S1 : zéro occurrence de mot de passe configuré ou d’URI PostgreSQL
+  avec identifiants. Scrape partagé sous responsabilité M1.
+- Qualification du manifeste #79 à `b160bfb` et PostgreSQL READ ONLY
+  à 20:39:33 UTC. 174 UUID, 161 candidats sains à couverture complète
+  et 5 nouveaux candidats CPU/RAM avec baseline/fault exploitables.
+  Quatre approbations historiques conservées et CF6C exclu.
+  [Matrice et proposition J10](j10-qualification-20261227.md).
+- [Revue M2 de #70](https://github.com/aliiios/aiops-pfs/pull/70#pullrequestreview-6523639342)
+  sur SQL v1, embargo 660 s, phases et protection du test held-out.
+  Neuf UUID proposés pour lab_api. Host, réseau, disque et interruption
+  restent à couvrir. [Protocole de mesure saine](etl-healthy-validation.md)
+  prêt à utiliser sur une période qualifiée.
+- #80 attend la revue M4. #81 attend les revues sur la version courante.
+  Aucun redéploiement, nouvel import, gel J10 ou test répété de #80/#81.
+
 ## Suivi incrémental — 2026-12-27 vers 20:26 UTC
 
 - `git fetch origin` a confirmé `0c8917a`. #80 a 5/5 checks verts
