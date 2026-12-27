@@ -58,6 +58,28 @@ Docker clients must mount the CA and pgpass read-only, use container paths and v
 
 ETL: 60-second UTC windows, 15-second grace, scheduled at +18 s; bounded bootstrap and batch size 60. ML +30 s and worker +40 s are planned offsets, not completion barriers. Features and watermark commit atomically.
 
+The ETL process also serves `/health` and `/metrics` on container port 9108.
+Compose exposes this port to the service's data and existing monitoring
+networks only; it does not publish a host port. Its healthcheck calls
+`http://127.0.0.1:9108/health`, which is 200 only when the latest cycle and
+cursor are fresh and both dependencies were reachable. The default stale
+threshold is 120 seconds. M1 must add `etl:9108` to its existing Prometheus
+scrape configuration and verify the target from the monitoring network before
+dashboards or alerts rely on these metrics. No shared monitoring config is
+changed by this PR.
+
+After a coordinated deployment, these commands read the endpoints from inside
+the ETL container:
+
+```sh
+dc --profile etl exec -T etl python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:9108/health', timeout=3).read().decode())"
+dc --profile etl exec -T etl python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:9108/metrics', timeout=3).read().decode())"
+```
+
+They are read-only. Diagnose failed health responses from the dependency
+checks and structured journal events; do not restart PostgreSQL or Prometheus
+as a diagnostic action.
+
 ## Validation evidence (CloudLab, 2026-12-20)
 
 - 71 ETL tests passed locally; initial ingestion 240 valid rows over 60 windows.
@@ -71,7 +93,7 @@ ETL: 60-second UTC windows, 15-second grace, scheduled at +18 s; bounded bootstr
 
 - Confirm firewall persistence after coordinated reboot; verify certificate renewal and recovery procedure.
 - Test real M3 and M4 containers and end-to-end ETL → ML → incident worker → Grafana, including late results.
-- ETL health/metrics endpoints and automated deployment checks (#15).
+- ETL health/metrics scrape configuration and end-to-end deployment validation (#15); M1 must add/verify the scrape job.
 - Versioned ground-truth dataset (#13); full retention, backups and restore (#14); final report (#16).
 
 
