@@ -1,5 +1,3 @@
-
-
 #!/usr/bin/env bash
 #
 # AIOps M2 - Coordinated backup retention.

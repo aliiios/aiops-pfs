@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 #
 # AIOps M2 - Encrypted PostgreSQL backup replication.

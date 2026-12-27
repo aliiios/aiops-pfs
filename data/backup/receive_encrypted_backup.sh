@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 #
 # AIOps M2 - Restricted encrypted backup receiver on S2.

@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 #
 # AIOps M2 - Isolated PostgreSQL disaster recovery test.
@@ -551,6 +550,20 @@ PRIVILEGES="$(
                 'aiops_grafana_svc',
                 'public.features',
                 'INSERT'
+            )
+            AND has_table_privilege('aiops_api_svc', 'public.incidents', 'INSERT')
+            AND has_table_privilege('aiops_api_svc', 'public.incidents', 'UPDATE')
+            AND NOT has_table_privilege('aiops_api_svc', 'public.incidents', 'DELETE')
+            AND has_table_privilege('aiops_api_svc', 'public.incident_events', 'INSERT')
+            AND NOT has_table_privilege('aiops_api_svc', 'public.analysis_results', 'INSERT')
+            AND NOT has_table_privilege('aiops_grafana_svc', 'public.incidents', 'SELECT')
+            AND (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.cursors'::regclass)
+            AND EXISTS (
+                SELECT 1 FROM pg_policies
+                WHERE schemaname = 'public'
+                  AND tablename = 'cursors'
+                  AND policyname = 'cursors_incident_worker_policy'
+                  AND 'aiops_api' = ANY(roles)
             );
         "
 )"
