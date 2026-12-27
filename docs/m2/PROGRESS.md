@@ -190,10 +190,47 @@ Issues : #10, #11 et #12 fermées; #13 datasets/J10, #14 backup/restore, #15 Doc
 - PR #75 ouverte sur `feat/m2-ground-truth-sync` pour #13. Elle présente le
   candidat comme provisoire; issue #13 à garder ouverte tant que l’apport M1,
   les approbations M1/M3, l’intégration infra et le gel J10 ne sont pas validés.
-- CI PR #75, run `52032769411`, terminée 5/5 verte : ML, API, Infrastructure,
+- Docs #16 complétés en version technique provisoire : data card, dictionnaire,
+  runbook de synchronisation/import, synthèse de validation backup/restore et
+  bilan individuel. Le gabarit académique final reste à demander.
+- CI PR #75, run `52032895099`, terminée 5/5 verte : ML, API, Infrastructure,
   PostgreSQL integration et Data. La CI PostgreSQL a réussi même si les 10
   tests de repository étaient ignorés dans le run local sans DB.
 - Prochaine étape :
   demander à M1 le compte/chemin sender, restriction rrsync, propriétaire du
   staging, textfile collector et rythme. Demander à M1/M3 les approbations et
   le mapping CF6C. Le timer attend une validation d’infrastructure distincte.
+
+## Documentation M2 — issue #16 (2026-12-27)
+
+- Data card et dictionnaire du candidat 2026-12-27 décrivent 77 fenêtres,
+  8 827 exclusions, SHA-256 du manifest, contrôles et approbations manquantes.
+- Le runbook ETL décrit le pipeline actuel; `ground_truth_automation.md`
+  documente le protocole rsync restreint, retry, validation, quarantaine,
+  compte/configuration attendus et absence d’activation CloudLab.
+- `backup_restore_validation.md` consigne les résultats réels sans recopier
+  les scripts/runbook détaillés de #62 : checksum, 8 tables, 35 336 feature
+  rows, 2 cursors, grants, RPO 1 315.519 s et RTO 10 s. #62 reste non fusionnée.
+- `individual-report.md` distingue implémenté, testé, validé en environnement,
+  limites et étapes à suivre. Il est technique; le gabarit de cours n’est pas
+  présent dans le dépôt.
+- Aucun dump, clé, credential, source brute ou contenu de run n’est ajouté.
+
+## Issue #15 — observabilité ETL (2026-12-27)
+
+- Branche dédiée `feat/m2-etl-observability` issue de `origin/main` b3917a2;
+  commits `9925d4e` (implémentation/tests) et `edcf0d9` (docs scrape/runbook).
+- PR #76 ouverte, mergeable, revue M1 demandée. CI run `52036490106` passée
+  5/5, dont l’intégration PostgreSQL isolée. Aucun merge ni déploiement CloudLab.
+- Le worker continu sert `/health` et `/metrics` sur le port interne 9108.
+  `/health` dépend du dernier cycle, de PostgreSQL/Prometheus observés et du
+  stale à 120 s; les compteurs distinguent lignes insert/update; le cursor,
+  lag, durées et erreurs sont exposés. Compose ne publie pas de port host.
+- Tests locaux : 209 passés, 10 intégrations PostgreSQL ignorées car aucun
+  secret de test configuré. L’essai local manuel contre le conteneur disposable
+  15432 n’a pas pu s’authentifier et n’a écrit aucune donnée. La CI PostgreSQL
+  a passé. Image Docker construite localement; `--help` smoke et `compose
+  config` validés.
+- M1 doit confirmer le réseau partagé et la config de scrape pour `etl:9108`,
+  les labels et intervalle. Sans cette intégration, l’endpoint est testé local
+  mais pas observé par Prometheus CloudLab.
