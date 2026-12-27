@@ -90,7 +90,11 @@ Non-applicable metrics are stored as SQL NULL.
 Missing or invalid samples are excluded from aggregation.
 
 The counts JSONB field stores the number of usable samples
-for each applicable metric.
+for each applicable metric, capped at the catalog's
+``expected_samples`` value (4) to match the SQL/ML v1
+contract. Every usable in-window sample still contributes
+to aggregation. When timestamp jitter adds extra samples,
+the ETL logs the target, metric, window, raw count and cap.
 
 Data quality describes measurement completeness, not
 whether a target is healthy.

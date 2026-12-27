@@ -1,5 +1,6 @@
 """Normalize raw samples into SQL/ML v1 feature windows."""
 
+import logging
 import math
 
 from collections.abc import Mapping
@@ -7,6 +8,9 @@ from datetime import datetime, timezone
 from statistics import fmean
 
 from data.etl.catalog import Catalog, MetricSpec
+
+
+logger = logging.getLogger(__name__)
 
 
 class NormalizationError(ValueError):
@@ -58,11 +62,12 @@ def aggregate_metric(
     window_end: int,
     window_s: int,
     expected_samples: int,
+    target_id: str = "",
 ) -> tuple[float | int | None, int]:
     """Aggregate usable samples inside (start, end].
 
-    expected_samples is the nominal scrape count, not a maximum:
-    scrape scheduling jitter can legitimately add a sample to a window.
+    Include extra samples caused by timestamp jitter in the metric
+    aggregate, while capping the emitted count to the SQL/ML v1 limit.
     """
 
     window_start = window_end - window_s
@@ -116,7 +121,18 @@ def aggregate_metric(
         # SQL availability is SMALLINT, not FLOAT.
         value = int(value)
 
-    return value, count
+    if count > expected_samples:
+        logger.warning(
+            "Extra samples in window: target=%s metric=%s "
+            "window_end=%s usable=%d expected=%d",
+            target_id,
+            metric.prometheus_name,
+            window_end,
+            count,
+            expected_samples,
+        )
+
+    return value, min(count, expected_samples)
 
 
 def build_feature_window(
@@ -180,6 +196,7 @@ def build_feature_window(
             expected_samples=(
                 catalog.aggregation.expected_samples
             ),
+            target_id=target_id,
         )
 
         values[name] = value
