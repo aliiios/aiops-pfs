@@ -214,3 +214,31 @@ def test_live_coverage_guard_really_filters_in_promql():
     window = datetime.now(timezone.utc).replace(second=0, microsecond=0) - timedelta(minutes=1)
     assert PrometheusProbe(LIVE, min_samples=3)("s3.lab-api", window) in ("ok", "failed")
     assert PrometheusProbe(LIVE, min_samples=50)("s3.lab-api", window) == "unknown"
+
+
+# --- review M1 sur #64 : cibles Blackbox d'apres la configuration de Prometheus -----------------
+
+def test_configured_targets_come_from_prometheus_blackbox_job():
+    calls = []
+    body = {"status": "success", "data": {"activeTargets": [
+        {"labels": {"job": "blackbox", "target_id": "s3.lab-api"}},
+        {"labels": {"job": "blackbox", "target_id": "s1.host"}},           # hote : pas de sonde HTTP
+        {"labels": {"job": "node", "target_id": "s2.lab-x"}},              # autre job
+        {"labels": {"job": "blackbox", "target_id": 'x"} or vector(1) #'}},  # id suspect
+        {"labels": {"job": "blackbox"}},                                    # sans target_id
+        "garbage",
+    ]}}
+
+    def fetch(url, params, timeout):
+        calls.append((url, params))
+        return body
+    probe = PrometheusProbe("http://prom:9090/", fetch=fetch)
+    assert probe.configured_targets() == {"s3.lab-api"}
+    assert calls == [("http://prom:9090/api/v1/targets", {"state": "active"})]
+
+
+@pytest.mark.parametrize("answer", [{"status": "error"}, [], None])
+def test_configured_targets_refuse_a_bad_answer(answer):
+    probe = PrometheusProbe("http://prom:9090", fetch=lambda *a: answer)
+    with pytest.raises(ValueError):
+        probe.configured_targets()

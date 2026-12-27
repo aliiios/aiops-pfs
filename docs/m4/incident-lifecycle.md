@@ -60,6 +60,16 @@ d'application était résolu dès la **première** minute de sonde saine, même 
 pendant les minutes « normales » précédentes. Décision M4 : chaque minute de la série doit avoir une
 sonde saine. La règle 13 était documentée mais pas codée : elle l'est désormais.
 
+**Quelles applications sont surveillées (règle 13)** : la liste vient de la **configuration**, pas du
+ML. À chaque tour, le worker relit les cibles du job Blackbox de Prometheus (`/api/v1/targets`) et les
+applications activées du catalogue (`targets` de M2, tout sauf les hôtes), en plus de celles déjà
+vues. Ainsi, si le ML est arrêté et que le worker redémarre, l'application reste surveillée
+(test `test_restart_during_ml_outage_still_detects_application_down`). Une source en panne est
+ignorée et journalisée ; si toutes échouent, la dernière liste connue est gardée.
+Délai pendant une panne du ML : le worker attend le ML jusqu'à 3 minutes par fenêtre avant de la
+juger. L'incident de disponibilité s'ouvre donc environ 3 minutes plus tard qu'en temps normal,
+mais il s'ouvre.
+
 **Sonde demandée pour l'instant de chaque fenêtre** (paramètre `time=W`), jamais « maintenant » :
 la décision reste juste après un redémarrage ou un rattrapage, sans compteur à sauvegarder. Chaque
 (cible, minute) n'est demandée **qu'une fois** à Prometheus, quel que soit le nombre de types

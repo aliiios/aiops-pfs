@@ -34,7 +34,7 @@ jamais rejouee. Apres une panne, les fenetres manquees sont RATTRAPEES dans l'or
 """
 
 import logging
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from uuid import UUID, uuid4
@@ -57,6 +57,7 @@ EpisodeKey = tuple[str, str]  # (target_id, type)
 AVAILABILITY = "availability"
 FetchResults = Callable[[datetime], list[AnalysisResult]]
 ProbeFn = Callable[[str, datetime], Probe]  # (target_id, fenetre) -> etat de la sonde
+AppTargetSource = Callable[[], Iterable[str]]  # () -> target_id des applications configurees
 
 
 def default_probe(target_id: str, window: datetime | None = None) -> Probe:
@@ -120,6 +121,7 @@ class IncidentWorker:
         max_catchup_windows: int = 30,
         ml_wait: timedelta = timedelta(minutes=3),
         availability_open_windows: int = 3,
+        app_target_sources: Sequence[AppTargetSource] = (),
     ) -> None:
         if max_catchup_windows < 1:
             raise ValueError("max_catchup_windows must be >= 1")
@@ -136,6 +138,11 @@ class IncidentWorker:
         self.availability_open_windows = availability_open_windows
         self._probe_cache: dict[tuple[str, datetime], Probe] = {}
         self._app_targets: set[str] = set()   # cibles avec sonde HTTP deja vues
+        # Applications a surveiller d'apres la CONFIGURATION (Blackbox de Prometheus, catalogue
+        # des cibles), independamment du ML : la disponibilite reste surveillee meme si le ML
+        # est arrete au moment ou le worker redemarre (review M1 sur #64).
+        self.app_target_sources = tuple(app_target_sources)
+        self._configured_apps: set[str] = set()
         self.skipped_windows = 0
         # Premier demarrage (aucun curseur) : fenetre de depart RETENUE jusqu'a ce qu'elle
         # soit traitee (ou que l'attente du ML expire), pour ne pas la perdre si le ML est
@@ -224,6 +231,7 @@ class IncidentWorker:
         try:
             if not self._restored:
                 self.restore(now)
+            self.refresh_app_targets()
             for window in self.pending_windows(now):
                 results = [r for r in self.fetch_results(window) if r.window_end == window]
                 if not results and now < window + self.ml_wait:
@@ -270,7 +278,7 @@ class IncidentWorker:
             t for (t, kind), ep in self._episodes.items()
             if kind == AVAILABILITY and ep.state.status in ("open", "unknown")
         }
-        for target_id in sorted(self._app_targets | active):
+        for target_id in sorted(self._app_targets | self._configured_apps | active):
             signal = self._availability_signal(target_id, window, target_id in active)
             if signal is None:
                 continue
@@ -280,6 +288,21 @@ class IncidentWorker:
                 changes.append((key, event))
         self._prune_probe_cache(window)
         return changes
+
+    def refresh_app_targets(self) -> None:
+        """Relit la liste configuree des applications. Chaque source est independante : une
+        source en panne est journalisee et ignoree ; si TOUTES echouent, la derniere liste
+        connue est gardee. Ne bloque jamais le traitement des fenetres."""
+        found: set[str] = set()
+        any_ok = False
+        for source in self.app_target_sources:
+            try:
+                found |= {t for t in source() if t and not t.endswith(".host")}
+                any_ok = True
+            except Exception as exc:  # noqa: BLE001 - une source ne doit pas arreter le worker
+                log.warning("app target source %s failed: %r", getattr(source, "__name__", source), exc)
+        if any_ok:
+            self._configured_apps = found
 
     def _probe(self, target_id: str, window: datetime) -> Probe:
         """Sonde pour (cible, fenetre), demandee une seule fois a Prometheus."""

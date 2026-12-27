@@ -163,3 +163,61 @@ def test_cpu_incident_waits_for_a_healthy_probe_streak():
     # normal + sonde saine a 2 ; sonde KO a 3 et 4 (serie remise a zero) ; saine 5, 6, 7 -> resolu a 7
     # (ancienne regle : resolu a 5, des la premiere sonde saine apres 3 fenetres normales)
     assert cpu.resolved_at == w(7)
+
+
+# --- review M1 sur #64 : surveiller les applications CONFIGUREES, independamment du ML ---------
+
+def ml_until(last_minute: int):
+    """Le ML a ecrit jusqu'a last_minute puis s'est arrete (panne du ML)."""
+    results = [result(m, t) for m in range(-5, last_minute + 1) for t in (APP, HOST)]
+    return lambda win: [r for r in results if r.window_end == win]
+
+
+def test_restart_during_ml_outage_still_detects_application_down():
+    """Scenario de M1 : le ML s'arrete, le worker redemarre, puis l'application tombe.
+    Avant : apres le redemarrage le worker ne connaissait plus l'application (apprise seulement
+    par les resultats ML) -> aucune surveillance. Maintenant : liste issue de la configuration."""
+    store = InMemoryIncidentStore()
+    first = IncidentWorker(ml_until(4), store, probe=Probe({}), ml_wait=timedelta(minutes=3),
+                           app_target_sources=[lambda: {APP}])
+    run(first, range(0, 5))                                  # tout va bien, puis le ML s'arrete
+    assert availability(store) == []
+
+    restarted = IncidentWorker(ml_until(4), store,           # nouveau processus, meme base
+                               probe=Probe({m: "failed" for m in range(8, 40)}),
+                               ml_wait=timedelta(minutes=3), app_target_sources=[lambda: {APP}])
+    events = run(restarted, range(5, 20))
+    opened = [(m, ev) for m, key, ev in events if key == (APP, "availability") and ev == "opened"]
+    assert opened == [(13, "opened")]  # fenetre 10 (3e minute en echec), jugee apres l'attente du ML
+    (incident,) = availability(store)
+    assert incident.opened_at == w(10) and incident.status == "open"
+
+
+def test_a_failing_source_does_not_stop_monitoring():
+    def broken():
+        raise OSError("prometheus unreachable")
+    worker, store = make(Probe({2: "failed", 3: "failed", 4: "failed"}),
+                         app_target_sources=[broken, lambda: {APP}])
+    worker.fetch_results = lambda win: []                    # aucun resultat ML du tout
+    run(worker, range(0, 6))
+    assert [i.status for i in availability(store)] == ["open"]
+
+
+def test_if_every_source_fails_the_last_known_list_is_kept():
+    calls = {"n": 0}
+
+    def flaky():
+        calls["n"] += 1
+        if calls["n"] > 1:
+            raise OSError("down")
+        return {APP}
+    worker, _ = make(Probe({}), app_target_sources=[flaky])
+    worker.refresh_app_targets()
+    worker.refresh_app_targets()
+    assert worker._configured_apps == {APP}
+
+
+def test_hosts_and_empty_ids_from_sources_are_ignored():
+    worker, _ = make(Probe({}), app_target_sources=[lambda: {HOST, "", APP}])
+    worker.refresh_app_targets()
+    assert worker._configured_apps == {APP}
