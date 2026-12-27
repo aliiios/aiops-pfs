@@ -31,6 +31,10 @@ PARTITIONS = (
     "test",
 )
 
+POLICY_EXCLUDED_RUNS = {
+    "88cf4ab0-130c-464b-80b0-e3dc54e69e1e": "policy_excluded_cf6c",
+}
+
 
 class DatasetSplitError(ValueError):
     """Invalid dataset split or inconsistent ground truth."""
@@ -309,6 +313,15 @@ def split_dataset(
         assignment = assignments_by_key[
             feature_key(feature)
         ]
+
+        # CF6C is the M1-identified validation run and is never eligible
+        # for any ML partition, regardless of its approval record.
+        if assignment.run_id in POLICY_EXCLUDED_RUNS:
+            exclude(
+                assignment,
+                POLICY_EXCLUDED_RUNS[assignment.run_id],
+            )
+            continue
 
         # Exclude provisional, unverified,
         # recovery and transition windows.

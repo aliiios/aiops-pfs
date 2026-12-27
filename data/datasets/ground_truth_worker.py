@@ -7,6 +7,7 @@ import json
 import os
 import shutil
 import time
+import tempfile
 
 from collections import Counter
 from datetime import datetime, timezone
@@ -264,6 +265,25 @@ def import_with_retries(
     raise RuntimeError(type(last_error).__name__) from None
 
 
+def copy_run_snapshot(source_dir: Path, snapshot_dir: Path) -> None:
+    """Copy one run and reject a partial or changing metadata snapshot."""
+    source_digest = metadata_digest(source_dir)
+    snapshot_dir.mkdir(mode=0o700)
+    for name in METADATA_FILES:
+        source = source_dir / name
+        destination = snapshot_dir / name
+        if source.is_symlink():
+            destination.symlink_to(source.resolve())
+        elif source.is_file():
+            shutil.copyfile(source, destination)
+
+    if (
+        metadata_digest(source_dir) != source_digest
+        or metadata_digest(snapshot_dir) != source_digest
+    ):
+        raise ValueError("sync_snapshot_integrity_mismatch")
+
+
 def process_once(
     runs_root: Path,
     quarantine_root: Path,
@@ -314,103 +334,126 @@ def process_once(
         log("ground_truth_import_skipped", reason="sync_incomplete")
         return 0
 
-    directories = run_directories(runs_root)
-    if len(directories) != state["run_directory_count"]:
-        write_metrics(metrics_file, common)
-        log("ground_truth_import_skipped", reason="sync_inventory_mismatch")
-        return 0
-
-    common["aiops_ground_truth_sync_complete"] = 1
-    completed = datetime.fromisoformat(
-        state["completed_at"].replace("Z", "+00:00")
-    )
-    common["aiops_ground_truth_sync_last_complete_timestamp_seconds"] = timestamp(completed)
-    common["aiops_ground_truth_sync_age_seconds"] = max(
-        0,
-        timestamp(observed_at) - timestamp(completed),
-    )
-    quarantine_root.mkdir(parents=True, exist_ok=True, mode=0o700)
-
-    valid_runs = []
-    pending = 0
-    quarantined = 0
-    quarantine_failed = False
-    for run_dir in directories:
-        if not (run_dir / "run.finished.ndjson").exists():
-            pending += 1
-            continue
+    with tempfile.TemporaryDirectory(
+        prefix="aiops-ground-truth-generation-"
+    ) as snapshot_name:
+        snapshot_root = Path(snapshot_name)
+        directories = run_directories(runs_root)
         try:
-            run = validate_complete_run(run_dir)
-            if run is not None:
-                valid_runs.append(run)
-        except (OSError, ValueError) as exc:
-            try:
-                created = quarantine_copy(
-                    run_dir,
-                    quarantine_root,
-                    state["sync_id"],
-                    type(exc).__name__,
-                    observed_at,
+            for source_dir in directories:
+                copy_run_snapshot(
+                    source_dir,
+                    snapshot_root / source_dir.name,
                 )
-                quarantined += int(created)
-            except (OSError, ValueError):
-                quarantine_failed = True
+        except (OSError, ValueError):
+            write_metrics(metrics_file, common)
+            log("ground_truth_import_skipped", reason="sync_snapshot_invalid")
+            return 0
 
-    if quarantine_failed:
-        common["aiops_ground_truth_import_error"] = 1
+        current_state = load_sync_state(runs_root)
+        if current_state != state:
+            write_metrics(metrics_file, common)
+            log("ground_truth_import_skipped", reason="sync_generation_changed")
+            return 0
+        directories = run_directories(snapshot_root)
+        if len(directories) != state["run_directory_count"]:
+            write_metrics(metrics_file, common)
+            log("ground_truth_import_skipped", reason="sync_inventory_mismatch")
+            return 0
+
+        common["aiops_ground_truth_sync_complete"] = 1
+        completed = datetime.fromisoformat(
+            state["completed_at"].replace("Z", "+00:00")
+        )
+        common["aiops_ground_truth_sync_last_complete_timestamp_seconds"] = (
+            timestamp(completed)
+        )
+        common["aiops_ground_truth_sync_age_seconds"] = max(
+            0,
+            timestamp(observed_at) - timestamp(completed),
+        )
+        quarantine_root.mkdir(parents=True, exist_ok=True, mode=0o700)
+
+        valid_runs = []
+        pending = 0
+        quarantined = 0
+        quarantine_failed = False
+        for run_dir in directories:
+            if not (run_dir / "run.finished.ndjson").exists():
+                pending += 1
+                continue
+            try:
+                run = validate_complete_run(run_dir)
+                if run is not None:
+                    valid_runs.append(run)
+            except (OSError, ValueError) as exc:
+                try:
+                    created = quarantine_copy(
+                        run_dir,
+                        quarantine_root,
+                        state["sync_id"],
+                        type(exc).__name__,
+                        observed_at,
+                    )
+                    quarantined += int(created)
+                except (OSError, ValueError):
+                    quarantine_failed = True
+
+        if quarantine_failed:
+            common["aiops_ground_truth_import_error"] = 1
+            common["aiops_ground_truth_import_quarantined_runs"] = quarantined
+            common["aiops_ground_truth_import_backlog_runs"] = len(valid_runs) + pending
+            write_metrics(metrics_file, common)
+            log("ground_truth_import_failed", error_type="quarantine_write_failed")
+            return 1
+
+        common["aiops_ground_truth_import_ready_runs"] = len(valid_runs)
+        common["aiops_ground_truth_import_pending_runs"] = pending
         common["aiops_ground_truth_import_quarantined_runs"] = quarantined
         common["aiops_ground_truth_import_backlog_runs"] = len(valid_runs) + pending
-        write_metrics(metrics_file, common)
-        log("ground_truth_import_failed", error_type="quarantine_write_failed")
-        return 1
 
-    common["aiops_ground_truth_import_ready_runs"] = len(valid_runs)
-    common["aiops_ground_truth_import_pending_runs"] = pending
-    common["aiops_ground_truth_import_quarantined_runs"] = quarantined
-    common["aiops_ground_truth_import_backlog_runs"] = len(valid_runs) + pending
-
-    try:
-        result = (
-            import_with_retries(
-                valid_runs,
-                attempts=attempts,
-                retry_delay_s=retry_delay_s,
-                connect=connect,
+        try:
+            result = (
+                import_with_retries(
+                    valid_runs,
+                    attempts=attempts,
+                    retry_delay_s=retry_delay_s,
+                    connect=connect,
+                )
+                if valid_runs
+                else None
             )
-            if valid_runs
-            else None
-        )
-    except (psycopg.Error, RunConflictError, RuntimeError, ValueError) as exc:
-        common["aiops_ground_truth_import_error"] = 1
+        except (psycopg.Error, RunConflictError, RuntimeError, ValueError) as exc:
+            common["aiops_ground_truth_import_error"] = 1
+            write_metrics(metrics_file, common)
+            log(
+                "ground_truth_import_failed",
+                error_type=type(exc).__name__,
+                ready_runs=len(valid_runs),
+                pending_runs=pending,
+                quarantined_runs=quarantined,
+                backlog_runs=len(valid_runs) + pending,
+            )
+            return 1
+
+        if result is not None:
+            common["aiops_ground_truth_import_inserted"] = result.inserted
+            common["aiops_ground_truth_import_updated"] = result.updated
+            common["aiops_ground_truth_import_unchanged"] = result.unchanged
+        common["aiops_ground_truth_import_backlog_runs"] = pending
+        common["aiops_ground_truth_import_last_success_timestamp_seconds"] = timestamp(utc_now())
         write_metrics(metrics_file, common)
         log(
-            "ground_truth_import_failed",
-            error_type=type(exc).__name__,
+            "ground_truth_import_succeeded",
             ready_runs=len(valid_runs),
             pending_runs=pending,
             quarantined_runs=quarantined,
-            backlog_runs=len(valid_runs) + pending,
+            inserted=common["aiops_ground_truth_import_inserted"],
+            updated=common["aiops_ground_truth_import_updated"],
+            unchanged=common["aiops_ground_truth_import_unchanged"],
+            backlog_runs=pending,
         )
-        return 1
-
-    if result is not None:
-        common["aiops_ground_truth_import_inserted"] = result.inserted
-        common["aiops_ground_truth_import_updated"] = result.updated
-        common["aiops_ground_truth_import_unchanged"] = result.unchanged
-    common["aiops_ground_truth_import_backlog_runs"] = pending
-    common["aiops_ground_truth_import_last_success_timestamp_seconds"] = timestamp(utc_now())
-    write_metrics(metrics_file, common)
-    log(
-        "ground_truth_import_succeeded",
-        ready_runs=len(valid_runs),
-        pending_runs=pending,
-        quarantined_runs=quarantined,
-        inserted=common["aiops_ground_truth_import_inserted"],
-        updated=common["aiops_ground_truth_import_updated"],
-        unchanged=common["aiops_ground_truth_import_unchanged"],
-        backlog_runs=pending,
-    )
-    return 0
+        return 0
 
 
 def create_parser() -> argparse.ArgumentParser:

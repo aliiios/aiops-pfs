@@ -201,6 +201,50 @@ class WorkerTests(unittest.TestCase):
         import_runs.assert_not_called()
 
     @patch.object(worker, "import_with_retries")
+    def test_sync_generation_change_during_snapshot_skips_import(self, import_runs):
+        original_run_directories = worker.run_directories
+        changed = False
+
+        def change_generation_during_copy(root):
+            nonlocal changed
+            directories = original_run_directories(root)
+            if root == self.runs and not changed:
+                changed = True
+                self.write_state("syncing", 1)
+            return directories
+
+        with patch.object(
+            worker, "run_directories", side_effect=change_generation_during_copy
+        ), redirect_stdout(StringIO()) as output:
+            result = worker.process_once(self.runs, self.quarantine, self.metrics)
+
+        self.assertEqual(result, 0)
+        import_runs.assert_not_called()
+        self.assertIn("sync_generation_changed", output.getvalue())
+        self.assertIn("aiops_ground_truth_sync_complete 0", self.metrics.read_text())
+
+    @patch.object(worker, "import_with_retries")
+    def test_corrupt_snapshot_copy_is_rejected_before_import(self, import_runs):
+        copyfile = worker.shutil.copyfile
+
+        def corrupt_copy(source, destination):
+            copyfile(source, destination)
+            if Path(source).name == "config.json":
+                Path(destination).write_bytes(b"corrupt snapshot")
+
+        with patch.object(
+            worker.shutil, "copyfile", side_effect=corrupt_copy
+        ), redirect_stdout(StringIO()) as output:
+            result = worker.process_once(
+                self.runs, self.quarantine, self.metrics
+            )
+
+        self.assertEqual(result, 0)
+        import_runs.assert_not_called()
+        self.assertIn("sync_snapshot_invalid", output.getvalue())
+        self.assertIn("aiops_ground_truth_sync_complete 0", self.metrics.read_text())
+
+    @patch.object(worker, "import_with_retries")
     def test_unfinished_run_is_pending_and_preserved(self, import_runs):
         (self.run_dir / "run.finished.ndjson").unlink()
         with redirect_stdout(StringIO()):

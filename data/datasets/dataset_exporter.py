@@ -21,6 +21,7 @@ from data.datasets.dataset_reader import (
 
 from data.datasets.dataset_splitter import (
     PARTITIONS,
+    POLICY_EXCLUDED_RUNS,
     SplitResult,
 )
 
@@ -638,6 +639,7 @@ def build_manifest(
             ),
             "training_labels": ["normal"],
             "phased_runs": "evaluation_only",
+            "excluded_run_ids": sorted(POLICY_EXCLUDED_RUNS),
         },
 
         "format": {
@@ -657,6 +659,27 @@ def build_manifest(
 
         "partitions": partition_metadata,
         "runs": selected_runs,
+        "excluded_runs": [
+            {
+                "run_id": run.run_id,
+                "reason": POLICY_EXCLUDED_RUNS[run.run_id],
+                "target_id": run.target_id,
+                "scenario": run.scenario,
+                "status": run.status,
+                "start_utc": run.start_utc.isoformat(),
+                "end_utc": (
+                    run.end_utc.isoformat()
+                    if run.end_utc is not None
+                    else None
+                ),
+                "config_hash": run.config_hash,
+            }
+            for run in sorted(
+                snapshot.runs,
+                key=lambda item: item.run_id,
+            )
+            if run.run_id in POLICY_EXCLUDED_RUNS
+        ],
         "total_rows": result.total_rows,
         "exclusion_counts": result.exclusion_counts,
 
