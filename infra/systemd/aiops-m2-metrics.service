@@ -1,0 +1,16 @@
+[Unit]
+Description=Publish M2 numeric ground-truth metrics for node exporter
+RequiresMountsFor=/srv/aiops/m2/ground-truth/metrics
+
+[Service]
+Type=oneshot
+User=rssp
+Group=rssp
+ExecStart=/usr/bin/python3 -IB /usr/local/lib/aiops_m2_sync.py relay
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+ReadWritePaths=/var/lib/node_exporter/textfile_collector
+CapabilityBoundingSet=

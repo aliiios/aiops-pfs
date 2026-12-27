@@ -1,0 +1,211 @@
+---
+- name: Check both synchronization endpoints
+  hosts: node0:node2
+  become: true
+  gather_facts: false
+  any_errors_fatal: true
+  tasks:
+    - name: Require both endpoints and a verified node0 public host key
+      ansible.builtin.assert:
+        that:
+          - ansible_play_hosts_all | sort == ['node0', 'node2']
+          - m2_host_key | default('') is match('^ssh-ed25519 [A-Za-z0-9+/]{68}$')
+          - private_ip == ('10.10.1.1' if inventory_hostname == 'node0' else '10.10.1.3')
+
+    - name: Check storage and existing tools without installing packages
+      ansible.builtin.shell: |
+        set -eu
+        test "$(hostname -s)" = "{{ inventory_hostname }}"
+        mountpoint -q /srv/aiops
+        test -x /usr/bin/rsync
+        test -x /usr/bin/python3
+        test -d /srv/aiops/project/infra
+        # Refuse unexpected ownership or symlinks instead of changing existing permissions.
+        check_dir() {
+          test ! -L "$1"
+          if test -e "$1"; then
+            test -d "$1"
+            test "$(stat -c %U:%G:%a "$1")" = "$2"
+          fi
+        }
+        if [ "{{ inventory_hostname }}" = node0 ]; then
+          test -x /usr/bin/rrsync
+          test -d /srv/aiops/m2
+          check_dir /srv/aiops/m2/incoming aiops-ingest:rssp:2750
+          check_dir /var/lib/node_exporter/textfile_collector rssp:rssp:755
+          check_dir /var/lib/aiops-ingest root:root:755
+          check_dir /var/lib/aiops-ingest/.ssh root:root:755
+          test "$(cut -d ' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub)" = "{{ m2_host_key }}"
+          getent group rssp >/dev/null
+          base=/srv/aiops/m2/ground-truth
+          test "$(stat -c %U:%G:%a "$base")" = rssp:rssp:700
+          test ! -L "$base"
+          if test -e "$base/incoming" || test -L "$base/incoming"; then
+            test "$(readlink "$base/incoming")" = /srv/aiops/m2/incoming
+          fi
+          for path in "$base/metrics" "$base/state" "$base/quarantine"; do
+            check_dir "$path" rssp:rssp:700
+          done
+        else
+          test -d /srv/aiops/data/runs
+          check_dir /var/lib/aiops-sync aiops-sync:aiops-sync:700
+          check_dir /var/lib/node_exporter/textfile_collector aiops-sync:aiops-sync:755
+          test -x /usr/bin/ssh
+          test -x /usr/bin/ssh-keygen
+        fi
+      changed_when: false
+      check_mode: false
+
+- name: Prepare the dedicated sender
+  hosts: node2
+  become: true
+  gather_facts: false
+  any_errors_fatal: true
+  tasks:
+    - name: Create sender group
+      ansible.builtin.group:
+        name: aiops-sync
+        system: true
+
+    - name: Create locked sender without interactive login
+      ansible.builtin.user:
+        name: aiops-sync
+        group: aiops-sync
+        groups: ''
+        system: true
+        shell: /usr/sbin/nologin
+        password_lock: true
+        home: /var/lib/aiops-sync
+        create_home: true
+        generate_ssh_key: true
+        ssh_key_type: ed25519
+        ssh_key_file: .ssh/id_ed25519
+        force: false
+      register: sender
+
+    - name: Require a usable public key before configuring ingress
+      ansible.builtin.assert:
+        that:
+          - sender.ssh_public_key is match('^ssh-ed25519 [A-Za-z0-9+/]{68}( |$)')
+      when: not ansible_check_mode
+
+    - name: Restrict sender home
+      ansible.builtin.file:
+        path: /var/lib/aiops-sync
+        state: directory
+        owner: aiops-sync
+        group: aiops-sync
+        mode: '0700'
+
+- name: Confine node0 uploads to a new inbox
+  hosts: node0
+  become: true
+  gather_facts: false
+  any_errors_fatal: true
+  tasks:
+    - name: Create receiver group
+      ansible.builtin.group:
+        name: aiops-ingest
+        system: true
+
+    - name: Create locked receiver with a shell for the forced command
+      ansible.builtin.user:
+        name: aiops-ingest
+        group: aiops-ingest
+        groups: ''
+        password_lock: true
+        home: /var/lib/aiops-ingest
+        create_home: false
+        system: true
+        shell: /bin/sh
+
+    - name: Separate SSH policy from writable incoming records
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: directory
+        owner: "{{ item.owner }}"
+        group: "{{ item.group }}"
+        mode: "{{ item.mode }}"
+      loop:
+        - { path: /var/lib/aiops-ingest, owner: root, group: root, mode: '0755' }
+        - { path: /var/lib/aiops-ingest/.ssh, owner: root, group: root, mode: '0755' }
+        - { path: /srv/aiops/m2/incoming, owner: aiops-ingest, group: rssp, mode: '2750' }
+
+    - name: Expose the restricted inbox at the M2 worker path without opening its parent
+      ansible.builtin.file:
+        path: /srv/aiops/m2/ground-truth/incoming
+        src: /srv/aiops/m2/incoming
+        state: link
+        follow: false
+        force: false
+      when: not ansible_check_mode
+
+    - name: Create missing worker paths as the M2 reader without chmod on existing paths
+      ansible.builtin.command:
+        cmd: runuser -u rssp -- mkdir -m 0700 /srv/aiops/m2/ground-truth/{{ item }}
+        creates: /srv/aiops/m2/ground-truth/{{ item }}
+      loop: [metrics, state, quarantine]
+
+    - name: Check M2 reader access
+      ansible.builtin.command: runuser -u rssp -- test -x /srv/aiops/m2/ground-truth/incoming
+      changed_when: false
+      when: not ansible_check_mode
+
+    - name: Allow only node2 write-only rsync with no deletion or forwarding
+      ansible.builtin.copy:
+        dest: /var/lib/aiops-ingest/.ssh/authorized_keys
+        owner: root
+        group: root
+        mode: '0644'
+        content: |
+          restrict,from="{{ hostvars['node2'].private_ip }}",command="umask 027 && exec /usr/bin/rrsync -wo -no-del -munge /srv/aiops/m2/incoming" {{ hostvars['node2'].sender.ssh_public_key.split()[:2] | join(' ') }}
+      when: not ansible_check_mode
+
+- name: Prepare uploads and monitoring without activating exporters
+  hosts: node0:node2
+  become: true
+  gather_facts: false
+  any_errors_fatal: true
+  tasks:
+    - name: Prepare dedicated metrics directory
+      ansible.builtin.file:
+        path: /var/lib/node_exporter/textfile_collector
+        state: directory
+        owner: "{{ 'rssp' if inventory_hostname == 'node0' else 'aiops-sync' }}"
+        group: "{{ 'rssp' if inventory_hostname == 'node0' else 'aiops-sync' }}"
+        mode: '0755'
+
+    - name: Pin receiver independently of user SSH settings
+      when: inventory_hostname == 'node2'
+      ansible.builtin.copy:
+        dest: /etc/aiops-sync-known-hosts
+        content: "{{ hostvars['node0'].private_ip }} {{ m2_host_key }}\n"
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Install M1 adapter
+      ansible.builtin.copy:
+        src: m2_sync.py
+        dest: /usr/local/lib/aiops_m2_sync.py
+        owner: root
+        group: root
+        mode: '0644'
+        validate: /usr/bin/python3 -IB -c 'import ast,sys; ast.parse(open(sys.argv[1]).read())' %s
+
+    - name: Install endpoint-specific units without starting them
+      ansible.builtin.copy:
+        src: "../../systemd/aiops-m2-{{ item }}"
+        dest: "/etc/systemd/system/aiops-m2-{{ item }}"
+        owner: root
+        group: root
+        mode: '0644'
+      loop: "{{ ['metrics.service', 'metrics.path'] if inventory_hostname == 'node0' else ['sync.service', 'sync.timer'] }}"
+
+    - name: Stage optional exporter override without running Compose
+      ansible.builtin.copy:
+        src: ../compose.m2-textfile.yml
+        dest: /srv/aiops/project/infra/compose.m2-textfile.yml
+        owner: root
+        group: root
+        mode: '0644'
