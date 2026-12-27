@@ -236,3 +236,53 @@ Issues : #10, #11 et #12 fermées; #13 datasets/J10, #14 backup/restore, #15 Doc
   les labels et intervalle. Sans cette intégration, l’endpoint est testé local
   mais pas observé par Prometheus CloudLab.
 - Reviewer M1 `ElmahdiAmmari` demandé sur #76; aucun changement n’a été déployé.
+
+## Corrections de revue et dataset — 2026-12-27
+
+- #75 : M1/M3 ont demandé une lecture de génération cohérente. Le worker copie
+  uniquement les metadata autorisées vers un snapshot privé, compare SHA-256
+  avant/après copie, revérifie `sync_id` et état `complete`, puis valide
+  l’inventaire du snapshot avant tout appel à PostgreSQL. Changement de
+  génération, fichier copié avec hash différent ou inventaire incohérent
+  rejettent le snapshot. L’upsert existant reste transactionnel/idempotent.
+- #75 : régressions couvrant changement de génération pendant la copie,
+  corruption de copie, absence d’import DB avant validation, exclusion CF6C
+  des trois partitions et conservation de ses métadonnées dans le manifest.
+  `unittest discover -s tests/data -p 'test_*.py'` : 220 tests passés,
+  10 ignorés (tests PostgreSQL désactivés). `git diff --check` passe.
+- #76 : un cycle `start=None` ne modifie plus l’état de disponibilité Prometheus
+  ni `prometheus_last_observed`. Toute requête réussie ou échouée met à jour
+  l’état up/down et son timestamp; un cycle sans requête conserve up/down/unknown.
+  `unittest discover -s tests/data -p 'test_*.py'` : 212 tests passés,
+  10 ignorés. `git diff --check` passe.
+- Le venv isolé `~/Projects/aiops-pfs/.venv` ne contenait pas psycopg. Les
+  dépendances déclarées dans `data/etl/requirements.txt` ont été installées
+  dans ce venv; aucun fichier de dépendances du dépôt ni environnement de
+  production n’a été modifié.
+- CF6C est identifié par M1 comme `88cf4ab0-130c-464b-80b0-e3dc54e69e1e` et
+  routé par le sender #77 vers `.audit/<uuid>`. Le dataset candidat publié
+  avant cette clarification reste intact. Les futurs splits excluent ce run
+  même si une approbation existe; le futur manifest consigne l’ID, raison,
+  target, scenario, statut, intervalle et config hash.
+- Dataset J10 final toujours bloqué : il manque les approbations par run avec
+  evidence_ref/config_hash vérifié et phases UTC; les run IDs/répétitions
+  indépendants couvrant host et lab_api et les scénarios healthy, CPU, RAM,
+  réseau, disque et interruption; les cibles/labels M1/M3; les bornes exactes
+  des périodes train/validation/test et seuils de couverture acceptables. Le
+  protocole #70 recommande initialement au moins trois runs par scénario et
+  partition d’évaluation mais précise que ce n’est pas une garantie statistique.
+- #77 review M2 : REQUEST_CHANGES soumis. Sa branche retire le plafonnement
+  `counts <= 4` et le warning de jitter déjà fusionnés via #74. Les cinq CI
+  jobs #77 passaient, mais ne détectaient pas cette régression. Transport,
+  marqueurs et exclusion sender CF6C sont compatibles sous l’unique service
+  systemd documenté.
+- Code/tests #75 commit `dff579a` (`fix(m2): import stable ground truth generations`).
+  Code/tests #76 commit `fcb37bf`, documentation ETL `440f03b`; les deux
+  commits #76 préservent up/down/unknown et documentent le timestamp d’observation.
+- #62 est approuvée par M1 et M3; aucune review M4 n’est visible, donc la PR
+  n’est pas prête à fusionner. #68 et #69 n’ont pas de commit après les demandes
+  de changement observées (heads `0c8a215` et `ee11b17`). #70 reste ouverte,
+  approved M1 et CI verte. #73 reste commentée côté M2; M1 réserve le scan
+  Trivy/GHCR/digest au premier release contrôlé. #74 est fusionnée.
+- Aucun dataset immuable, PostgreSQL CloudLab, déploiement, PR fusionnée ou
+  branche d’un autre owner n’a été modifié.

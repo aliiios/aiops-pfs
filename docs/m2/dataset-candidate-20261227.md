@@ -4,8 +4,10 @@
 
 Ce candidat étend le snapshot du pilote sans attribuer de labels aux nouveaux
 runs. Seules les approbations externes existantes sont appliquées. Le run
-`validation-only` du staging a été exclu de l’import et CF6C reste non identifié.
-Ce candidat n’est pas le gel J10 définitif.
+`validation-only` du staging a été exclu de l’import. M1 a identifié CF6C après
+publication du candidat : `88cf4ab0-130c-464b-80b0-e3dc54e69e1e`. Le candidat
+immuable reste inchangé; le splitter M2 exclut ce run des nouveaux builds et
+conserve ses métadonnées pour audit. Ce candidat n’est pas le gel J10 définitif.
 
 ## Dry-run observé
 
@@ -64,7 +66,9 @@ le loader.
 Le candidat conserve le jeu d’évaluation du pilote. Il ne contient aucune
 nouvelle fenêtre labellisée du lot M1. M1/M3 doivent fournir les approbations
 avec preuves externes et config hashes, préciser les scénarios utilisables en
-validation/test, et identifier CF6C avant de construire le jeu J10 final.
+validation/test, et fournir les preuves de couverture avant de construire le jeu J10 final.
+CF6C est identifié et exclu par défaut du splitter M2; son run reste conservé
+pour l’audit et aucune fenêtre ne peut entrer dans un split ML futur.
 Le snapshot est un candidat reproductible, pas un gel J10. Le nouvel import
 ne rend pas les 145 runs `done` éligibles sans approbations externes. Les
 horodatages d’exécution CloudLab et les chemins ci-dessus sont consignés sans

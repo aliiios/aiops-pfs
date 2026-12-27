@@ -39,8 +39,10 @@ fault windows. These small counts are a major limitation.
 
 No label is inferred from a scenario name, run status or symptom. New runs need
 an external approval, evidence and matching config hash before they can enter a
-partition. The validation-only run is excluded. CF6C is not identified, and
-ambiguous records remain excluded pending M1/M3 confirmation.
+partition. The validation-only run is excluded. At candidate-build time the
+CF6C mapping was unresolved; M1 identified its UUID after publication. The
+immutable candidate remains unchanged, while future M2 builds enforce its
+exclusion and record the run metadata for audit.
 
 ## Quality and integrity
 
@@ -61,8 +63,13 @@ units and null semantics.
 - Most source windows are excluded because verified ground truth is absent.
 - New imports increase the experiment registry but currently contribute no
   approved ML samples.
-- CF6C mapping and any use of ambiguous scenarios in validation/test need
-  M1/M3 decisions.
+- Post-publication clarification: M1 identified CF6C as run
+  `88cf4ab0-130c-464b-80b0-e3dc54e69e1e`. This immutable candidate was not
+  rebuilt or modified. M2 now excludes that run from every future ML split and
+  records its run metadata in the new manifest/audit. The candidate remains
+  integration-only and must not be treated as final training/evaluation data.
+- Other runs and phases still require evidence-based M1/M3 approval before
+  validation/test use.
 - Feature health thresholds, broader service/scenario coverage and the final
   evaluation protocol remain to be measured or approved.
 - The dataset contains operational telemetry; raw rows and source files remain

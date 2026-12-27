@@ -12,10 +12,15 @@ Le sender publie d’abord un état `.sync-state.json` `syncing`, pousse les
 métadonnées avec `rsync --delay-updates`, puis publie l’état `complete` en
 dernier. Le worker node-0 ignore le staging tant que l’état n’est pas
 `complete` ou que le nombre de répertoires UUID reçu ne correspond pas au
-compte annoncé. Les répertoires sans `run.finished.ndjson` restent en attente.
-Les erreurs de validation sont mises en quarantaine sans contenu dans les
-logs. Le worker réutilise `parse_run_directory` et `RunRepository`; l’upsert
-de tous les runs valides est une transaction et le rejeu reste idempotent.
+compte annoncé. Le worker copie les fichiers autorisés dans un snapshot
+éphémère, compare les empreintes avant/après copie, puis relit l’état et le
+`sync_id`. Un changement de génération, un hash de copie différent ou un
+inventaire incohérent invalide le snapshot avant toute connexion/import
+PostgreSQL. Le snapshot reste isolé jusqu’à la fin de la validation et de
+l’upsert. Les répertoires sans `run.finished.ndjson` restent en attente. Les
+erreurs de validation sont mises en quarantaine sans contenu dans les logs.
+Le worker réutilise `parse_run_directory` et `RunRepository`; l’upsert de tous
+les runs valides est une transaction et le rejeu reste idempotent.
 
 ## Sender node-2
 
@@ -97,5 +102,8 @@ config hash incohérent, quarantaine sans suppression de source et rejeu
 idempotent.
 
 Le worker n’étiquette pas les runs pour le ML. Sans approbation externe avec
-preuve et config hash, un run reste hors training/validation/test. CF6C et
-tout scénario ambigu restent exclus jusqu’à confirmation M1/M3.
+preuve et config hash, un run reste hors training/validation/test. M1 a
+identifié CF6C (`88cf4ab0-130c-464b-80b0-e3dc54e69e1e`); le sender le garde
+sous `.audit/<uuid>` hors inventaire actif et le splitter M2 l’exclut aussi
+par défaut. Ses métadonnées restent conservées pour audit. Tout autre scénario
+ambigu reste exclu jusqu’à décision M1/M3.
