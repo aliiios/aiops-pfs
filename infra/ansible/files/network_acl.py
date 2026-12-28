@@ -10,6 +10,7 @@ import re
 import secrets
 import subprocess
 import time
+import tempfile
 
 STATE = Path('/var/lib/aiops-network-acl')
 TABLE = 'aiops_m1'
@@ -140,11 +141,37 @@ def canonical(text):
     return re.sub(r'\s+', ' ', text).strip()
 
 
+
+def sync_directory(directory):
+    fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def publish_state(path, state):
+    """Never truncate the recovery pointer; rename only a complete durable JSON."""
+    fd, name = tempfile.mkstemp(prefix='.' + path.name + '-', suffix='.tmp', dir=path.parent)
+    temporary = Path(name)
+    try:
+        with os.fdopen(fd, 'w') as stream:
+            json.dump(state, stream, sort_keys=True)
+            stream.write('\n')
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, path)
+        sync_directory(path.parent)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 def rollback(state):
     current = snapshot()
     run('nft', '-f', '-', text=replace(current, state['before']))
     run('systemctl', 'stop', state['unit'] + '.timer')
     (STATE / 'pending.json').unlink()
+    sync_directory(STATE)
 
 
 def transaction(action, config=None, token=None):
@@ -168,6 +195,7 @@ def transaction(action, config=None, token=None):
                     raise ValueError('runtime drift before confirmation')
                 run('systemctl', 'stop', state['unit'] + '.timer')
                 os.replace(pending, STATE / 'accepted.json')
+                sync_directory(STATE)
             return
         if pending.exists():
             raise ValueError('pending transaction: restore or confirm first')
@@ -189,14 +217,13 @@ def transaction(action, config=None, token=None):
         state = {'before': before, 'after': '', 'digest': digest, 'token': token,
                  'unit': 'aiops-network-rollback-' + token, 'deadline': time.time() + 120}
         # Root-only durable state exists before arming a rollback deadline.
-        pending.write_text(json.dumps(state))
-        pending.chmod(0o600)
+        publish_state(pending, state)
         try:
             run('systemd-run', '--unit=' + state['unit'], '--on-active=120s',
                 '--timer-property=AccuracySec=1s', '/usr/bin/python3', '-IB', HELPER, 'rollback', '--token', token)
             run('nft', '-f', '-', text=replace(before, desired))
             state['after'] = snapshot()
-            pending.write_text(json.dumps(state))
+            publish_state(pending, state)
         except BaseException:
             rollback(state)
             raise

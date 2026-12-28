@@ -59,6 +59,17 @@ and never confirms itself. A root-only state directory, exclusive lock, ownershi
 checks, SHA-256 intent and observed table content prevent adoption of unmanaged
 tables or blessing drift. Confirmed identical applies return UNCHANGED.
 
+Pending state is published through a unique mode-0600 temporary file in the
+same directory: serialize, flush, fsync the file, atomic replacement, then fsync
+the parent directory. Both the initial rollback snapshot and post-activation
+update use this path. A killed writer can leave an ignored private temporary
+file, but cannot truncate the recovery pointer. Before the first durable state
+publication, no rollback timer is armed and no rules are changed. Once armed,
+the independent service can read either complete version; both retain the same
+previous configuration and token. Confirmation renames and rollback removal
+also sync the state directory. This does not extend the transient timer to
+survive systemd/host failure or change the documented boot-persistence limits.
+
 Before mutation the helper saves the previous **owned table only**, checks nft
 syntax and arms a systemd rollback timer for 120 seconds. nft replaces the table
 atomically. Any caught failure attempts restoration; an unconfirmed transaction
@@ -98,6 +109,37 @@ exporters and PostgreSQL; test host UID separation as well. Testing only an
 existing management session or an already-established scrape is insufficient.
 M2 owns authenticated DB validation; do not run an import or send backup/run data
 merely to test connectivity without approval.
+
+### ML-to-PostgreSQL TLS acceptance (coordinated with M2/M3)
+
+Within each 120-second verification window, open a **new** connection from the
+actual M3 runtime on node1 to node0's private endpoint. Reuse the provisioned
+CA and mode-0600 passfile described in the [M2 deployment guide](../m2/deployment-s1.md).
+For the host client, as `rssp` on node1, the following read-only command requires
+certificate/hostname validation and never prompts for or prints a password:
+
+```sh
+PGOPTIONS='-c statement_timeout=5000' psql -X -w -v ON_ERROR_STOP=1 \
+  'host=10.10.1.1 port=5432 dbname=aiops user=aiops_ml_svc connect_timeout=5 sslmode=verify-full sslrootcert=/home/rssp/.config/aiops/ml-db/ca.crt passfile=/home/rssp/.config/aiops/ml-db/pgpass' \
+  -c 'BEGIN READ ONLY; SELECT current_user, current_database(), inet_client_addr(), inet_server_addr(), ssl, version, cipher FROM pg_stat_ssl WHERE pid = pg_backend_pid(); COMMIT;'
+```
+
+Require exactly one SSL row with `ssl=true`, a negotiated TLS version/cipher,
+`current_user=aiops_ml_svc`, database `aiops`, client source `10.10.1.2` and
+a server address matching M2’s verified PostgreSQL container endpoint. DNAT
+may expose a `172.20.*` server address in SQL even though the client connects
+to `10.10.1.1`; do not mistake that for a connection to the wrong host. Treat
+missing rows, failed certificate verification, wrong
+identity/source or timeout as failed acceptance: leave the rollback deadline
+armed. A host-client success alone does not prove an ML-container path; repeat
+from the existing ML runtime using its already mounted CA/passfile paths,
+without creating a client container or changing mounts for this check. Retain
+UTC/nonsecret results before and after ACL activation and after rollback if
+triggered. Coordinate a bounded representative **read** with M3 if needed;
+no SQL write, schema change, import or service restart is part of this gate.
+Do not weaken `verify-full`, add credentials to connection strings or dump
+environment variables to get a passing result. This procedure is prepared,
+not live TLS evidence collected by this PR.
 
 Only after all checks pass, use the printed transaction token on that host:
 

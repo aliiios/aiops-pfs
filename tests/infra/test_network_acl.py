@@ -138,3 +138,81 @@ class TransactionTests(unittest.TestCase):
         n.run.side_effect = RuntimeError('restore failed')
         with self.assertRaises(RuntimeError): self.invoke('rollback', state['token'])
         self.assertTrue((self.root / 'pending.json').exists())
+
+    def test_atomic_state_interruption_leaves_recoverable_previous_configuration(self):
+        # Test every publication boundary after a timer has been armed. No real
+        # nft/systemd operation occurs; rollback reads the on-disk recovery pointer.
+        for point in ('file_fsync', 'replace', 'directory_fsync'):
+            with self.subTest(point=point):
+                self.root.joinpath('accepted.json').write_text(json.dumps({'after':'previous','digest':'old'}))
+                n.snapshot.side_effect=['previous','installed']
+                n.run.reset_mock();self.apply()
+                pending=self.root/'pending.json'
+                old=json.loads(pending.read_text());new=dict(old,after='updated snapshot')
+                if point=='file_fsync':
+                    context=patch.object(n.os,'fsync',side_effect=InterruptedError('write interrupted'))
+                elif point=='replace':
+                    context=patch.object(n.os,'replace',side_effect=InterruptedError('rename interrupted'))
+                else:
+                    context=patch.object(n,'sync_directory',side_effect=InterruptedError('directory sync interrupted'))
+                with context,self.assertRaises(InterruptedError):n.publish_state(pending,new)
+                state=json.loads(pending.read_text())
+                self.assertEqual(state['before'],'previous')
+                self.assertEqual(state['token'],old['token'])
+                self.assertEqual(state['after'],'updated snapshot' if point=='directory_fsync' else 'installed')
+                n.snapshot.side_effect=None;n.snapshot.return_value='partially activated'
+                n.run.reset_mock()
+                self.invoke('rollback',old['token'])
+                self.assertEqual(n.run.call_args_list[0].kwargs['text'],
+                                 'delete table inet aiops_m1\nprevious')
+                self.assertFalse(pending.exists())
+
+    def test_initial_state_failure_precedes_timer_and_any_rule_application(self):
+        n.snapshot.side_effect=['']
+        with patch.object(n.os,'fsync',side_effect=OSError('disk sync failed')):
+            with self.assertRaises(OSError):self.apply()
+        self.assertFalse((self.root/'pending.json').exists())
+        self.assertEqual(len(n.run.call_args_list),1)
+        self.assertEqual(n.run.call_args.args[:2],('nft','--check'))
+
+    def test_state_mode_durability_and_publication_order(self):
+        pending=self.root/'pending.json';state={'before':'previous'}
+        actual_replace=n.os.replace;actual_fsync=n.os.fsync;events=[]
+        def replace(source,target):
+            self.assertFalse(pending.exists())
+            self.assertEqual(json.loads(Path(source).read_text()),state)
+            self.assertEqual(Path(source).stat().st_mode & 0o777,0o600)
+            events.append('replace');return actual_replace(source,target)
+        def fsync(fd):
+            events.append('fsync');return actual_fsync(fd)
+        with patch.object(n.os,'replace',side_effect=replace),patch.object(n.os,'fsync',side_effect=fsync):
+            n.publish_state(pending,state)
+        self.assertEqual(events,['fsync','replace','fsync'])
+        self.assertEqual(pending.stat().st_mode & 0o777,0o600)
+        self.assertEqual(list(self.root.glob('*.tmp')),[])
+
+    def test_killed_partial_writer_does_not_damage_independent_rollback(self):
+        import multiprocessing
+        import os
+        import signal
+        self.root.joinpath('accepted.json').write_text(json.dumps({'after':'previous','digest':'old'}))
+        n.snapshot.side_effect=['previous','installed'];self.apply()
+        pending=self.root/'pending.json';old=pending.read_bytes()
+        state=json.loads(old)
+        def killed_writer():
+            def interrupted_dump(value,stream,**kwargs):
+                stream.write('{"before":');stream.flush()
+                os.kill(os.getpid(),signal.SIGKILL)
+            with patch.object(n.json,'dump',side_effect=interrupted_dump):
+                n.publish_state(pending,dict(state,after='new snapshot'))
+        child=multiprocessing.get_context('fork').Process(target=killed_writer)
+        child.start();child.join(5)
+        if child.is_alive():
+            child.kill();child.join();self.fail('state writer exceeded test deadline')
+        self.assertEqual(child.exitcode,-signal.SIGKILL)
+        self.assertEqual(pending.read_bytes(),old)
+        self.assertTrue(list(self.root.glob('.pending.json-*.tmp')))
+        n.snapshot.side_effect=None;n.snapshot.return_value='installed';n.run.reset_mock()
+        self.invoke('rollback',state['token'])
+        self.assertEqual(n.run.call_args_list[0].kwargs['text'],'delete table inet aiops_m1\nprevious')
+        self.assertFalse(pending.exists())
