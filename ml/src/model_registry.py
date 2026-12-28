@@ -19,8 +19,8 @@ class ModelRegistry:
     if_models: dict[str, IFModelSpec]
 
 
-def _provenance(entry):
-    if entry["status"] != "cloudlab_validated":
+def _provenance(entry, status="cloudlab_validated"):
+    if entry["status"] != status:
         raise ValueError("Only validated CloudLab models are accepted")
 
     metadata = entry["provenance"]
@@ -68,6 +68,27 @@ def _model_path(root, value):
 
 
 def load_model_registry(path: Path) -> ModelRegistry:
+    return _load_registry(path)[0]
+
+
+def load_evaluation_candidate(path: Path, expected_sha256: str):
+    """Load frozen candidates for offline evaluation only."""
+    if not re.fullmatch("[a-f0-9]{64}", expected_sha256):
+        raise ValueError("Invalid candidate registry SHA-256")
+
+    return _load_registry(
+        path,
+        status="cloudlab_candidate",
+        expected_sha256=expected_sha256,
+    )
+
+
+def _load_registry(
+    path: Path,
+    *,
+    status="cloudlab_validated",
+    expected_sha256=None,
+):
     """Load a registry from a trusted, read-only model directory."""
     path = path.resolve()
     root = path.parent
@@ -75,7 +96,18 @@ def load_model_registry(path: Path) -> ModelRegistry:
     _require_protected(root)
     _require_protected(path)
 
-    raw = json.loads(path.read_text(encoding="utf-8"))
+    payload = path.read_bytes()
+
+    if (
+        expected_sha256 is not None
+        and hashlib.sha256(payload).hexdigest() != expected_sha256
+    ):
+        raise ValueError("Candidate registry SHA-256 mismatch")
+
+    raw = json.loads(payload)
+
+    if status == "cloudlab_candidate":
+        _provenance(raw, status)
 
     if type(raw["schema_version"]) is not int or raw["schema_version"] != 1:
         raise ValueError("Unsupported model registry schema")
@@ -84,7 +116,10 @@ def load_model_registry(path: Path) -> ModelRegistry:
     if_models = {}
 
     for entry in raw["mad_models"]:
-        _provenance(entry)
+        _provenance(entry, status)
+
+        if status == "cloudlab_candidate" and entry["provenance"] != raw["provenance"]:
+            raise ValueError("Candidate provenance mismatch")
 
         target = entry["target_id"]
         metric = entry["metric"]
@@ -141,7 +176,13 @@ def load_model_registry(path: Path) -> ModelRegistry:
 
         manifest = json.loads(manifest_bytes)
 
-        _provenance(manifest)
+        _provenance(manifest, status)
+
+        if (
+            status == "cloudlab_candidate"
+            and manifest["provenance"] != raw["provenance"]
+        ):
+            raise ValueError("Candidate provenance mismatch")
 
         if manifest["method"] != "isolation_forest":
             raise ValueError("Incorrect model method")
@@ -169,7 +210,7 @@ def load_model_registry(path: Path) -> ModelRegistry:
     if set(if_models) != set(FEATURE_NAMES):
         raise ValueError("Both Isolation Forest profiles are required")
 
-    if not mad_models:
+    if not mad_models and status == "cloudlab_validated":
         raise ValueError("At least one usable MAD model is required")
 
-    return ModelRegistry(mad_models, if_models)
+    return ModelRegistry(mad_models, if_models), raw.get("provenance")

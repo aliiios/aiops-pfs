@@ -245,6 +245,20 @@ def test_candidate_artifacts_verified(
     with pytest.raises(ValueError, match="validated CloudLab"):
         load_model_registry(registry_path)
 
+    from ml.src.model_registry import load_evaluation_candidate
+
+    loaded, metadata = load_evaluation_candidate(
+        registry_path,
+        file_sha256(registry_path),
+    )
+
+    assert metadata == provenance
+    assert set(loaded.if_models) == {"host", "lab_api"}
+    assert len(loaded.mad_models) == 2
+
+    with pytest.raises(ValueError, match="SHA-256"):
+        load_evaluation_candidate(registry_path, "0" * 64)
+
 
 def test_candidate_cannot_overwrite(tmp_path):
     from ml.train.prepare_cloudlab_release import publish_candidate
