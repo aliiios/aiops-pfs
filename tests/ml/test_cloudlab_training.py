@@ -1,0 +1,186 @@
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
+from math import isfinite
+
+import pytest
+
+from ml.src.dataset_loader import DatasetExample
+from ml.src.feature_extraction import FEATURE_NAMES
+from ml.src.input_validation import (
+    ALL_METRICS,
+    PROFILE_METRICS,
+    TARGET_PROFILES,
+    validate_feature_window,
+)
+from ml.train.cloudlab_calibration import calibrate_cloudlab_models
+from ml.train.cloudlab_training import fit_cloudlab_training
+
+TARGETS = ("s1.host", "s3.lab-api")
+
+
+def make_example(target, index, *, anomaly=False):
+    profile = TARGET_PROFILES[target]
+
+    timestamp = datetime(2026, 12, 20, 12, 0, tzinfo=UTC) + timedelta(minutes=index)
+
+    values = dict.fromkeys(ALL_METRICS)
+
+    for metric in PROFILE_METRICS[profile]:
+        values[metric] = float(20 + index)
+
+    values["cpu_pct"] = 95.0 if anomaly else float(20 + index)
+
+    if profile == "host":
+        values["disk_pct"] = 35.0
+        values["uptime_s"] = 1000.0 + index * 60
+    else:
+        values["latency_ms"] = 1000.0 if anomaly else 30.0
+        values["err_pct"] = 10.0 if anomaly else 0.0
+        values["availability"] = 1
+
+    window = validate_feature_window(
+        {
+            **values,
+            "target_id": target,
+            "window_end": timestamp,
+            "ingested_at": timestamp + timedelta(seconds=20),
+            "quality": "valid",
+            "schema_version": 1,
+            "counts": {name: 4 for name in PROFILE_METRICS[profile]},
+        }
+    )
+
+    return DatasetExample(
+        window=window,
+        run_id=f"fixture-{target}",
+        label="anomaly" if anomaly else "normal",
+        phase="fault" if anomaly else None,
+        evidence_ref="unit-test-fixture",
+    )
+
+
+@pytest.fixture
+def training():
+    return tuple(
+        make_example(target, index) for target in TARGETS for index in range(8)
+    )
+
+
+@pytest.fixture
+def validation():
+    return tuple(
+        example
+        for target in TARGETS
+        for example in (
+            make_example(target, 10),
+            make_example(target, 11, anomaly=True),
+        )
+    )
+
+
+def test_fit_both_profiles(training):
+    models = fit_cloudlab_training(training)
+
+    assert set(models.if_models) == {"host", "lab_api"}
+
+    for profile, model in models.if_models.items():
+        assert model.feature_names == FEATURE_NAMES[profile]
+
+
+def test_target_specific_mad(training):
+    models = fit_cloudlab_training(training)
+
+    for target in TARGETS:
+        baseline = models.mad_baselines[target, "cpu_pct"]
+
+        assert baseline.n_samples == 8
+        assert baseline.center == pytest.approx(23.5)
+        assert baseline.mad > 0
+
+
+def test_zero_dispersion_mad_unavailable(training):
+    models = fit_cloudlab_training(training)
+
+    key = ("s1.host", "disk_pct")
+
+    assert key not in models.mad_baselines
+    assert models.unavailable_mad[key] == "zero_dispersion"
+
+
+def test_empty_training_rejected():
+    with pytest.raises(ValueError, match="Empty training"):
+        fit_cloudlab_training(())
+
+
+def test_missing_training_profile(training):
+    subset = tuple(item for item in training if item.window.profile == "host")
+
+    with pytest.raises(ValueError, match="Both training profiles"):
+        fit_cloudlab_training(subset)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"label": "anomaly"},
+        {"phase": "baseline"},
+    ],
+)
+def test_unhealthy_training_rejected(training, change):
+    invalid = replace(training[0], **change)
+
+    with pytest.raises(ValueError, match="healthy"):
+        fit_cloudlab_training((invalid, *training[1:]))
+
+
+def test_invalid_quality_rejected(training):
+    window = replace(
+        training[0].window,
+        quality="partial",
+    )
+
+    invalid = replace(training[0], window=window)
+
+    with pytest.raises(ValueError, match="healthy"):
+        fit_cloudlab_training((invalid, *training[1:]))
+
+
+def test_calibrate_models(training, validation):
+    fitted = fit_cloudlab_training(training)
+
+    calibrated = calibrate_cloudlab_models(
+        fitted,
+        validation,
+    )
+
+    assert set(calibrated.if_thresholds) == {"host", "lab_api"}
+    assert set(calibrated.mad_thresholds) == set(TARGETS)
+
+    for result in calibrated.if_thresholds.values():
+        assert isfinite(result.threshold)
+
+    for result in calibrated.mad_thresholds.values():
+        assert result.threshold > 0
+        assert result.metrics.coverage == 1.0
+
+    # Calibration must not change fitted MAD statistics.
+    assert fitted.mad_baselines["s1.host", "cpu_pct"].center == pytest.approx(23.5)
+
+
+def test_missing_validation_classes(training, validation):
+    fitted = fit_cloudlab_training(training)
+
+    normal_only = tuple(item for item in validation if item.label == "normal")
+
+    with pytest.raises(ValueError, match="Missing validation classes"):
+        calibrate_cloudlab_models(
+            fitted,
+            normal_only,
+        )
+
+
+def test_empty_validation_rejected(training):
+    fitted = fit_cloudlab_training(training)
+
+    with pytest.raises(ValueError, match="Empty validation"):
+        calibrate_cloudlab_models(fitted, ())
