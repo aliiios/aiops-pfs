@@ -1,0 +1,13 @@
+{
+  "infra/ansible/files/monitoring_overhead.py": "d64037f43567ec0a0f7f249cc509f060e71bc29559de074f0d74d8e3996e6d39",
+  "infra/ansible/files/monitoring_recovery.py": "2d7384c6afc3ddb6423b08fc1438184eb53f3a02ed4047d8cb15a3c4cec8dfb9",
+  "infra/ansible/recover-exporter.yml": "4af34786e56c7e92e8bd121ae9ec98b748d2a0699bc7c525a6e0eb25036c86df",
+  "infra/ansible/monitoring-clone.yml": "436e1f254d8dad72eab2fb8ac0f15b45c63ba8f6d1ca6528cac5ba7311a35293",
+  "infra/ansible/measure-monitoring.yml": "9c0c3c1fd286361715075967306a55dec9b3cd25ec41783fdae4477cf4e23b56",
+  "infra/ansible/rollback-monitoring.yml": "49b36be0e3f7cfbe5b8782b09ffee09e994b642deb5da1254baf3a4705ea02a1",
+  "monitoring/recovery/compose.yml": "abac2d5f84623413b8d175b6b82492500376948b19698e41ac70a30708b95df7",
+  "monitoring/recovery/prometheus.yml": "68a28271363fe4513678471725feb3f780c23d2a0bbb750cc96349f78428b002",
+  "infra/ansible/files/prometheus_deploy.py": "34c20b7f3630ecaca2e74a203022e854a3a3ba32cf18b197b0c53b17327f53ce",
+  "docs/m2/PROGRESS.md": "fd9abec46c5729c27b2218d6b778bae098d85fd644e05479e856660cbc797484",
+  "docs/m2/evidence/restore-offsite-20261226T210000Z-1846003.json": "6d3a675afff300bb0cca87ed3ff39502571ba98ef40c7552fcaf7d29677b7eb0"
+}

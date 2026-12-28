@@ -1,0 +1,24 @@
+---
+- name: Observe monitoring resource usage without stopping any service
+  hosts: aiops
+  become: true
+  gather_facts: false
+  vars:
+    measurement_seconds: 30
+  tasks:
+    - name: Bound the measurement interval
+      ansible.builtin.assert:
+        that:
+          - measurement_seconds | int >= 1
+          - measurement_seconds | int <= 60
+    - name: Read two cgroup samples and report the measurement definition
+      ansible.builtin.script:
+        cmd: "files/monitoring_overhead.py --seconds {{ measurement_seconds | int }}"
+        executable: python3
+      changed_when: false
+      register: monitoring_measurement
+      when: not ansible_check_mode
+    - name: Report measured values without secrets or environment dumps
+      ansible.builtin.debug:
+        var: monitoring_measurement.stdout
+      when: not ansible_check_mode

@@ -1,0 +1,36 @@
+name: aiops-recovery-clone
+services:
+  monitor:
+    image: prom/prometheus:v3.17.0
+    pull_policy: never
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=1h
+      - --storage.tsdb.retention.size=20MB
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - data:/prometheus
+    networks: [isolated]
+    cpus: 0.5
+    mem_limit: 256m
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+  exporter:
+    image: prom/node-exporter:v1.13.1
+    pull_policy: never
+    networks: [isolated]
+    cpus: 0.25
+    mem_limit: 64m
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+networks:
+  isolated:
+    internal: true
+    labels:
+      purpose: aiops-recovery-clone
+volumes:
+  data:
+    labels:
+      purpose: aiops-recovery-clone

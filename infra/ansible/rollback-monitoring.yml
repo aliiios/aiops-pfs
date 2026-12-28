@@ -1,0 +1,14 @@
+---
+- name: Require explicit approval and an existing immutable recovery snapshot
+  hosts: central
+  gather_facts: false
+  tasks:
+    - name: Refuse an unapproved or ambiguous restore
+      ansible.builtin.assert:
+        that:
+          - recovery_execute | default(false) | bool
+          - prometheus_restore | default('') is match('^snapshot-[A-Za-z0-9_-]+$')
+
+# Reuse #72 checksum validation, volume checks, SIGHUP verification and rollback.
+- ansible.builtin.import_playbook: deploy-prometheus.yml
+  when: recovery_execute | default(false) | bool
