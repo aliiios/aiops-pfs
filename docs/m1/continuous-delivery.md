@@ -76,8 +76,11 @@ within the archive retention window or rerun the whole workflow for the
 current main tip. A full rerun builds and scans again. The existing
 Dockerfile uses a mutable base tag, so rebuilding the same commit can
 change its SHA tag's target. Only the verified digest identifies a release.
-Independent release signing, base-image digest pinning, multi-platform
-support, deployment and rollback are outside this milestone.
+Independent release signing, base-image digest pinning and multi-platform
+support remain outside this milestone. Controlled lab deployment, smoke and
+N-1 rollback are now implemented in
+[the issue #7 completion guide](continuous-delivery-issue7.md); activation
+and live rollback validation require separate approval.
 
 ## Offline regression checks
 
