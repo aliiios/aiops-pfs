@@ -24,6 +24,7 @@ flowchart LR
     E -->|SQL| DB
     API -->|SQL| DB
     API -->|query / probes| P
+    P -->|scrape /metrics 8000| API
     P -->|alerts 9093| AM
     AM -->|authenticated webhook 8000| API
     P -.->|ETL scrape 9108 - PR 82| E
