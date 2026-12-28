@@ -196,3 +196,35 @@ class CompletionTests(unittest.TestCase):
                 self.assertEqual(len(visible),1)
                 self.assertEqual(visible[0]['status'],'completed' if outcome=='success' else 'failed_or_interrupted')
                 self.assertEqual(visible[0]['exit_code'],{'success':0,'failure':1,'interruption':143}[outcome])
+
+    def test_interruption_after_finish_before_pending_removal_freezes_all_evidence(self):
+        for code in (0,1,143):
+            with self.subTest(code=code):
+                self.finished.unlink(missing_ok=True)
+                self.pending.write_text(json.dumps({'run_id':'id','traffic_was_active':True}))
+                (self.run/'config.json').write_text('{}')
+                (self.run/'phases.ndjson').write_text('{"phase":"recovery","complete":true}\n')
+                frozen={};actual_unlink=Path.unlink
+                def interrupted_unlink(path,*args,**kwargs):
+                    if path==self.pending:
+                        self.assertTrue(self.finished.exists())
+                        frozen.update({p.name:(p.read_bytes(),p.stat().st_mtime_ns,p.stat().st_ino)
+                                       for p in self.run.iterdir() if p.is_file()})
+                        raise InterruptedError('killed after terminal publication')
+                    return actual_unlink(path,*args,**kwargs)
+                with patch.object(d,'health'),patch.object(Path,'unlink',interrupted_unlink):
+                    with self.assertRaises(InterruptedError):d.cleanup_locked('id',exit_code=code)
+                self.assertTrue(self.pending.exists())
+                for name in ('run.started.ndjson','run.finished.ndjson','config.json','timeline.ndjson'):
+                    self.assertIn(name,frozen)
+                with patch.object(d,'append',side_effect=AssertionError('published metadata is immutable')), \
+                     patch.object(d,'command') as command,patch.object(d,'health') as health, \
+                     patch.object(d,'remove_payload') as remove:
+                    d.cleanup_locked('id')
+                    d.cleanup_locked('id')
+                    command.assert_not_called();health.assert_not_called();remove.assert_not_called()
+                self.assertFalse(self.pending.exists())
+                after={p.name:(p.read_bytes(),p.stat().st_mtime_ns,p.stat().st_ino)
+                       for p in self.run.iterdir() if p.is_file()}
+                self.assertEqual(after,frozen)
+                self.assertEqual(json.loads(self.finished.read_text())['exit_code'],code)

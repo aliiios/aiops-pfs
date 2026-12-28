@@ -132,6 +132,16 @@ def cleanup_locked(run_id, exit_code=None):
     run = ROOT/run_id
     if run.is_symlink() or not run.is_dir():
         raise RuntimeError('unsafe run path')
+    finished = run/'run.finished.ndjson'
+    if finished.is_symlink():
+        raise RuntimeError('unsafe terminal record')
+    if finished.exists():
+        if not finished.is_file():raise RuntimeError('invalid terminal record')
+        # Publication means cleanup/outcome verification already completed.
+        # M2 can snapshot every transferable file immediately: retries must
+        # only clear the external recovery pointer, never mutate run evidence.
+        PENDING.unlink()
+        return
     remove_payload(run)
     container = 'aiops-k6-experiment-'+run_id
     # Inspect names only; never delete another run or application container.
@@ -145,7 +155,6 @@ def cleanup_locked(run_id, exit_code=None):
         command('systemctl', 'start', 'aiops-traffic.service')
         command('systemctl', 'is-active', 'aiops-traffic.service')
     append(run/'timeline.ndjson', {'event': 'cleanup_verified', 'timestamp_utc': utc()})
-    finished = run/'run.finished.ndjson'
     if not finished.exists():
         # Only a fully verified outcome is persisted, after cleanup. ExecStopPost
         # can replay it if interrupted between this journal and the atomic rename.

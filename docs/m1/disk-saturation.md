@@ -79,7 +79,11 @@ atomically renamed, and its directory fsynced. A published terminal record is
 never replaced, including repeated ExecStopPost cleanup. Failed cleanup leaves
 no new terminal record and retains pending recovery state. Final metadata
 includes M2-compatible positive duration, UTC interval, status/exit code and
-configuration hash. Normal success never emits a provisional failed record.
+configuration hash. Once the terminal file is visible, a cleanup retry only
+removes the external pending-state pointer and returns: it never appends to
+`timeline.ndjson`, rewrites k6/phase logs or changes any transferable evidence.
+This also covers interruption after the final rename but before pending-state
+removal, so M2's immutable/ignore-existing transfer generations remain consistent. Normal success never emits a provisional failed record.
 
 Success requires at least ten recovery minutes and available-space recovery
 within max(256 MiB, 10% of the payload) of baseline, plus a zero k6 exit and
