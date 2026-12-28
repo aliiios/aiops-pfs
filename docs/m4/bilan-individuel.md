@@ -25,9 +25,14 @@ l'équipe (Scrumban).
 | Sonde HTTP réelle (Blackbox) pour la résolution | #53 | fusionné |
 | Kit de déploiement S1 (4 services durcis) | #55 | fusionné |
 | Résolution stricte + incidents de disponibilité | #64 | fusionné |
-| Sécurité : rôles, limites, journaux sans secret, test de charge | #66 | approuvé |
-| Résistance aux coupures réseau silencieuses | #67 | approuvé |
-| Documentation API / opérateur, preuve de notification, ce bilan | #30 | cette PR |
+| Sécurité : rôles, limites, journaux sans secret, test de charge | #66 | fusionné |
+| Résistance aux coupures réseau silencieuses | #67 | fusionné |
+| Documentation, preuve de notification, scripts d'exploitation node0, démo, ce bilan | #85 (issue #30) | en relecture |
+
+En production (node0, version `0be7f5f` de `main`, 28/12/2026) : déploiement automatisé, lecture
+sans jeton refusée (401), et pannes rejouées sur les vrais services : base coupée pour l'API et
+pour le worker (erreur détectée en 11 s, rien d'écrit, reprise seule), redémarrage repris à la
+minute exacte, aucun secret dans les journaux → `SCENARIOS M4 : TOUS OK`.
 
 Relectures faites pour les autres membres : #34, #37, #41, #42, #43, #44, #45, #49, #61, #62,
 #69, #72, #80, #81.
@@ -76,9 +81,23 @@ ne vaut qu'avec une preuve (journal, mesure).
 - Ajouter un canal de notification humain (e-mail ou messagerie) dans `alerts/alertmanager.yml`.
 - Exporter dans `/metrics` les vrais libellés de la cible touchée (avec M1).
 
-## 7. À compléter par moi avant la remise
+## 7. Méthode de travail et outils
 
-- [ ] Relire et reformuler avec mes mots les sections 3 et 4.
-- [ ] Indiquer honnêtement les outils utilisés (documentation, assistant IA…) et ce que j'ai fait
-      moi-même.
-- [ ] Ajouter le temps passé et une auto-évaluation.
+- **Assistant IA** : j'ai travaillé avec un assistant IA (Claude, d'Anthropic) qui a produit et relu
+  une grande partie du code, des tests et de la documentation. Mon rôle : décider de l'architecture
+  et des règles (validées avec l'équipe), exiger pour chaque livraison une preuve
+  (tests, essais réels, journaux), faire les vérifications et le déploiement sur node0, répondre aux
+  relectures, et piloter le travail de l'équipe. Je prépare la soutenance pour savoir expliquer et
+  justifier chaque choix moi-même.
+- **Outils** : GitHub (PR, relectures, CI, tableau Scrumban), Docker Compose, PostgreSQL,
+  Prometheus, Alertmanager, Grafana, PowerShell et SSH vers les serveurs CloudLab.
+- **Durée** : du 19/12/2026 (premier document sur le cycle de vie) au 28/12/2026 (déploiement
+  final et preuves), en parallèle des autres modules.
+
+## 8. Auto-évaluation
+
+| Point | Mon avis |
+|---|---|
+| Ce qui est réussi | une partie M4 complète et **prouvée** : tests, preuve de notification de bout en bout, pannes réelles rejouées en production ; des relectures exigeantes qui ont amélioré le projet ; une méthode d'équipe tenue jusqu'au bout |
+| Ce qui est à améliorer | je ne suis pas développeur backend : j'ai dû apprendre en cours de route la logique de ce que je livrais ; j'aurais dû planifier plus tôt la démonstration avec le ML et Prometheus en production, qui dépendent de trois membres |
+| Ce que je retiens | une supervision fiable dit « je ne sais pas » plutôt que « tout va bien » ; une preuve vaut mieux qu'une affirmation ; un contrat écrit entre les parties fait gagner du temps à toute l'équipe |

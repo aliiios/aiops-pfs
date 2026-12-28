@@ -105,7 +105,8 @@ enregistrée** (4 passages). Le délai entre le début d'une panne et l'incident
 | Chaîne de notification complète | **`notification-proof.md`** : vrais Prometheus, Alertmanager, worker, API et PostgreSQL ; résultat dans `evidence/notification-proof.json` |
 | Sécurité (401/403/503/413/422, journaux sans secret) | `security.md` + tests |
 | Pannes (base coupée, Prometheus arrêté, redémarrage, coupure réseau) | `failure-scenarios.md` + `scripts/m4/` |
-| Déploiement réel | `deploy/m4/README.md`, déploiement sur node0 |
+| Déploiement réel | node0 sur `main` (`0be7f5f`) : `deploy.sh`, puis `scenarios.sh` → `SCENARIOS M4 : TOUS OK` (28/12/2026) |
+| Chaîne de notification en production | `live-check.sh` (après activation des alertes par M1), archive `collect-evidence.sh` |
 
 ## 7. Limites connues (honnêtes)
 
@@ -133,6 +134,7 @@ enregistrée** (4 passages). Le délai entre le début d'une panne et l'incident
 | `security.md` | jetons, journaux, moindre privilège, test de charge |
 | `failure-scenarios.md` | matrice des pannes et démonstration |
 | `grafana-mockups.md` | conception des tableaux de bord |
+| `demo.md` | démonstration de bout en bout sur node0 (déroulé, phrases clés, plans de secours) |
 | `bilan-individuel.md` | bilan individuel de M4 |
-| `../../deploy/m4/README.md` | déploiement pas à pas sur node0 |
+| `../../deploy/m4/README.md` | déploiement pas à pas sur node0 ; §8 : scripts `deploy/m4/node0/` (déploiement, vérification de la chaîne, pannes, preuves) |
 | `../../contracts/openapi.json` | contrat OpenAPI de l'API |

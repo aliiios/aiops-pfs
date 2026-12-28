@@ -36,6 +36,9 @@ curl -s http://127.0.0.1:9093/-/ready                                           
 api '/api/v1/incidents?status=unknown' | grep -o '"incident_id"' | wc -l      # 0 en temps normal
 ```
 
+Version complète en une commande (lecture seule) : `bash /srv/aiops/m4/project/deploy/m4/node0/live-check.sh`
+→ `CHAINE DE NOTIFICATION M4 : OK`.
+
 Dans Grafana, tableau **AIOps — Incidents et ML**, panneau **Fraicheur ML** au vert (le ML a écrit
 une minute récente).
 
@@ -110,7 +113,9 @@ minute n'est perdue ni traitée deux fois.
 
 ### 4.2 Pas de notification alors qu'un incident est ouvert
 
-Vérifier chaque maillon, dans l'ordre :
+En une commande (lecture seule) : `bash /srv/aiops/m4/project/deploy/m4/node0/live-check.sh`. Il
+vérifie tous les maillons ci-dessous pour **chaque** incident actif et dit lequel manque
+(`ATTENTE` = normal pendant les 3 premières minutes d'un incident). À la main, dans l'ordre :
 
 ```bash
 curl -s http://127.0.0.1:8000/metrics | grep aiops_incident_active                           # 1. l'API publie la série
@@ -151,10 +156,16 @@ reviennent.
 - Mot de passe PostgreSQL de l'API : géré par M2 ; après changement, mettre à jour le fichier
   `aiops_api_database_url` (même méthode), puis `$DC up -d --force-recreate aiops-api incident-worker`.
 
-## 6. Mise à jour et retour arrière
+## 6. Garder des preuves
 
-- Mise à jour : `deploy/m4/README.md` §1 bis et §6 (copie du kit depuis `origin/main`, `.env`
-  conservé, `up -d --build`).
+`bash /srv/aiops/m4/project/deploy/m4/node0/collect-evidence.sh` crée une archive datée (état de
+l'API, incidents, notifications, Prometheus, Alertmanager, journaux, empreintes), **contrôlée sans
+secret** avant d'être écrite. À lancer après chaque démonstration et avant la fin de l'accès aux
+serveurs.
+
+## 7. Mise à jour et retour arrière
+
+- Mise à jour : `deploy/m4/README.md` §8 (script `deploy.sh`, testé sur node0) ou, à la main, §1 bis et §6.
 - Retour arrière : redéployer le kit du commit précédent. Les données (incidents, notifications)
   sont dans PostgreSQL et ne sont pas touchées par un redéploiement.
 - Le chargement des règles d'alerte dans Prometheus appartient à M1 :

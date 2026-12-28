@@ -1,0 +1,118 @@
+"""Scripts d'exploitation de node0 (deploy/m4/node0/) : regles de surete verifiees sur le texte,
+et controle des secrets de collect-evidence.sh execute pour de vrai (Linux seulement)."""
+
+import os
+import re
+import shutil
+import subprocess
+import tarfile
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[2]
+NODE0 = REPO / "deploy" / "m4" / "node0"
+SCRIPTS = sorted(NODE0.glob("*.sh"))
+READ_ONLY = ("live-check.sh", "collect-evidence.sh")
+POSIX = os.name != "nt" and shutil.which("bash") and shutil.which("curl") and shutil.which("python3")
+
+
+def text(name: str) -> str:
+    return (NODE0 / name).read_text(encoding="utf-8")
+
+
+def test_expected_scripts_are_present_and_documented():
+    names = {p.name for p in SCRIPTS}
+    assert names == {"deploy.sh", "scenarios.sh", "live-check.sh", "collect-evidence.sh"}
+    guide = (REPO / "deploy" / "m4" / "README.md").read_text(encoding="utf-8")
+    section = guide[guide.index("## 8. Scripts node0"):]
+    for name in names:
+        assert f"`{name}" in section, name
+
+
+@pytest.mark.parametrize("path", SCRIPTS, ids=lambda p: p.name)
+def test_script_header_and_line_endings(path):
+    body = path.read_text(encoding="utf-8")
+    assert body.startswith("#!/usr/bin/env bash\n")
+    assert re.search(r"^set -[eu]+o pipefail|^set -u", body, re.M)
+    if os.name != "nt":
+        # Sous Windows, Git peut ajouter des \r a la copie locale (core.autocrlf) ; le kit envoye sur
+        # node0 est fait avec core.autocrlf=false et deploy.sh refuse un kit en CRLF.
+        assert b"\r" not in path.read_bytes()  # un \r casse bash sur node0
+
+
+@pytest.mark.parametrize("path", SCRIPTS, ids=lambda p: p.name)
+def test_tokens_never_on_a_command_line(path):
+    body = path.read_text(encoding="utf-8")
+    # un jeton dans -H "Authorization: ..." serait visible avec ps : il passe par -K - (entree standard)
+    assert not re.search(r"""-H\s+["']Authorization""", body)
+    assert "Authorization: Bearer" not in body or "-K -" in body
+    # docker sans mot de passe interactif (sudo -n) : jamais de blocage en attente de saisie
+    assert not re.search(r"sudo docker", body)
+
+
+@pytest.mark.parametrize("name", READ_ONLY)
+def test_read_only_scripts_change_nothing(name):
+    body = text(name)
+    forbidden = [
+        r"network\s+(dis)?connect",                                  # reseau des conteneurs
+        r"compose\b[^\n]*\s(restart|up|down|stop|start|rm)\b",       # services M4
+        r"(\$DOCKER|docker)\s+(stop|kill|rm|restart|start|exec\s+(?!-i aiops-m4-aiops-api-1 python))",
+        r"\b(INSERT|UPDATE|DELETE|TRUNCATE|DROP|ALTER|CREATE)\s",    # SQL en ecriture
+    ]
+    for pattern in forbidden:
+        assert not re.search(pattern, body), pattern
+    assert "c.read_only = True" in body  # session PostgreSQL en lecture seule
+
+
+def test_scenarios_always_reconnect_the_database_network():
+    body = text("scenarios.sh")
+    assert "trap reconnect EXIT INT TERM" in body
+
+
+@pytest.mark.skipif(not POSIX, reason="bash, curl et python3 requis (Linux)")
+@pytest.mark.parametrize("path", SCRIPTS, ids=lambda p: p.name)
+def test_bash_syntax(path):
+    subprocess.run(["bash", "-n", str(path)], check=True)
+
+
+def run_collect(tmp_path: Path, deployed_commit: str):
+    secrets = tmp_path / "secrets"
+    secrets.mkdir()
+    (secrets / "aiops_read_token").write_text("read-token-value-0123456789abcdef")
+    (secrets / "aiops_webhook_token").write_text("webhook-token-value-0123456789abcd")
+    (secrets / "aiops_api_database_url").write_text("postgresql://aiops_api_svc:Db%40Pass-9876@postgres:5432/aiops")
+    root = tmp_path / "root"
+    root.mkdir()
+    (root / "DEPLOYED_COMMIT").write_text(deployed_commit)
+    out = tmp_path / "out"
+    out.mkdir()
+    closed = "http://127.0.0.1:9"  # port ferme : chaque source est illisible, la collecte continue
+    env = {**os.environ, "API_URL": closed, "PROM_URL": closed, "AM_URL": closed, "DOCKER": "", "PYRUN": "",
+           "SECRETS": str(secrets), "ROOT": str(root), "OUTDIR": str(out)}
+    proc = subprocess.run(["bash", str(NODE0 / "collect-evidence.sh")], env=env, capture_output=True,
+                          text=True, timeout=120)
+    return proc, out
+
+
+@pytest.mark.skipif(not POSIX, reason="bash, curl et python3 requis (Linux)")
+def test_collect_evidence_builds_a_verifiable_archive(tmp_path):
+    proc, out = run_collect(tmp_path, "0be7f5f5ab1671727e44864e370054b7ee2bd853")
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    [archive] = list(out.glob("m4-evidence-*.tar.gz"))
+    with tarfile.open(archive) as tar:
+        names = tar.getnames()
+        sums = tar.extractfile(next(n for n in names if n.endswith("/SHA256SUMS"))).read().decode()
+    assert any(n.endswith("/meta/meta.txt") for n in names)
+    assert any(n.endswith("/live-check.txt") for n in names)
+    assert "./meta/meta.txt" in sums
+
+
+@pytest.mark.skipif(not POSIX, reason="bash, curl et python3 requis (Linux)")
+@pytest.mark.parametrize("leaked", ["read-token-value-0123456789abcdef", "Db@Pass-9876", "Db%40Pass-9876"])
+def test_collect_evidence_refuses_any_secret(tmp_path, leaked):
+    proc, out = run_collect(tmp_path, f"commit {leaked}")
+    assert proc.returncode == 1
+    assert "SECRET TROUVE dans : meta/meta.txt" in proc.stdout
+    assert leaked not in proc.stdout + proc.stderr  # le secret lui-meme n'est jamais affiche
+    assert not list(out.iterdir())  # aucune archive ecrite

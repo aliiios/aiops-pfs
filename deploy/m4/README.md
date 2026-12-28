@@ -164,3 +164,33 @@ curl -sG http://127.0.0.1:9090/api/v1/query --data-urlencode 'query=probe_succes
 
 **4. Données** : les incidents et notifications restent dans PostgreSQL (M2) ; rien n'est perdu.
 Pour redéployer plus tard : sections 4 → 5 (puis section 3 avec M1 si elle a été retirée).
+
+## 8. Scripts node0 (`deploy/m4/node0/`, testés en réel)
+
+Les sections 1 → 6 sont automatisées par des scripts **testés sur node0**. Aucun ne modifie les
+services de M1 ou de M2, aucun n'affiche de secret. Depuis le PC (PowerShell), une fois :
+
+```powershell
+& {
+  $Node = "rssp@c220g1-031119.wisc.cloudlab.us"
+  $Key  = "C:\Users\hp\Downloads\project1"
+  Set-Location C:\Users\hp\Desktop\aiops-pfs
+  git fetch origin
+  if ($LASTEXITCODE -ne 0) { Write-Host "fetch échoué" -ForegroundColor Red; return }
+  $c = git rev-parse origin/main
+  $kit = "$env:USERPROFILE\Downloads\m4-kit.tar.gz"
+  git -c core.autocrlf=false archive --format=tar.gz -o $kit origin/main api alerts dashboards deploy
+  if ($LASTEXITCODE -ne 0) { Write-Host "archive échouée" -ForegroundColor Red; return }
+  scp -i $Key $kit "${Node}:/tmp/"
+  if ($LASTEXITCODE -ne 0) { Write-Host "scp échoué" -ForegroundColor Red; return }
+  # le script de déploiement est pris DANS le kit (même version, fins de ligne Unix)
+  ssh -t -i $Key $Node "tar -xzOf /tmp/m4-kit.tar.gz deploy/m4/node0/deploy.sh > /tmp/deploy.sh && bash /tmp/deploy.sh $c"
+}
+```
+
+| Script (sur node0, dans `/srv/aiops/m4/project/deploy/m4/node0/`) | Rôle | Modifie quelque chose ? |
+|---|---|---|
+| `deploy.sh <commit>` | installe le kit, crée les secrets manquants (mots de passe PostgreSQL saisis masqués), construit l'image, démarre et vérifie (`/ready`, Grafana, 401 sans jeton) | oui : services M4 uniquement ; l'ancienne version du kit est gardée à côté |
+| `live-check.sh` | vérifie toute la chaîne de notification, incident par incident (guide opérateur §4.2) | non (lecture seule) |
+| `scenarios.sh` | rejoue les pannes : base coupée pour l'API (20 s) et le worker (150 s), redémarrage, secrets dans les journaux (~5 min) | coupe **temporairement** le lien réseau des conteneurs M4 vers la base, toujours rétabli |
+| `collect-evidence.sh` | archive de preuves `/tmp/m4-evidence-<date>.tar.gz`, contrôlée sans secret | non (lecture seule) |
