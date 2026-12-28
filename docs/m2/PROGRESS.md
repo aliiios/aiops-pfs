@@ -1,5 +1,46 @@
 # PFS AIOps M2 — suivi de conformité Niveau 1
 
+## Reprise CloudLab et nouveautés GitHub — 2026-12-28 18:30 UTC
+
+- `git fetch origin main` confirme `e60fc9b`. #93 `0d10165` et #96
+  `fb4d31c` sont inchangées et gardent les demandes de correction.
+  #82/#88 sont ouvertes et approuvées. #100 ajoutée et
+  [approuvée par M2](https://github.com/aliiios/aiops-pfs/pull/100#pullrequestreview-6534670583)
+  à `4ce621c`, après 13/13 sommes et `verify.py` (161 intervalles,
+  4 347 lignes et 378 segments). Les preuves sont centrées sur les
+  règles host, sans run host qualifié. #97 avance à `181e0c5` et
+  exige les attestations épinglées de sélection et de test.
+- SSH en lecture seule disponible sur les trois hôtes. Le
+  [rapport CloudLab](cloudlab-validation-20261228.md) prouve HTTP 200
+  sur les deux endpoints ETL, zéro doublon sur 46 244 puis 46 248
+  features et deux cursors en progrès. #82/#88 ne sont pas déployées
+  sur Prometheus. Sender, worker, relais, timers et inbox de #77
+  ne sont pas installés. Le snapshot historique passe 453/453 sommes.
+- S1, S2 et offsite vérifiés pour le backup 18:00 UTC. Le passage
+  offsite automatique de 18:27 UTC a corrigé l’écart de réplication
+  après un échec SSH à 18:17 UTC. Les checksums concordent. Les
+  mesures historiques de restore/RPO/RTO sont réutilisées.
+- SQL READ ONLY et journaux bornés : #87 couvre 237/237 fenêtres
+  valides avec lag p95 de 0 s sur 237 slots au commit. Dix-huit
+  candidats récents sont absents de PostgreSQL mais leurs features
+  couvrent 1 063/1 063 fenêtres et le p95 au commit vaut 0 s sur
+  1 063 slots. K6 : 0 échec sur 421 734 requêtes. La
+  [matrice incrémentale](evidence/run-qualification-increment-20261228.csv)
+  documente les résultats par run. Les bornes train/validation et
+  les quatre UUID réservés excluent ces 18 candidats des brouillons.
+- Tests locaux ciblés : `unittest discover -s tests/data -p test_observability.py`,
+  9/9 après relance avec accès au socket loopback (premier essai
+  bloqué par le sandbox). `test_ground_truth_automation.py`, 15/15.
+  Test complémentaire à horloge contrôlée : HTTP 200 et stale=0 à
+  120 s, HTTP 503 et stale=1 à 120,001 s. Le stale réel pendant
+  une panne et l’idempotence #77 restent à démontrer avec autorisation.
+- #13 : attendre approbations par UUID, couverture des familles,
+  confirmation du held-out M3, gel et contrôles manifest/splits/sommes.
+  #16 : relecture de la preuve opérationnelle, démonstration de la
+  reprise avec le jeu horodaté et lien vers le reçu de démonstration.
+  Le guide et la répétition synthétique existants restent utilisables.
+  Les PR des autres membres restent inchangées hors revue #100.
+
 ## Reprise ciblée depuis `43a5f1b` — 2026-12-28 UTC
 
 ### Fusion M2

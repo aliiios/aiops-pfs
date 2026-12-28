@@ -138,3 +138,24 @@ répétitions host/réseau/disque/interruption et CPU/RAM. Bornes
 conservées : fin train le 21 décembre à 15:00 UTC et fin validation
 le 26 décembre à 20:30 UTC. L’embargo de 660 s, les quatre UUID
 held-out et les versions publiées sont préservés.
+
+
+## Qualification incrémentale CloudLab du 28 décembre
+
+La [matrice incrémentale](evidence/run-qualification-increment-20261228.csv)
+ajoute 18 candidats sains de profil `lab_api`, dont les trois fins déjà
+signalées après #87. Les 18 sont absents de `experiment_runs`. Les hashes
+du config et du résumé k6 observés, les bornes UTC, les 1 063/1 063
+fenêtres persistées valides, les comptes k6 et les slots de lag sont
+consignés. Les 421 734 requêtes k6 ont zéro échec dans ces résumés.
+Les intervalles vérifiés sont postérieurs aux deux bornes de développement.
+Ils ne fournissent donc aucun ajout au train ou à la validation avec
+les bornes actuelles. Garder la liste de test réservée à ses quatre UUID.
+
+#100 ne qualifie aucun run host. Le catalogue contient toujours les quatre
+approbations historiques. Le delta de #97 à `181e0c5` introduit le gel
+du choix sur validation et les contrôles de hachage des rapports et
+approbations avant sélection finale. Le dossier J10 reste au stade de
+préparation jusqu’aux preuves de phase par run, à la décision sur les
+répétitions et à la confirmation du held-out. L’embargo de 660 s ainsi
+que CF6C hors ML restent applicables.
