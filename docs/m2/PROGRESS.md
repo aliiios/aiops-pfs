@@ -12,6 +12,8 @@
   READ ONLY à 02:58 UTC : 0 des 5 UUID en base, 237/237 fenêtres saines
   et 0/4 fenêtres fault valides pour container_failure. Aucune écriture.
   [Lot exact et plan transactionnel](import-plan-pr87-20261228.md).
+- Trois nouvelles fins completed/exit 0 ont été lues après le snapshot
+  #87. Les UUID et heures UTC sont dans le plan d’import, hors lot.
 - #13 et #16 restent ouvertes. #80, #81 et #84 sont fusionnées. Les
   [tests opératoires après déploiement](m1-validation-post-deploiement.md)
   attendent coordination. Isolation et quotas restent à mesurer.

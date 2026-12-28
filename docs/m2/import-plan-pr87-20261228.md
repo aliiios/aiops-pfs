@@ -54,3 +54,13 @@ demeure exclu et n’appartient pas à ce lot.
    ground truth laisse le catalogue d’approbations intact.
 
 Aucune étape d’écriture n’a été lancée dans cette reprise.
+
+## Fins attestées après le snapshot #87
+
+À 03:01 UTC, trois marqueurs supplémentaires completed/exit 0 ont été
+lus sur S3. Ils restent hors du lot #87 et attendent des preuves
+complètes avant qualification.
+
+- `83e5b1b0-1d20-436a-bbba-2e30eb85f5c6` à `2026-12-28T00:32:13Z`.
+- `c5cfc930-6989-4821-8f71-7736b00788a1` à `2026-12-28T01:32:19Z`.
+- `53e11178-f344-4093-9995-a5822b9d762c` à `2026-12-28T02:32:26Z`.
