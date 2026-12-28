@@ -1,0 +1,9 @@
+{
+  "observed_utc": "2026-12-28T17:54:47.914Z",
+  "retention_time": "1w",
+  "retention_size": "35GiB",
+  "lowest_retained_timestamp_seconds": 1797854403,
+  "lowest_retained_utc": "2026-12-21T12:00:03Z",
+  "query": "prometheus_tsdb_lowest_timestamp_seconds",
+  "method": "Read-only node0 Prometheus status/flags and instant query; selected nonsecret fields only"
+}

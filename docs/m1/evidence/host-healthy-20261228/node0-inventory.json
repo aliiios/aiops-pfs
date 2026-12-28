@@ -1,0 +1,37 @@
+{
+  "errors": [],
+  "host": "node0",
+  "host_records": [],
+  "nonhealthy_or_unfinished": [],
+  "roots": [
+    {
+      "path": "/srv/aiops/m2/ground-truth/runs-20261220T204137Z",
+      "uuid_entries": 7
+    },
+    {
+      "path": "/srv/aiops/m2/ground-truth/runs-20261220T210729Z",
+      "uuid_entries": 7
+    },
+    {
+      "path": "/srv/aiops/m2/ground-truth/runs-20261220T214256Z",
+      "uuid_entries": 8
+    },
+    {
+      "path": "/srv/aiops/m2/ground-truth/runs-20261225T202726Z",
+      "uuid_entries": 129
+    },
+    {
+      "path": "/srv/aiops/m2/ground-truth/runs-REMPLACER_PAR_LE_NOUVEAU_TIMESTAMP",
+      "uuid_entries": 0
+    },
+    {
+      "path": "/srv/aiops/m2/ground-truth/runs-verified-20261220T221322Z-nEkyAz",
+      "uuid_entries": 4
+    },
+    {
+      "path": "/srv/aiops/m2/ground-truth/runs-verified-20261226T221513Z-jlee93hz",
+      "uuid_entries": 0
+    }
+  ],
+  "utc": "2026-12-28T17:52:14.246419+00:00"
+}
