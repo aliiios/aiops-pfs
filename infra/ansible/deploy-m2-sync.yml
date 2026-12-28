@@ -49,7 +49,10 @@
         else
           test -d /srv/aiops/data/runs
           check_dir /var/lib/aiops-sync aiops-sync:aiops-sync:700
-          check_dir /var/lib/node_exporter/textfile_collector aiops-sync:aiops-sync:755
+          if test -e /var/lib/node_exporter/textfile_collector; then
+            actual=$(stat -c %U:%G:%a /var/lib/node_exporter/textfile_collector)
+            test "$actual" = aiops-sync:aiops-sync:755 || test "$actual" = root:aiops-sync:755
+          fi
           test -x /usr/bin/ssh
           test -x /usr/bin/ssh-keygen
         fi
@@ -171,7 +174,7 @@
       ansible.builtin.file:
         path: /var/lib/node_exporter/textfile_collector
         state: directory
-        owner: "{{ 'rssp' if inventory_hostname == 'node0' else 'aiops-sync' }}"
+        owner: "{{ 'rssp' if inventory_hostname == 'node0' else 'root' }}"
         group: "{{ 'rssp' if inventory_hostname == 'node0' else 'aiops-sync' }}"
         mode: '0755'
 

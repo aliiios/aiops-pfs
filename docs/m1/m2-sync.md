@@ -7,18 +7,24 @@ Use one sender only. No M2 code is copied into this branch.
 
 ## Data flow and permissions
 
-* On node2, the five-minute oneshot first executes a privileged local snapshot
-  step. It reads only finalized canonical UUID directories under
+* On node2, the five-minute oneshot runs its orchestration as root with the
+  aiops-sync primary group and only the DAC read-search and UID/GID switching
+  capabilities. It reads only finalized canonical UUID directories under
   `/srv/aiops/data/runs`. The allowlist is `run.started.ndjson`,
   `run.finished.ndjson`, `config.json` and `timeline.ndjson`. The last two
   are optional for historical runs. Known configuration hashes must match.
   Symlinks, hardlinked files, oversized records and malformed identities fail
   preparation. No original files, modes or ACLs change.
-* The private copy in `/run/aiops-m2-batch` is rebuilt each cycle, owned by
-  root and readable by group aiops-sync. Only the unprivileged aiops-sync
-  step runs SSH. It uses a dedicated key generated on node2, pinned Ed25519
-  trust, a connection timeout and bounded retries. No agent forwarding or
-  password prompts are needed. A failed snapshot prevents transmission.
+* systemd creates `/run/aiops-m2-sync` as root:aiops-sync mode 2750 and grants
+  this path and the textfile collector as the service's only writable paths.
+  The batch is rebuilt inside that directory with group-readable 2750
+  directories and 0640 files. One flock in that same runtime directory spans
+  snapshot preparation, all transfer attempts and the final complete marker.
+  The orchestrator uses `runuser` for every rsync process, so SSH runs only as
+  the locked, unprivileged aiops-sync account. It uses a dedicated key
+  generated on node2, pinned Ed25519 trust, a connection timeout and bounded
+  retries. No agent forwarding or password prompts are needed. A failed
+  snapshot prevents transmission.
 * On node0, aiops-ingest has a locked password and a root-controlled key
   restricted to node2's private IP and forced write-only rrsync with link
   munging and deletion disabled. The SSH shell only executes that command.
@@ -94,7 +100,12 @@ approved exporter rollout.
 
 ## Offline validation
 
-Run `python3 -B -m unittest discover -s tests/infra -p test_m2_sync.py -v`.
+Run `python3 -B -m unittest discover -s tests/infra -p test_m2_sync.py -v` and,
+as root with `runuser`, `rsync` and `rrsync` installed,
+`python3 -B -m unittest discover -s tests/infra -p test_m2_sync_service_context.py -v`.
+The service-context smoke uses a root-only source directory, a setgid runtime
+directory and an unprivileged forced-command receiver; it checks the completed
+marker and verifies source permissions remain unchanged.
 Real local rsync and rrsync use a temporary forced-command shim in place of
 sshd. The worker test requires psycopg and the unchanged M2 package on
 PYTHONPATH. It mocks database persistence and checks the marker, inventory,

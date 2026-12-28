@@ -1,7 +1,6 @@
 """M1 transport for M2 ground-truth protocol v1. No database access."""
 from datetime import datetime, timezone
 import fcntl
-import grp
 import hashlib
 import json
 import os
@@ -16,10 +15,13 @@ import time
 from uuid import UUID, uuid4
 
 SOURCE = Path("/srv/aiops/data/runs")
-BATCH = Path("/run/aiops-m2-batch")
+RUNTIME = Path("/run/aiops-m2-sync")
+BATCH = RUNTIME / "batch"
 METRICS = Path("/var/lib/node_exporter/textfile_collector")
 WORKER = Path("/srv/aiops/m2/ground-truth/metrics/ground_truth.prom")
-LOCK = Path("/run/lock/aiops-m2-sync.lock")
+LOCK = RUNTIME / "send.lock"
+SENDER_USER = "aiops-sync"
+RUNUSER = "/usr/sbin/runuser"
 CF6C = "88cf4ab0-130c-464b-80b0-e3dc54e69e1e"
 MARKER = ".sync-state.json"
 FILES = ("run.started.ndjson", "run.finished.ndjson", "config.json", "timeline.ndjson")
@@ -73,17 +75,17 @@ def capture(directory, name, batch):
         (dest / filename).write_bytes(content)
 
 
-def snapshot(source, batch, gid):
+def snapshot(source, batch):
     with LOCK.open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        _snapshot(source, batch, gid)
+        _snapshot(source, batch)
 
 
-def _snapshot(source, batch, gid):
-    # Fixed root-owned path in /run. Never follow links in the producer spool.
+def _snapshot(source, batch):
+    # Run as root to read protected producer metadata. Never follow source links.
     if batch.exists():
         shutil.rmtree(batch)
-    batch.mkdir(mode=0o700)
+    batch.mkdir(mode=0o2750)
     root = os.open(source, DIRECTORY)
     try:
         for name in os.listdir(root):
@@ -101,19 +103,20 @@ def _snapshot(source, batch, gid):
         os.close(root)
     # Only the dedicated group can read this copy. Original modes stay intact.
     for path in batch.rglob("*"):
-        os.chown(path, -1, gid)
-        path.chmod(0o750 if path.is_dir() else 0o640)
-    os.chown(batch, -1, gid)
-    batch.chmod(0o750)
+        path.chmod(0o2750 if path.is_dir() else 0o640)
+    batch.chmod(0o2750)
 
 
-def transfer(source, ssh=SSH):
+def transfer(source, ssh=SSH, sender_user=None):
     marker = source.is_file()
     # rrsync owns the destination root. SSH supplies the connection timeout.
     cmd = ["/usr/bin/rsync", "-rt", "--delay-updates", "--timeout=30",
            "--ignore-times" if marker else "--ignore-existing",
            "--chmod=D750,F640", "-e", ssh,
            str(source) + ("" if marker else "/"), "aiops-ingest@10.10.1.1:./"]
+    if sender_user is not False:
+        cmd = [RUNUSER, "-u", SENDER_USER if sender_user is None else sender_user,
+               "--"] + cmd
     for attempt in range(3):
         try:
             subprocess.run(cmd, check=True, timeout=55, stdout=subprocess.DEVNULL,
@@ -138,7 +141,7 @@ def sync(batch, send=transfer):
 def send_batch(source=SOURCE, batch=BATCH):
     with LOCK.open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        _snapshot(source, batch, grp.getgrnam("aiops-sync").gr_gid)
+        _snapshot(source, batch)
         _sync(batch, transfer)
 
 
@@ -146,13 +149,16 @@ def _sync(batch, send):
     count = sum(1 for p in batch.iterdir() if p.name != ".audit" and p.is_dir())
     state = dict(version=1, sync_id=str(uuid4()), started_at=utc(), completed_at=None,
                  run_directory_count=count, state="syncing")
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(dir=batch.parent) as tmp:
+        os.chmod(tmp, 0o2750)
         path = Path(tmp) / MARKER
         path.write_text(json.dumps(state) + "\n")
+        path.chmod(0o640)
         send(path)
         send(batch)
         state.update(state="complete", completed_at=utc())
         path.write_text(json.dumps(state) + "\n")
+        path.chmod(0o640)
         send(path)
 
 
@@ -184,7 +190,7 @@ def relay(source, target):
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["snapshot"]:
-        snapshot(SOURCE, BATCH, grp.getgrnam("aiops-sync").gr_gid)
+        snapshot(SOURCE, BATCH)
     elif sys.argv[1:] == ["relay"]:
         relay(WORKER, METRICS / WORKER.name)
     elif sys.argv[1:] == ["push"]:

@@ -6,8 +6,10 @@ RequiresMountsFor=/srv/aiops/data/runs
 
 [Service]
 Type=oneshot
-User=aiops-sync
+User=root
 Group=aiops-sync
+RuntimeDirectory=aiops-m2-sync
+RuntimeDirectoryMode=2750
 ExecStart=/usr/bin/python3 -IB /usr/local/lib/aiops_m2_sync.py send
 TimeoutStartSec=270
 UMask=0077
@@ -15,5 +17,5 @@ NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectHome=yes
 ProtectSystem=strict
-ReadWritePaths=/var/lib/node_exporter/textfile_collector
-CapabilityBoundingSet=
+ReadWritePaths=/run/aiops-m2-sync /var/lib/node_exporter/textfile_collector
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_SETUID CAP_SETGID

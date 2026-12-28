@@ -24,6 +24,26 @@ def hold_sync(batch, entered, release):
     m.sync(Path(batch), send)
 
 
+def hold_batch(source, batch, entered, release):
+    original = m._snapshot
+
+    def snapshot(src, dest):
+        original(src, dest)
+        entered.set()
+        if not release.wait(5):
+            raise TimeoutError("test snapshot was not released")
+
+    m._snapshot = snapshot
+    m.transfer = lambda _path: None
+    m.send_batch(Path(source), Path(batch))
+
+
+def observe_batch(source, batch, entered):
+    m._snapshot = lambda _src, _dest: entered.set()
+    m.transfer = lambda _path: None
+    m.send_batch(Path(source), Path(batch))
+
+
 def observe_sync(batch, entered):
     m.sync(Path(batch), lambda _path: entered.set())
 
@@ -56,7 +76,7 @@ class Fixtures:
         return d
 
     def prepare(self):
-        m.snapshot(self.src, self.batch, os.getgid())
+        m.snapshot(self.src, self.batch)
 
 
 class SyncTests(Fixtures, unittest.TestCase):
@@ -134,7 +154,7 @@ class RestrictedTests(Fixtures, unittest.TestCase):
         self.states = []
 
     def send(self, source):
-        m.transfer(source, str(self.shim))
+        m.transfer(source, str(self.shim), sender_user=False)
         self.states.append(json.loads((self.dst / m.MARKER).read_text()))
 
     def test_restricted(self):
@@ -193,6 +213,30 @@ class RestrictedTests(Fixtures, unittest.TestCase):
             (self.batch / str(uuid4())).mkdir()
             first = context.Process(target=hold_sync, args=(str(self.batch), entered, release))
             second = context.Process(target=observe_sync, args=(str(self.batch), second_entered))
+            first.start()
+            self.assertTrue(entered.wait(5))
+            second.start()
+            time.sleep(0.2)
+            self.assertFalse(second_entered.is_set())
+            release.set()
+            first.join(5)
+            second.join(5)
+        self.assertEqual(first.exitcode, 0)
+        self.assertEqual(second.exitcode, 0)
+        self.assertTrue(second_entered.is_set())
+
+    def test_send_batch_holds_one_lock_across_snapshot_and_transfer(self):
+        context = multiprocessing.get_context("fork")
+        entered = context.Event()
+        release = context.Event()
+        second_entered = context.Event()
+        lock = self.root / "sync.lock"
+        with patch.object(m, "LOCK", lock):
+            self.record()
+            first = context.Process(target=hold_batch,
+                                    args=(str(self.src), str(self.batch), entered, release))
+            second = context.Process(target=observe_batch,
+                                     args=(str(self.src), str(self.batch), second_entered))
             first.start()
             self.assertTrue(entered.wait(5))
             second.start()
