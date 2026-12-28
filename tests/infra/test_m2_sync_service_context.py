@@ -56,7 +56,7 @@ class ServiceContextSmoke(unittest.TestCase):
                     patch.object(m, "RUNTIME", runtime), patch.object(m, "LOCK", lock), \
                     patch.object(m, "SENDER_USER", "nobody"), \
                     patch.object(m, "SSH", str(shell)):
-                m.send_batch()
+                m.send_batch(source, batch)
 
             self.assertEqual((inbox / m.MARKER).stat().st_uid, nobody.pw_uid)
             marker = json.loads((inbox / m.MARKER).read_text())
