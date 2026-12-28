@@ -165,3 +165,20 @@ que CF6C hors ML restent applicables.
 reste en revue M2 pour l’alias SSH S1 et la préservation des preuves en
 cas de nouveau fetch. Les tests locaux confirment le format d’entrée
 du parseur M2. Aucun run host n’a été produit par cette PR à ce stade.
+
+
+## Second incrément et remise host
+
+Les six fins lab_api supplémentaires portent le lot factuel à 24 UUID
+absents de PostgreSQL. Le [plan exact](import-plan-24-20261228.md)
+consigne les checksums, la précondition SQL et les comptes de rejeu
+attendus. Les six runs se terminent après les périodes de train et de
+validation. Les quatre UUID held-out et les trois brouillons restent
+inchangés. Le catalogue versionné contient toujours quatre approbations.
+
+#100 est intégrée. #101 est approuvée par M2 sur le correctif de remise.
+Aucun artefact host qualifié, nouveau run réseau, disque ou interruption
+n’est apparu dans les inventaires consultés. #97 reste à `181e0c5`.
+La preuve M3/M4 partagée depuis le précédent suivi est un contrôle
+d’intégration synthétique. La confirmation des UUID held-out et des
+répétitions réelles reste à consigner avant le gel.

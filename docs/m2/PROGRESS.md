@@ -1,5 +1,47 @@
 # PFS AIOps M2 — suivi de conformité Niveau 1
 
+## Reprise ciblée depuis `432b766` — 2026-12-28 23:34 UTC
+
+- `git fetch origin main` a confirmé `4b17c9c`. #77, #82, #88 et #100
+  sont intégrées. #102 conserve son head `432b766`, la CI 5/5 et les
+  approbations M1/M4. Revue M3 toujours demandée lors du contrôle initial.
+  Les remarques M4 sont intégrées à ce suivi distinct, sans push sur #102.
+- [#93 APPROVE](https://github.com/aliiios/aiops-pfs/pull/93#pullrequestreview-6537895573)
+  à `4008c3a`. `test_network_acl.py` 20/20. Le timer reste actif en cas
+  d’échec de promotion. Le fsync précède le désarmement. Les interruptions,
+  le rejeu et les anciens tokens sont couverts. Les règles rendues et les
+  flux PostgreSQL/ETL/M3 sont inchangés. Le budget de ressources reste une
+  preuve d’acceptation séparée.
+- [#96 APPROVE](https://github.com/aliiios/aiops-pfs/pull/96#pullrequestreview-6537896014)
+  à `7cd608f`. `test_disk_saturation.py` 15/15. Un nettoyage repris après
+  publication ne change aucun fichier de preuve. Les octets, timestamps
+  et inodes de l’allowlist #77 sont stables. Aucun franchissement de 80 %.
+- [#101 APPROVE](https://github.com/aliiios/aiops-pfs/pull/101#pullrequestreview-6537896526)
+  à `9f04620`. `test_healthy_host.py` 15/15,
+  `test_run_importer.py` 13/13 et syntaxe Ansible du fetch passée.
+  Alias S1 configurable, host key stricte et nom node0 vérifié.
+  Réservation UUID exclusive et reprise dans une nouvelle destination.
+  La disponibilité de sept métriques est testée hors CloudLab. Aucun
+  run host qualifié.
+- [#69 APPROVE](https://github.com/aliiios/aiops-pfs/pull/69#pullrequestreview-6537900447)
+  à `6b808ed`. `pytest -q tests/ml/test_model_registry.py`, 22/22.
+  Contrôle complémentaire sur deux artefacts de test réépinglés :
+  scaler et forêt entraînés avec un mauvais nombre de features rejetés.
+  Ordre M2, empreintes et seuils MAD vérifiés. #97 reste à `181e0c5`.
+- [Relevé CloudLab](cloudlab-rollout-20261228.md). HTTP 200 côté ETL,
+  aucun scrape ETL et aucun groupe santé chargé. Les trois règles incidents,
+  la cible API et Alertmanager sont sains. #77 reste sans unités ni inbox.
+  PostgreSQL : 47 480 clés distinctes sur 47 480 features et deux cursors
+  en progression. `analysis_results` vide, ce qui explique le délai
+  d’environ trois minutes du worker incidents. Le futur rollout
+  inclut le script de vérification M4 avant et après reload/rollback.
+- [Plan d’import](import-plan-24-20261228.md). SQL READ ONLY : 0/24 UUID
+  présents. Parseur M2 et 96 sommes source vérifiés en lecture seule sur S3.
+  Les six nouvelles fins couvrent 354/354 fenêtres valides et lag p95
+  au commit 0 s sur 354 créneaux. Les 18 précédentes restent hors de
+  PostgreSQL. Aucun import, transfert, rollout, test de panne ni nouveau
+  dataset. Quatre approbations historiques, bornes et held-out conservés.
+
 ## Reprise CloudLab et nouveautés GitHub — 2026-12-28 18:30 UTC
 
 - `git fetch origin main` confirme `e60fc9b`. #93 `0d10165` et #96
