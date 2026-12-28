@@ -1,5 +1,29 @@
 # PFS AIOps M2 — suivi de conformité Niveau 1
 
+## Import autorisé du lot de 24 runs — 2026-12-28 23:58 UTC
+
+- Lot exact de `95de0a6`, manifest SHA-256
+  `d0bf6c448870c6d2853c1f1ca632cd64809143d75e6209a1d47fc885446a3a0c`.
+  Vérification S3 96/96, snapshot privé 72/72 et dry-run
+  `python -m data.datasets.import_runs` passé avec 24 done, zéro hash
+  inconnu et zéro erreur. Backup `aiops-20261228T233000Z-2635193` vérifié
+  (4 sommes S1, somme chiffrée identique sur S2).
+- Prévol SQL READ ONLY à 23:58 UTC sous le compte admin puis ingest :
+  0/24 UUID, aucun verrou d’écriture ni import actif, profil `lab_api`
+  activé et CF6C absent. Worker et timer non installés. Sous verrou
+  `SHARE ROW EXCLUSIVE NOWAIT`, le dépôt de runs existant a confirmé
+  24 insertions, zéro mise à jour et zéro conflit dans une transaction.
+- Après commit, rejeu du même snapshot : 24 inchangés, zéro insertion
+  et zéro mise à jour. Versions de lignes identiques et empreinte des
+  lignes hors lot inchangée. Lecture SQL séparée : 24 UUID présents,
+  202 done et 5 aborted. Le catalogue S1 garde la même empreinte.
+  [Reçu](evidence/import-24-s1-20261228.json).
+- Aucun changement aux approbations, aux quatre UUID held-out, aux
+  bornes, à l’embargo 660 s ou aux datasets. Aucun timer activé.
+  Le lot factuel reste hors approbation ML. #102 et #103 restent
+  ouvertes sur leurs heads existants. #102 attend M3, #103 attend
+  M1/M3/M4 et leurs cinq checks sont verts.
+
 ## Reprise ciblée depuis `432b766` — 2026-12-28 23:34 UTC
 
 - `git fetch origin main` a confirmé `4b17c9c`. #77, #82, #88 et #100
