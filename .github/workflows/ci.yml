@@ -24,6 +24,12 @@ jobs:
       - name: Run mocked lab scenario tests
         run: python3 -B -m unittest discover -s tests/lab -v
 
+      - name: Validate M1 metadata transport
+        run: python3 -B -m unittest discover -s tests/infra -p test_m2_sync.py -v
+
+      - name: Smoke test M1 sender service permissions
+        run: sudo -n python3 -B -m unittest discover -s tests/infra -p test_m2_sync_service_context.py -v
+
       - name: Run offline CD release tests
         run: python3 -B -m unittest discover -s tests/cd -v
 
@@ -31,6 +37,7 @@ jobs:
         run: |
           docker compose -f infra/compose.s1.yml config --quiet
           NODE_PRIVATE_IP=10.10.1.3 docker compose -f infra/compose.exporters.yml config --quiet
+          NODE_PRIVATE_IP=10.10.1.1 docker compose -f infra/compose.exporters.yml -f infra/compose.m2-textfile.yml config --quiet
           docker compose -f infra/compose.s3.yml config --quiet
 
       - name: Validate Prometheus with the deployed rule layout

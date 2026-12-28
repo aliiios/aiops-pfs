@@ -1,0 +1,6 @@
+services:
+  node-exporter:
+    command:
+      - --path.rootfs=/host
+      - --web.listen-address=${NODE_PRIVATE_IP}:9100
+      - --collector.textfile.directory=/host/var/lib/node_exporter/textfile_collector

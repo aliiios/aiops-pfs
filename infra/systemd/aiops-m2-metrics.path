@@ -1,0 +1,8 @@
+[Unit]
+Description=Watch atomic M2 ground-truth metric replacements
+
+[Path]
+PathChanged=/srv/aiops/m2/ground-truth/metrics/ground_truth.prom
+
+[Install]
+WantedBy=multi-user.target
