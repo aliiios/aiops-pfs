@@ -66,6 +66,11 @@
         ],
         "summary": "List Results",
         "operationId": "list_results_api_v1_results_get",
+        "security": [
+          {
+            "readToken": []
+          }
+        ],
         "parameters": [
           {
             "name": "target_id",
@@ -74,7 +79,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 64,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
                 },
                 {
                   "type": "null"
@@ -127,8 +134,36 @@
               }
             }
           },
+          "401": {
+            "description": "Jeton absent, mal forme ou inconnu",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "invalid token"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Jeton valide mais d'un autre role",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "token not allowed for this route"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "Source de donnees absente, illisible ou mal formee",
+            "description": "Source de donnees absente, illisible ou mal formee, ou jeton du role non configure (jamais ouvert par defaut)",
             "content": {
               "application/json": {
                 "example": {
@@ -157,6 +192,11 @@
         ],
         "summary": "List Incidents",
         "operationId": "list_incidents_api_v1_incidents_get",
+        "security": [
+          {
+            "readToken": []
+          }
+        ],
         "parameters": [
           {
             "name": "target_id",
@@ -165,7 +205,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 64,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
                 },
                 {
                   "type": "null"
@@ -219,8 +261,36 @@
               }
             }
           },
+          "401": {
+            "description": "Jeton absent, mal forme ou inconnu",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "invalid token"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Jeton valide mais d'un autre role",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "token not allowed for this route"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "Source de donnees absente, illisible ou mal formee",
+            "description": "Source de donnees absente, illisible ou mal formee, ou jeton du role non configure (jamais ouvert par defaut)",
             "content": {
               "application/json": {
                 "example": {
@@ -616,6 +686,13 @@
           "type"
         ],
         "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "readToken": {
+        "type": "http",
+        "description": "Jeton du role 'read' : en-tete Authorization: Bearer <jeton>",
+        "scheme": "bearer"
       }
     }
   }
