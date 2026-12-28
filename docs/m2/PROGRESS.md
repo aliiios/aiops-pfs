@@ -10,6 +10,16 @@
   4 347 lignes et 378 segments). Les preuves sont centrées sur les
   règles host, sans run host qualifié. #97 avance à `181e0c5` et
   exige les attestations épinglées de sélection et de test.
+- #101 propose un collecteur host passif et une remise de preuves sans
+  import. `test_healthy_host.py` passe 12/12 et `test_run_importer.py`
+  13/13 sur `1a845a6`. La
+  [revue M2](https://github.com/aliiios/aiops-pfs/pull/101#pullrequestreview-6534739824)
+  demande un alias SSH S1 configurable (sur ce poste `node0` ne se
+  résout pas, `node-0` fonctionne) et un refus d’écraser une remise
+  locale existante. L’expérience host et son approbation restent ouvertes.
+- [#102](https://github.com/aliiios/aiops-pfs/pull/102) ouverte depuis
+  `a296968` pour les preuves et procédures M2, avec revues demandées
+  à M1, M3 et M4. Elle ne fusionne aucune dépendance M1/M3.
 - SSH en lecture seule disponible sur les trois hôtes. Le
   [rapport CloudLab](cloudlab-validation-20261228.md) prouve HTTP 200
   sur les deux endpoints ETL, zéro doublon sur 46 244 puis 46 248

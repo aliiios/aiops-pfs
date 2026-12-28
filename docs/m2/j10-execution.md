@@ -159,3 +159,9 @@ approbations avant sélection finale. Le dossier J10 reste au stade de
 préparation jusqu’aux preuves de phase par run, à la décision sur les
 répétitions et à la confirmation du held-out. L’embargo de 660 s ainsi
 que CF6C hors ML restent applicables.
+
+
+#101 ajoute un chemin de collecte host passive et de remise isolée. Il
+reste en revue M2 pour l’alias SSH S1 et la préservation des preuves en
+cas de nouveau fetch. Les tests locaux confirment le format d’entrée
+du parseur M2. Aucun run host n’a été produit par cette PR à ce stade.
