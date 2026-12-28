@@ -14,6 +14,7 @@ from pydantic import ValidationError
 from aiops_api.models.incident import Incident
 from aiops_api.models.result import AnalysisResult
 from aiops_api.repositories.fixture_repository import SourceUnavailableError
+from aiops_api.repositories.pg_resilience import resilient_conninfo
 
 _RESULT_COLUMNS = (
     "result_id, target_id, window_end, future_ts, kind, metric, method, score, threshold, "
@@ -25,9 +26,13 @@ _INCIDENT_COLUMNS = (
 )
 
 
+API_STATEMENT_TIMEOUT_MS = 10_000
+
+
 class PostgresRepository:
     def __init__(self, conninfo: str, connect_timeout: int = 3) -> None:
-        self.conninfo = conninfo
+        # Une requete HTTP ne doit jamais rester bloquee sur une base injoignable.
+        self.conninfo = resilient_conninfo(conninfo, API_STATEMENT_TIMEOUT_MS)
         self.connect_timeout = connect_timeout
 
     def _fetch(self, sql: str, params: dict | None = None) -> list[dict]:

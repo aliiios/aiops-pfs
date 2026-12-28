@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 #
 # AIOps M2 - Conservative S1 backup retention.

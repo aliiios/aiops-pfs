@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from aiops_api.deps import DEFAULT_FIXTURES_DIR
 from aiops_api.main import app
 
-client = TestClient(app)
+client = TestClient(app, headers={"Authorization": "Bearer " + "r" * 32})  # jeton "read" (conftest)
 VALID_RESULTS = (DEFAULT_FIXTURES_DIR / "results.json").read_text(encoding="utf-8")
 VALID_INCIDENTS = (DEFAULT_FIXTURES_DIR / "incidents.json").read_text(encoding="utf-8")
 

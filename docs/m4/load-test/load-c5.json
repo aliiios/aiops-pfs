@@ -1,0 +1,99 @@
+{
+  "meta": {
+    "base_url": "http://127.0.0.1:8000",
+    "duration_s": 60.0,
+    "concurrency": 5,
+    "objective_p95_ms": 300,
+    "objective_error_rate_pct": 1.0
+  },
+  "routes": {
+    "GET /api/v1/incidents": {
+      "requests": 1882,
+      "errors": 0,
+      "error_rate_pct": 0.0,
+      "error_codes": {},
+      "p50_ms": 43.0,
+      "p95_ms": 60.1,
+      "p99_ms": 68.6,
+      "max_ms": 87.9,
+      "rps": 31.4
+    },
+    "GET /api/v1/results": {
+      "requests": 2623,
+      "errors": 0,
+      "error_rate_pct": 0.0,
+      "error_codes": {},
+      "p50_ms": 43.4,
+      "p95_ms": 60.7,
+      "p99_ms": 68.5,
+      "max_ms": 92.8,
+      "rps": 43.7
+    },
+    "GET /api/v1/results (sans jeton)": {
+      "requests": 643,
+      "errors": 0,
+      "error_rate_pct": 0.0,
+      "error_codes": {},
+      "p50_ms": 8.9,
+      "p95_ms": 16.5,
+      "p99_ms": 22.1,
+      "max_ms": 24.6,
+      "rps": 10.7
+    },
+    "GET /health": {
+      "requests": 640,
+      "errors": 0,
+      "error_rate_pct": 0.0,
+      "error_codes": {},
+      "p50_ms": 7.8,
+      "p95_ms": 14.8,
+      "p99_ms": 19.6,
+      "max_ms": 27.2,
+      "rps": 10.7
+    },
+    "GET /metrics": {
+      "requests": 628,
+      "errors": 0,
+      "error_rate_pct": 0.0,
+      "error_codes": {},
+      "p50_ms": 32.7,
+      "p95_ms": 46.5,
+      "p99_ms": 52.4,
+      "max_ms": 60.7,
+      "rps": 10.5
+    },
+    "GET /ready": {
+      "requests": 676,
+      "errors": 0,
+      "error_rate_pct": 0.0,
+      "error_codes": {},
+      "p50_ms": 60.3,
+      "p95_ms": 81.5,
+      "p99_ms": 90.7,
+      "max_ms": 110.2,
+      "rps": 11.3
+    },
+    "POST /internal/v1/notifications": {
+      "requests": 650,
+      "errors": 0,
+      "error_rate_pct": 0.0,
+      "error_codes": {},
+      "p50_ms": 44.2,
+      "p95_ms": 60.2,
+      "p99_ms": 67.9,
+      "max_ms": 81.7,
+      "rps": 10.8
+    },
+    "TOTAL": {
+      "requests": 7742,
+      "errors": 0,
+      "error_rate_pct": 0.0,
+      "p50_ms": 41.0,
+      "p95_ms": 64.0,
+      "p99_ms": 75.7,
+      "max_ms": 110.2,
+      "rps": 129.0
+    }
+  },
+  "passed": true
+}
