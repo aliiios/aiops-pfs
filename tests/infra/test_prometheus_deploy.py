@@ -661,8 +661,13 @@ class CandidateTest(unittest.TestCase):
         config = (d.PROM / d.CONFIG).read_text()
         jobs = config.split("  - job_name: ")[1:]
         self.assertEqual([j.splitlines()[0].strip('"') for j in jobs],
-                         ["prometheus", "node", "cadvisor", "blackbox", "app", "aiops-api"])
+                         ["prometheus", "node", "cadvisor", "blackbox", "app", "aiops-api", "etl"])
         self.assertEqual(config.count("honor_labels:"), 1)
-        self.assertIn("    honor_labels: true", jobs[-1])
-        self.assertIn("          target_id: s1.aiops-api", jobs[-1])
-        self.assertIn("          service_id: aiops-api", jobs[-1])
+        api_job = next(j for j in jobs if j.startswith("aiops-api\n"))
+        etl_job = next(j for j in jobs if j.startswith("etl\n"))
+        self.assertIn("    honor_labels: true", api_job)
+        self.assertIn("          target_id: s1.aiops-api", api_job)
+        self.assertIn("          service_id: aiops-api", api_job)
+        self.assertNotIn("honor_labels:", etl_job)
+        self.assertIn('targets: ["etl:9108"]', etl_job)
+        self.assertIn("          target_id: s1.etl", etl_job)
