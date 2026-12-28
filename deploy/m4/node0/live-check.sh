@@ -49,6 +49,23 @@ if [ -n "$DOCKER" ]; then
         state=$($DOCKER inspect -f '{{.State.Status}} restarts={{.RestartCount}}' "$c" 2>/dev/null || echo absent)
         case "$state" in running*) ok "$c : $state" ;; *) ko "$c : $state" ;; esac
     done
+    # Fichiers lus par les conteneurs = ceux de la version deployee (sinon : ancien dossier monte).
+    ROOT="${ROOT:-/srv/aiops/m4/project}"
+    stale=""
+    while IFS='|' read -r c inside host; do
+        [ -f "$host" ] || continue
+        a=$($DOCKER exec "$c" cat "$inside" 2>/dev/null | sha256sum | cut -d' ' -f1)
+        b=$(sha256sum < "$host" | cut -d' ' -f1)
+        [ "$a" = "$b" ] || stale="$stale $(basename "$host")"
+    done <<EOF_MOUNTS
+aiops-m4-alertmanager-1|/etc/alertmanager/alertmanager.yml|$ROOT/alerts/alertmanager.yml
+$(for f in "$ROOT"/dashboards/dashboards/*.json; do echo "aiops-m4-grafana-1|/var/lib/grafana/dashboards/${f##*/}|$f"; done)
+EOF_MOUNTS
+    if [ -z "$stale" ]; then
+        ok "Alertmanager et Grafana lisent les fichiers de la version deployee"
+    else
+        ko "fichiers montes differents de la version deployee :$stale (redeployer avec deploy.sh)"
+    fi
 else
     info "controle des conteneurs saute (DOCKER vide)"
 fi
