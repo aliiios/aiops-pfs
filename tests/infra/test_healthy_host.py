@@ -168,3 +168,37 @@ class CollectionTests(unittest.TestCase):
             h.supervisor(str(uuid4()))
         args=argparse.Namespace(target='s1.host',duration_s=900,coordination_ref='window',global_preflight=None)
         with self.assertRaises(ValueError):h.collect(args)
+
+    def test_trusted_s1_destination_passed_as_one_ssh_argument(self):
+        run=self.collect();record,_=handoff.validate_bundle(run)
+        with patch.object(handoff.subprocess,'check_output',return_value='{}') as ssh:
+            handoff.retrieve(record,'rssp@node-0')
+        argv=ssh.call_args.args[0]
+        self.assertEqual(argv[-2:],['rssp@node-0','python3 -'])
+        self.assertIn('StrictHostKeyChecking=yes',argv)
+        for destination in ('-oProxyCommand=bad','node0 extra','user@host;bad',''):
+            with patch.object(handoff.subprocess,'check_output') as ssh,self.assertRaises(ValueError):
+                handoff.retrieve(record,destination)
+            ssh.assert_not_called()
+
+    def test_fetch_reservation_rejects_archives_partial_files_and_symlinks(self):
+        for kind in ('directory','file','symlink'):
+            root=self.root/str(uuid4())
+            if kind=='directory':root.mkdir();(root/'config.json').write_text('archived')
+            elif kind=='file':root.write_text('preserve')
+            else:root.symlink_to(self.root/'absent')
+            with self.subTest(kind=kind),self.assertRaises(FileExistsError):handoff.reserve_destination(root)
+            if kind=='directory':self.assertEqual((root/'config.json').read_text(),'archived')
+            elif kind=='file':self.assertEqual(root.read_text(),'preserve')
+            else:self.assertTrue(root.is_symlink())
+        root=self.root/str(uuid4());handoff.reserve_destination(root)
+        with self.assertRaises(FileExistsError):handoff.reserve_destination(root)
+        with self.assertRaises(FileExistsError):handoff.reserve_destination(root)  # Retry must choose a fresh parent.
+        fresh=self.root/'retry'/root.name;handoff.reserve_destination(fresh)
+        self.assertEqual(fresh.stat().st_mode & 0o777,0o700)
+
+    def test_fetch_playbook_reserves_destination_before_fetch(self):
+        text=(Path(__file__).resolve().parents[2]/'infra/ansible/fetch-healthy-host.yml').read_text()
+        self.assertLess(text.index('--reserve-only'),text.index('ansible.builtin.fetch:'))
+        self.assertIn('delegate_to: localhost',text)
+        self.assertIn('become: false',text)

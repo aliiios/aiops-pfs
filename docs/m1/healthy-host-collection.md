@@ -131,9 +131,26 @@ After completion, fetch one run from its host to a private controller directory
 ```sh
 ansible-playbook -i infra/ansible/inventory.ini infra/ansible/fetch-healthy-host.yml \
   --limit node0 -e healthy_run_id=UUID -e healthy_handoff_dir=/tmp/host-handoff
-python3 -B -m infra.ansible.files.healthy_host_handoff --run-dir /tmp/host-handoff/UUID
+python3 -B -m infra.ansible.files.healthy_host_handoff --run-dir /tmp/host-handoff/UUID \
+  --s1-ssh-destination node-0
 (cd /tmp/host-handoff/UUID && sha256sum -c SHA256SUMS)
 ```
+
+The S1 destination is configurable with `--s1-ssh-destination` (default
+`node0` for compatibility); use the controller's verified alias, such as `node-0`,
+or `rssp@node-0`. This selects transport only; the remote endpoint must still be
+node0. Existing trusted SSH configuration/known host keys are required; strict
+host-key checking stays enabled. Arbitrary SSH options/commands are rejected.
+
+Before its first fetch, the playbook exclusively reserves a new mode-0700 UUID
+directory on the controller. Any existing file, directory or symlink at that
+UUID fails without replacing archived files, including a partial prior fetch.
+If fetch or handoff fails, preserve that directory and retry into a **fresh
+parent**, for example `healthy_handoff_dir=/tmp/host-handoff-retry2`, retaining
+the same source UUID. Do not remove archived files or use force/overwrite to
+bypass the guard. Interrupted preparation may leave partial analysis outputs;
+refetch original source-only evidence into the fresh parent before recollection.
+The exclusive reservation also rejects concurrent attempts at the same path.
 
 Fetch and handoff do not launch a collector, import data or assign labels. The
 helper verifies M2 parsing, UUID/target/config and evidence hashes, then streams

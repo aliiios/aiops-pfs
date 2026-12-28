@@ -17,6 +17,20 @@
     - name: Require published final metadata
       ansible.builtin.assert:
         that: healthy_finished.stat.isreg | default(false)
+    - name: Exclusively reserve a fresh UUID destination before any fetch
+      ansible.builtin.command:
+        argv:
+          - /usr/bin/python3
+          - -B
+          - -m
+          - infra.ansible.files.healthy_host_handoff
+          - --reserve-only
+          - --run-dir
+          - '{{ healthy_handoff_dir }}/{{ healthy_run_id }}'
+        chdir: '{{ playbook_dir }}/../..'
+      delegate_to: localhost
+      become: false
+      when: not ansible_check_mode
     - name: Fetch immutable source evidence without importing or approving it
       ansible.builtin.fetch:
         src: '/srv/aiops/data/host-runs/{{ healthy_run_id }}/{{ item }}'

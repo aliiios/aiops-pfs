@@ -3,6 +3,7 @@ import argparse
 import json
 import math
 from pathlib import Path
+from uuid import UUID
 import re
 import subprocess
 from datetime import datetime
@@ -46,7 +47,8 @@ def validate_bundle(root):
 
 
 REMOTE = r'''
-import json,urllib.request,urllib.parse,math,datetime
+import json,urllib.request,urllib.parse,math,datetime,socket
+if socket.gethostname().split('.')[0]!='node0':raise ValueError('trusted S1 destination is not node0')
 base='http://127.0.0.1:9090/api/v1/'
 def get(path):
  with urllib.request.urlopen(base+path,timeout=15) as f:r=json.load(f)
@@ -64,12 +66,23 @@ print(json.dumps(result))
 '''
 
 
-def retrieve(run):
+def reserve_destination(root):
+    if not root.is_absolute() or str(UUID(root.name))!=root.name:
+        raise ValueError('absolute canonical UUID destination required')
+    if root.parent.is_symlink():raise ValueError('unsafe handoff parent')
+    root.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
+    root.mkdir(mode=0o700)  # Exclusive reservation: files/dirs/symlinks all fail.
+
+
+def retrieve(run, s1_ssh_destination='node0'):
+    if not re.fullmatch(r'(?:[A-Za-z0-9_][A-Za-z0-9_.-]*@)?[A-Za-z0-9_][A-Za-z0-9_.-]*',s1_ssh_destination):
+        raise ValueError('trusted SSH alias or user@hostname required')
     end=run.end_utc.timestamp();span=math.ceil(end-run.start_utc.timestamp())+1
     if not 1<=span<=22000:raise ValueError('query duration out of bounds')
     prefix='metrics='+repr(METRICS)+'\ntarget='+repr(run.target_id)+'\nend='+repr(end)+'\nspan='+repr(span)+'\n'
     response=subprocess.check_output(['ssh','-o','BatchMode=yes','-o','ConnectTimeout=8',
-        '-o','ServerAliveInterval=5','-o','ServerAliveCountMax=2','node0','python3 -'],
+        '-o','ServerAliveInterval=5','-o','ServerAliveCountMax=2',
+        '-o','StrictHostKeyChecking=yes','-o','UpdateHostKeys=no',s1_ssh_destination,'python3 -'],
         input=prefix+REMOTE,text=True,timeout=150)
     return json.loads(response)
 
@@ -106,11 +119,11 @@ def assess(run,profile,response):
             'partitions_assigned':False,'labels_assigned':False}
 
 
-def prepare(root):
+def prepare(root, s1_ssh_destination='node0'):
     if any((root/name).exists() for name in ('canonical-samples.json','handoff.json','SHA256SUMS')):
         raise ValueError('preserve existing or partial handoff; use a fresh source-only copy')
     run,profile=validate_bundle(root)
-    response=retrieve(run)
+    response=retrieve(run,s1_ssh_destination)
     report=assess(run,profile,response)
     checks=[json.loads(line) for line in (root/'conflict-checks.ndjson').read_text().splitlines()]
     stamps=[epoch(c['utc']) for c in checks]
@@ -129,8 +142,14 @@ def prepare(root):
 def main():
     parser=argparse.ArgumentParser(allow_abbrev=False)
     parser.add_argument('--run-dir',type=Path,required=True)
+    parser.add_argument('--s1-ssh-destination',default='node0')
+    parser.add_argument('--reserve-only',action='store_true')
     args=parser.parse_args()
-    print(json.dumps(prepare(args.run_dir),indent=2))
+    if args.reserve_only:
+        reserve_destination(args.run_dir)
+        print(str(args.run_dir))
+        return
+    print(json.dumps(prepare(args.run_dir,args.s1_ssh_destination),indent=2))
 
 
 if __name__=='__main__':main()
