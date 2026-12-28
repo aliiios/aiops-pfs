@@ -118,3 +118,90 @@ def test_selection_rejects_test_report(frozen_selection):
 
     with pytest.raises(ValueError, match="validation report"):
         build_selection(validation, "isolation_forest", "isolation_forest", "linear")
+
+
+@pytest.fixture
+def release_evidence(frozen_selection, tmp_path):
+    selection, validation, identity = frozen_selection
+
+    frozen = json.loads(selection.read_text())
+
+    report = json.loads(validation.read_text())
+    report.update(
+        {
+            "partition": "test",
+            "selected_methods": frozen["selected_methods"],
+            "selection_sha256": file_sha256(selection),
+            "validation_report_sha256": file_sha256(validation),
+        }
+    )
+
+    test_path = tmp_path / "test.json"
+    test_path.write_text(json.dumps(report))
+
+    approval = {
+        "schema_version": 1,
+        "status": "approved_for_release",
+        "approved_by": "unit-test-reviewer",
+        "evidence_ref": "unit-test-evidence",
+        **identity,
+        "selection_sha256": file_sha256(selection),
+        "validation_report_sha256": file_sha256(validation),
+        "test_report_sha256": file_sha256(test_path),
+    }
+
+    approval_path = tmp_path / "approval.json"
+    approval_path.write_text(json.dumps(approval))
+
+    return {
+        "identity": identity,
+        "selection_path": selection,
+        "selection_sha256": file_sha256(selection),
+        "validation_path": validation,
+        "test_path": test_path,
+        "approval_path": approval_path,
+        "approval_sha256": file_sha256(approval_path),
+    }
+
+
+def test_release_evidence_accepted(release_evidence):
+    from ml.train.release_approval import verify_release_evidence
+
+    result = verify_release_evidence(**release_evidence)
+
+    assert result["approved_by"] == "unit-test-reviewer"
+    assert result["selected_methods"]["host"] == "isolation_forest"
+
+
+def test_modified_release_approval_rejected(release_evidence):
+    from ml.train.release_approval import verify_release_evidence
+
+    path = release_evidence["approval_path"]
+    path.write_text(path.read_text() + "\n")
+
+    with pytest.raises(ValueError, match="SHA-256"):
+        verify_release_evidence(**release_evidence)
+
+
+def test_modified_test_report_rejected(release_evidence):
+    from ml.train.release_approval import verify_release_evidence
+
+    path = release_evidence["test_path"]
+    path.write_text(path.read_text() + "\n")
+
+    with pytest.raises(ValueError, match="Approval evidence mismatch"):
+        verify_release_evidence(**release_evidence)
+
+
+def test_unapproved_release_rejected(release_evidence):
+    from ml.train.release_approval import verify_release_evidence
+
+    path = release_evidence["approval_path"]
+    approval = json.loads(path.read_text())
+    approval["status"] = "pending"
+
+    path.write_text(json.dumps(approval))
+    release_evidence["approval_sha256"] = file_sha256(path)
+
+    with pytest.raises(ValueError, match="Explicit release approval"):
+        verify_release_evidence(**release_evidence)
