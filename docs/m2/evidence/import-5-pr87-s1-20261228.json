@@ -1,0 +1,74 @@
+{
+  "operation": "authorized factual ground-truth import",
+  "source": "PR #87",
+  "manifest_git_commit": "925def2be1fe9cff54517460bbaba647165f7d92",
+  "manifest_sha256": "ad099bd0cd0bc7b7ef91d6727b72d00f265a4e027d98005ac3318cf8cca3495b",
+  "importer_source_revision": "0c8917aa60be60f701980926d09d3843f856031d",
+  "source_artifact_hashes_verified": 38,
+  "source_files_preserved": true,
+  "backup": {
+    "event": "backup_verified",
+    "backup_id": "aiops-20261228T030000Z-2294339",
+    "snapshot_utc": "2026-12-28T03:00:00.506301Z",
+    "duration_s": 1,
+    "tables": 8,
+    "features": 42536,
+    "verified_files": 4
+  },
+  "backup_s2_encrypted_checksum_verified": true,
+  "readonly_preflight_utc": "2026-12-28T03:06:46.677381+00:00",
+  "confirmed_statuses": {
+    "done": 5
+  },
+  "import_result": {
+    "inserted": 5,
+    "unchanged": 0,
+    "updated": 0
+  },
+  "mode": "apply",
+  "observed_utc": "2026-12-28T03:07:13.488773+00:00",
+  "outside_authorization_after": {},
+  "outside_authorization_before": {},
+  "postgres_status_after": {
+    "aborted": 5,
+    "done": 178
+  },
+  "postgres_status_before": {
+    "aborted": 5,
+    "done": 173
+  },
+  "preexisting_rows": 0,
+  "replay_after_commit": {
+    "inserted": 0,
+    "unchanged": 5,
+    "updated": 0
+  },
+  "replay_in_transaction": {
+    "inserted": 0,
+    "unchanged": 5,
+    "updated": 0
+  },
+  "run_ids": [
+    "216aa51b-be5a-4797-afb5-98d41a8a9986",
+    "41087981-974a-415f-9fd1-7b65075bd52f",
+    "987ce58d-b898-4b3d-9b2f-a62209d54023",
+    "a65e3ca0-b65c-4585-8c34-d99e70297078",
+    "f2bd2a8f-2489-4e26-ba93-a043dc13fe26"
+  ],
+  "scenarios": {
+    "container_failure": 1,
+    "healthy_variable": 4
+  },
+  "snapshot_sha256": "a5cac0bbf237051e87defd2cd16daed87cff613563cec51695ceb183f9948a00",
+  "staged_files_verified": 16,
+  "readonly_quality_observation_utc": "2026-12-28 03:07:38.807702+00",
+  "container_failure_ml_eligibility": "excluded; no approval; fault windows 0 valid and 4 partial",
+  "added_approvals": 0,
+  "changed_dataset_versions": 0,
+  "excluded_from_authorization": [
+    "88cf4ab0-130c-464b-80b0-e3dc54e69e1e",
+    "83e5b1b0-1d20-436a-bbba-2e30eb85f5c6",
+    "c5cfc930-6989-4821-8f71-7736b00788a1",
+    "53e11178-f344-4093-9995-a5822b9d762c"
+  ]
+}

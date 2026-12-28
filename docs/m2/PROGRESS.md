@@ -1,5 +1,72 @@
 # PFS AIOps M2 — suivi de conformité Niveau 1
 
+## Import autorisé #87 — 2026-12-28 03:07 UTC
+
+- Lot exact préparé dans un snapshot privé. Vérification S3 de 38
+  empreintes et contrôle des 16 fichiers du staging à la lecture.
+  Backup `aiops-20261228T030000Z-2294339` vérifié sur S1
+  et somme de la copie chiffrée sur S2.
+- Dry-run READ ONLY à 03:06:46 UTC : 0/5 UUID présents. Import sous
+  verrou : 5 insertions, 0 mise à jour. Rejeu après commit :
+  5 inchangés, 0 insertion et 0 mise à jour. Contrôle 5/5 done.
+  Totaux S1 : 178 done, 5 aborted.
+  [Reçu](evidence/import-5-pr87-s1-20261228.json).
+- Le contrôle par phase retrouve 0/4 valid et 4 partial sur fault.
+  Le container_failure reste une expérience factuelle, sans
+  approbation ML. Catalogue S1 identique. Aucun changement sur
+  les datasets, les bornes, l’embargo ou le held-out.
+- #77 toujours ouverte et approuvée à `bf03c20`. Les unités
+  sender/worker, timers, relais et inbox restent absents sur S1/S3.
+  #82 à `59195d9` et #88 à `d7c0de3` n’ont pas de nouveau
+  head. Les demandes de corrections restent ouvertes.
+- [Préparation opérationnelle](m1-validation-post-deploiement.md) :
+  fusion coordonnée de #77, installation approuvée, compte et
+  clé restreints, inbox et montage lecteur, génération ponctuelle
+  vérifiée puis activation des timers en accord avec M1.
+
+## Reprise incrémentale — 2026-12-28 UTC
+
+- #77 bf03c20 APPROVE https://github.com/aliiios/aiops-pfs/pull/77#pullrequestreview-6525404664. Tests transport 11/11, smoke root local 1/1, unités vérifiées, fusion propre et #74/#75 préservées. One-shot réel après accord.
+- #82 59195d9 REQUEST_CHANGES https://github.com/aliiios/aiops-pfs/pull/82#pullrequestreview-6525410634. Conflit résolu, 34/34 tests, promtool 3 fichiers. Runbook encore inexact sur reload/rollback.
+- #86 323767d APPROVE documentation https://github.com/aliiios/aiops-pfs/pull/86#pullrequestreview-6525415649. 4 checksums, 13 hashes source, 81/16/21 sondes rapprochées. Isolation lab et budgets mesurés restent ouverts.
+- #88 d7c0de3 REQUEST_CHANGES https://github.com/aliiios/aiops-pfs/pull/88#pullrequestreview-6525420414. PromQL et contrat v1 passent, config #82 combinée quatre fichiers. Reproduction : scrapes_ok accepte ETL configuré DOWN si absent des deux listes de scrapes sains.
+- #84 fusionnée, preuves précédentes réutilisées. 16 candidats train (14 ajouts), 945 fenêtres potentielles à bornes constantes. Zéro candidat #84 au catalogue formel. Aucun changement validations/test/held-out ni approbation.
+- #84 : élargissement maintenu au stade brouillon. #87 : 38/38 hashes S3 et 5/5 métadonnées start/finish conformes; SQL READ ONLY, 0/5 présents. Plan préparé sans écriture.
+- #87 : 5 checksums de preuve et 38 artefacts S3 concordants. PostgreSQL
+  READ ONLY à 02:58 UTC : 0 des 5 UUID en base, 237/237 fenêtres saines
+  et 0/4 fenêtres fault valides pour container_failure. Aucune écriture.
+  [Lot exact et plan transactionnel](import-plan-pr87-20261228.md).
+- Trois nouvelles fins completed/exit 0 ont été lues après le snapshot
+  #87. Les UUID et heures UTC sont dans le plan d’import, hors lot.
+- #13 et #16 restent ouvertes. #80, #81 et #84 sont fusionnées. Les
+  [tests opératoires après déploiement](m1-validation-post-deploiement.md)
+  attendent coordination. Isolation et quotas restent à mesurer.
+  Pour J10, coordonner les approbations M2 après validation des
+  preuves M1/M3 et les collectes host/réseau/disque/interruption.
+  La portée couverture saine et le p95 sur des runs présélectionnés
+  restent à valider avec les nouvelles séries. CloudLab en lecture seule.
+
+## Préparation J10 et soutenance — 2026-12-27
+
+- Branche locale `docs/m2-j10-demo`, basée sur `c47b17a`. #81 reste
+  au même head. Les trois brouillons contiennent neuf UUID en attente.
+  Le chargeur M2 a refusé les trois fichiers. Aucune approbation ajoutée.
+- La [répétition synthétique](soutenance-repetition.md) a appelé le
+  vrai client HTTP, l’ETL, PostgreSQL, le dry-run et l’exporteur. 240
+  clés, 238 valid / 1 partial / 1 missing, checkpoint 01:00 UTC,
+  zéro modification au rejeu. Splits 7/8/8, 37 exclusions, huit
+  checksums et refus d’écraser la version.
+- La restauration synthétique après arrêt de la source a contrôlé
+  trois checksums, les empreintes de huit tables, les rôles/grants
+  et le curseur. Un premier essai de répétition a révélé que les
+  migrations ciblent le nom `aiops`. Un autre a confirmé la nécessité
+  de restaurer avec le même rôle bootstrap pour préserver le grantor.
+  La relance corrigée a passé. [Reçu daté](evidence/soutenance-synthetique-20261227.json).
+- [Procédure J10](j10-execution.md), [repli hors CloudLab](soutenance-repetition.md)
+  et [fiche du code](soutenance-code-m2.md) préparés. Le test a utilisé
+  deux conteneurs jetables sans réseau ni port hôte. Aucune opération
+  CloudLab, publication finale ou modification du candidat.
+
 ## Qualification et issue #15 — 2026-12-27
 
 - [#15 clôturée](https://github.com/aliiios/aiops-pfs/issues/15#issuecomment-8129964112)
