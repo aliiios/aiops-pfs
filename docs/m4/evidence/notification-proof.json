@@ -1,0 +1,127 @@
+{
+  "proof": "M4 end-to-end notification (issue #30)",
+  "generated_utc": "2026-12-27T23:55:02+00:00",
+  "versions": {
+    "prometheus": "prometheus, version 3.17.0 (branch: HEAD, revision: 09044a3c117f4690a75518ae0ef591a9c7181939)",
+    "alertmanager": "alertmanager, version 0.35.1 (branch: HEAD, revision: cc2a702d3833dcdb115465827b2820cdef8a0a38)",
+    "postgresql": "postgres (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+    "git_commit": "e5a9dcbdc3c1550c2eb777d6208f9fd1366c01c1",
+    "git_worktree_modified": false
+  },
+  "inputs_from_repository": [
+    "data/migrations/001_initial_schema.sql",
+    "data/migrations/002_analysis_and_incidents.sql",
+    "data/migrations/003_roles_and_permissions.sql",
+    "data/migrations/004_views.sql",
+    "data/migrations/005_incident_worker.sql",
+    "data/catalog/seed_targets.sql",
+    "alerts/rules/incidents.yml",
+    "alerts/alertmanager.yml",
+    "monitoring/prometheus/prometheus.yml (job aiops-api)"
+  ],
+  "target": "s3.host",
+  "incident_type": "anomaly:cpu_pct",
+  "incident_id": "0cba774a-e90e-4018-bd73-faa4117abe88",
+  "incident_events": [
+    "opened",
+    "updated",
+    "updated",
+    "updated",
+    "resolved"
+  ],
+  "timeline_utc": {
+    "stack_ready": "2026-12-27T23:49:22+00:00",
+    "incident_opened": "2026-12-27T23:49:25+00:00",
+    "prometheus_firing": "2026-12-27T23:49:32+00:00",
+    "notification_firing_stored": "2026-12-27T23:50:02+00:00",
+    "incident_resolved_by_worker": "2026-12-27T23:52:47+00:00",
+    "notification_resolved_stored": "2026-12-27T23:55:02+00:00"
+  },
+  "prometheus_alert_labels": {
+    "alertname": "AIOpsIncidentActive",
+    "env": "stable",
+    "host_id": "s1",
+    "instance": "127.0.0.1:47247",
+    "job": "aiops-api",
+    "kind": "service",
+    "service_id": "aiops-api",
+    "severity": "warning",
+    "source": "aiops-worker",
+    "target_id": "s3.host",
+    "type": "anomaly:cpu_pct"
+  },
+  "row_counts": {
+    "incidents": 1,
+    "incident_events": 5,
+    "notifications": 2
+  },
+  "label_note": "Sur une alerte d'incident, seuls target_id, type et severity decrivent la cible touchee ; host_id, service_id, kind, env, job et instance viennent du job de scrape et identifient l'API (s1.aiops-api).",
+  "checks": [
+    {
+      "check": "Prometheus charge les 3 regles M4 de main",
+      "ok": true,
+      "detail": "AIOpsApiDown, AIOpsIncidentActive, AIOpsIncidentSourceDown"
+    },
+    {
+      "check": "webhook refuse sans jeton (401) et avec le jeton de lecture (403)",
+      "ok": true,
+      "detail": "(401, 403)"
+    },
+    {
+      "check": "le worker ouvre l'incident a partir des resultats ML",
+      "ok": true,
+      "detail": "0cba774a-e90e-4018-bd73-faa4117abe88 type=anomaly:cpu_pct severity=warning"
+    },
+    {
+      "check": "Prometheus declenche AIOpsIncidentActive pour la bonne cible et le bon type",
+      "ok": true,
+      "detail": "target_id=s3.host type=anomaly:cpu_pct severity=warning"
+    },
+    {
+      "check": "Alertmanager livre au webhook et l'API enregistre la notification",
+      "ok": true,
+      "detail": "1 recu(s) firing"
+    },
+    {
+      "check": "la notification est rattachee au bon incident",
+      "ok": true,
+      "detail": "notifications.incident_id=0cba774a-e90e-4018-bd73-faa4117abe88"
+    },
+    {
+      "check": "le recu firing ne modifie pas l'incident (statut, dates, severite identiques)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "le worker resout l'incident a la 3e fenetre saine consecutive (ni avant, ni apres)",
+      "ok": true,
+      "detail": "derniere fenetre anormale=23:49 resolved_at=23:52"
+    },
+    {
+      "check": "le recu resolved est enregistre et rattache au meme incident",
+      "ok": true,
+      "detail": "1 recu(s) resolved"
+    },
+    {
+      "check": "l'incident etait deja resolu par le worker AVANT le recu resolved (jamais par la notification)",
+      "ok": true,
+      "detail": "resolution observee=2026-12-27T23:52:47+00:00 recu=2026-12-27T23:55:00+00:00"
+    },
+    {
+      "check": "recus en base : exactement 1 firing + 1 resolved, tous rattaches a cet incident",
+      "ok": true,
+      "detail": "(firing, resolved, autres)=(1, 1, 0)"
+    },
+    {
+      "check": "aucun secret dans les journaux des 5 processus",
+      "ok": true,
+      "detail": "0 trouve"
+    },
+    {
+      "check": "aucun secret dans le fichier de preuve",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "passed": true
+}

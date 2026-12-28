@@ -31,9 +31,12 @@ les jetons, pour ne pas révéler par le temps de réponse lequel était le bon.
 ### Routes laissées ouvertes (choix documenté)
 
 - `GET /health` et `GET /ready` : sondes de Docker et de Prometheus (aucune donnée métier).
-- `GET /metrics` : métriques techniques de l'API lues par Prometheus (compteurs de requêtes,
-  durées). Choix de l'équipe : **ouvert**, car les ports ne sont publiés que sur `127.0.0.1`
-  du serveur (voir `deploy/m4/compose.yml`) et ces métriques ne contiennent ni incident ni jeton.
+- `GET /metrics` : lu par Prometheus. Il publie `aiops_source_up` et, pour chaque incident actif,
+  `aiops_incident_active{target_id, type, severity}` : la liste minimale des incidents en cours,
+  sans détail, sans jeton ni secret. Choix de l'équipe : **ouvert** (Prometheus n'envoie pas de
+  jeton dans cette configuration), car le port n'est publié que sur `127.0.0.1` du serveur (voir
+  `deploy/m4/compose.yml`) ; seuls les conteneurs des réseaux Docker du projet (dont Prometheus) y accèdent directement.
+  Le détail des incidents reste derrière le jeton `read` (`GET /api/v1/incidents`).
 
 ## 2. Journaux sans secrets
 

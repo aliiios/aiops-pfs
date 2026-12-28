@@ -7,7 +7,7 @@
 
 - **Incident** : un épisode de comportement anormal (ou de risque prévu) sur une cible, enregistré dans la table `incidents`. Il n'est jamais supprimé : il reste dans l'historique.
 - **Clé d'épisode** : `(target_id, type)`. Deux résultats anormaux avec la même clé appartiennent au **même** incident. Un type différent sur la même cible = un **autre** incident.
-  - Exemples de `type` : `cpu_anomaly`, `ram_anomaly`, `disk_risk`, `availability`.
+  - Format réel de `type` : `<kind>:<métrique>` du résultat ML, ex. `anomaly:cpu_pct`, `anomaly:ram_pct`, `forecast:disk_pct` ; et `availability` (sonde HTTP).
 - **Fenêtre** : une période de 60 s produite par l'ETL (M2), analysée par le ML (M3).
 - **Résultat normal** : résultat ML avec `quality = valid` et score sous le seuil (ou prévision sous le seuil).
 - **Résultat anormal** : résultat ML avec `quality = valid` et score au-dessus du seuil (ou prévision qui dépasse le seuil dans l'horizon).
