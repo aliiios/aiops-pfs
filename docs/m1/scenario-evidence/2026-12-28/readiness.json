@@ -1,0 +1,40 @@
+{
+  "inventory_utc": "2026-12-28T00:27:52.177586+00:00",
+  "health": "Healthy",
+  "pending_recovery": false,
+  "scenario_lock_listed": false,
+  "free": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/sdc1       440G  1.7G  416G   1% /srv/aiops\n",
+  "active_healthy_uuid": [
+    "83e5b1b0-1d20-436a-bbba-2e30eb85f5c6"
+  ],
+  "failed_orchestrator": "aiops-exp4-ram-5eb08ed8.service",
+  "scenario_paths": {
+    "/srv/aiops/project/lab/scenarios": [
+      "/srv/aiops/project/lab/scenarios/cpu_pressure.py",
+      "/srv/aiops/project/lab/scenarios/run-cpu.sh",
+      "/srv/aiops/project/lab/scenarios/run-ram.sh",
+      "/srv/aiops/project/lab/scenarios/ram_pressure.py"
+    ],
+    "/srv/aiops/project/infra/ansible": [],
+    "/srv/aiops/data/experiments": []
+  },
+  "deployed_scripts": {
+    "run-cpu.sh": {
+      "sha256": "2b438808a4860f61e526ff20105935cbf317a40872220e7c3a1645dc19ee181c",
+      "matches_main": false
+    },
+    "run-ram.sh": {
+      "sha256": "3e13ba7906851a30da56d113a363f3477cea666b865b8782b6a44694ac477eff",
+      "matches_main": false
+    },
+    "cpu_pressure.py": {
+      "sha256": "ad9e1ece6be563137f93400c6208501a13beee902b508af6cacb6aac4186900f",
+      "matches_main": true
+    },
+    "ram_pressure.py": {
+      "sha256": "ca69cbae15e5eb38b84ef960f4ed440135e0ebf9a8d4f5db320e11271b28369b",
+      "matches_main": true
+    }
+  },
+  "fault_processes_observed": ""
+}
