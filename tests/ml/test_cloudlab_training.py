@@ -564,3 +564,51 @@ def test_eda_excludes_test_partition(training, validation):
     assert host["statistics"]["cpu_pct"]["mean"] == pytest.approx(23.5)
     assert host["statistics"]["disk_pct"]["constant"]
     assert host["correlations"]["disk_pct"]["cpu_pct"] is None
+
+
+def test_frozen_candidate_scientific_report(training, validation, tmp_path):
+    import json
+
+    from ml.eval.evaluate_cloudlab_release import evaluate_partition
+    from ml.src.config import load_baseline_config
+    from ml.src.forecasting import ForecastConfig
+    from ml.src.model_artifacts import file_sha256
+    from ml.src.model_registry import load_evaluation_candidate
+    from ml.train.prepare_cloudlab_release import publish_candidate
+
+    fitted = fit_cloudlab_training(training)
+    calibrated = calibrate_cloudlab_models(fitted, validation)
+
+    output = tmp_path / "candidate"
+
+    publish_candidate(
+        output,
+        "test-v1",
+        fitted,
+        calibrated,
+        {
+            "dataset_version": "fixture",
+            "dataset_manifest_sha256": "a" * 64,
+            "source_commit": "b" * 40,
+        },
+    )
+
+    path = output / "candidate-registry.json"
+
+    registry, _ = load_evaluation_candidate(path, file_sha256(path))
+
+    report = evaluate_partition(
+        validation,
+        registry,
+        load_baseline_config("ml/configs/baselines.json"),
+        ForecastConfig(),
+        scenarios={item.run_id: "cpu_pressure" for item in validation},
+    )
+
+    assert set(report["by_profile"]) == {"host", "lab_api"}
+    assert set(report["by_target"]) == {"s1.host", "s3.lab-api"}
+    assert set(report["by_scenario"]) == {"cpu_pressure"}
+
+    assert report["anomalies"]["method_specific"]["static"]["tp"] == 2
+
+    json.dumps(report, allow_nan=False)

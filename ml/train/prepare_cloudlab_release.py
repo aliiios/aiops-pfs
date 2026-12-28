@@ -209,6 +209,7 @@ def main():
         "source_commit": args.source_commit,
         "random_seed": config.random_seed,
         "baseline_config_sha256": file_sha256(CONFIG_PATH),
+        "forecast_config_sha256": file_sha256(CONFIG_PATH.with_name("forecast.json")),
         "training_windows": len(train),
         "validation_windows": len(validation),
         "training_runs": sorted({item.run_id for item in train}),
