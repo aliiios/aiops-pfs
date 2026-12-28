@@ -1,0 +1,9 @@
+{
+  "deploy/cd/release.py": "dcb317c9b3b664b842d8026cc5e6258dd3807bfd264b7330e8187fb4300ee2e5",
+  "deploy/cd/release.schema.json": "8409996298dd07e860627263f08366aa09ed9745838bb7e85b7eabfe1c86a603",
+  "deploy/cd/deploy_lab.py": "5f65031356546658a8b60d29e49f20b663d5509806556e8d6811f72dbc4d7933",
+  "infra/ansible/release-lab.yml": "44b02e9fba96206f418e9e6eb591524a7326e8899b85d639c9f25298069ca437",
+  "infra/compose.s3.yml": "695c026d9e070ce896d51e867c2bf92d84090ee214c73ef83a02d05460590caa",
+  ".github/workflows/cd-images.yml": "4105e989d4358d992335c5d749c61903644eea235d51ef1f7dea7ebb90d054c9",
+  "lab/app/Dockerfile": "fd10e3e1f9ed69b51608d811cf7d6d4eb755ade743feb217870d2ff5c3747f33"
+}

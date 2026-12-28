@@ -1,0 +1,61 @@
+---
+- name: Apply an approved immutable lab release or recover N-1
+  hosts: "lab:&node2"
+  become: true
+  gather_facts: false
+  any_errors_fatal: true
+  vars:
+    release_action: apply
+  tasks:
+    - name: Require explicit release intent and the isolated node2 target
+      ansible.builtin.assert:
+        that:
+          - inventory_hostname == 'node2'
+          - release_action in ['apply', 'rollback']
+          - release_action == 'rollback' or release_manifest is defined
+
+    - name: Check the lab mount
+      ansible.builtin.command: mountpoint -q /srv/aiops
+      changed_when: false
+
+    - name: Stage approved operator inputs privately
+      ansible.builtin.tempfile:
+        state: directory
+        path: /srv/aiops
+        prefix: lab-release-stage-
+      register: release_stage
+      changed_when: false
+
+    - name: Validate and execute the controlled release
+      when: not ansible_check_mode
+      block:
+        - name: Stage release policy and transaction helper
+          ansible.builtin.copy:
+            src: "../../deploy/cd/{{ item }}"
+            dest: "{{ release_stage.path }}/{{ item }}"
+            owner: root
+            group: root
+            mode: '0600'
+          loop: [release.py, release.schema.json, deploy_lab.py]
+
+        - name: Stage approved release manifest
+          ansible.builtin.copy:
+            src: "{{ release_manifest }}"
+            dest: "{{ release_stage.path }}/release.json"
+            owner: root
+            group: root
+            mode: '0600'
+          when: release_action == 'apply'
+
+        - name: Execute bounded lab-only transaction
+          ansible.builtin.command:
+            argv: "{{ ['python3', release_stage.path + '/deploy_lab.py', release_action] + ([release_stage.path + '/release.json'] if release_action == 'apply' else []) }}"
+          register: release_result
+          changed_when: "'Unchanged' not in release_result.stdout"
+          when: not ansible_check_mode
+      always:
+        - name: Remove only temporary operator inputs
+          ansible.builtin.file:
+            path: "{{ release_stage.path }}"
+            state: absent
+          when: release_stage.path is defined

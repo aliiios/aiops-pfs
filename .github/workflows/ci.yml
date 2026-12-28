@@ -77,6 +77,11 @@ jobs:
       - name: Run ML linting
         run: uv run --project ml --locked ruff check ml tests/ml
 
+      - name: Validate controlled release code style
+        run: |
+          uv run --project ml --locked ruff check deploy/cd/deploy_lab.py tests/cd/test_deploy_lab.py
+          uv run --project ml --locked ruff format --check deploy/cd/deploy_lab.py tests/cd/test_deploy_lab.py
+
       - name: Run ML tests
         run: uv run --project ml --locked python -m pytest tests/ml -q
 

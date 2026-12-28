@@ -1,0 +1,211 @@
+{
+  "verified_utc": "2026-12-28T00:51:06.892093+00:00",
+  "releases": [
+    {
+      "version": "v0.52192623619.1",
+      "image": "ghcr.io/aliiios/aiops-lab-api@sha256:fe4887db016353b3621754baddd674c29b6180280f441b3996bd20a3017c13fb",
+      "commit": "0be7f5f5ab1671727e44864e370054b7ee2bd853",
+      "config_digest": "sha256:76fa3a4ec5a85439a7510daeec8108b422a060b2cf92bcf91e6f1456faf331d1",
+      "registry_refs_verified": [
+        "v0.52192623619.1",
+        "sha-0be7f5f5ab1671727e44864e370054b7ee2bd853",
+        "sha256:fe4887db016353b3621754baddd674c29b6180280f441b3996bd20a3017c13fb"
+      ],
+      "ci_run": 52192550231,
+      "release_run": 52192623619,
+      "jobs": [
+        {
+          "name": "scan",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify checkout and run offline regression tests",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run aquasecurity/setup-trivy@3fb12ec12f41e471780db15c232d5dd185dcb514",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build one platform and record the exact archive",
+              "conclusion": "success"
+            },
+            {
+              "name": "Fail on scanner errors or any critical vulnerability",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run aquasecurity/setup-trivy@3fb12ec12f41e471780db15c232d5dd185dcb514",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "name": "publish",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify scanned archive and loaded image identity",
+              "conclusion": "success"
+            },
+            {
+              "name": "Recheck upstream CI attempt and current main before publishing",
+              "conclusion": "success"
+            },
+            {
+              "name": "Push SHA tag and promote verified digest",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "v0.52190442256.1",
+      "image": "ghcr.io/aliiios/aiops-lab-api@sha256:708275074be661576f566bc40b2a518acd2aef0a7d4b589fd4d8c3d3d091d056",
+      "commit": "cf91aae8dd8d3d50486cd3201ea97ad6b4bb7969",
+      "config_digest": "sha256:adf1eb2e9268152efafd3b3575970ec9124bb3e2b64795e04f87183c6e20dcdb",
+      "registry_refs_verified": [
+        "v0.52190442256.1",
+        "sha-cf91aae8dd8d3d50486cd3201ea97ad6b4bb7969",
+        "sha256:708275074be661576f566bc40b2a518acd2aef0a7d4b589fd4d8c3d3d091d056"
+      ],
+      "ci_run": 52190366530,
+      "release_run": 52190442256,
+      "jobs": [
+        {
+          "name": "scan",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify checkout and run offline regression tests",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run aquasecurity/setup-trivy@3fb12ec12f41e471780db15c232d5dd185dcb514",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build one platform and record the exact archive",
+              "conclusion": "success"
+            },
+            {
+              "name": "Fail on scanner errors or any critical vulnerability",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run aquasecurity/setup-trivy@3fb12ec12f41e471780db15c232d5dd185dcb514",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "name": "publish",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify scanned archive and loaded image identity",
+              "conclusion": "success"
+            },
+            {
+              "name": "Recheck upstream CI attempt and current main before publishing",
+              "conclusion": "success"
+            },
+            {
+              "name": "Push SHA tag and promote verified digest",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

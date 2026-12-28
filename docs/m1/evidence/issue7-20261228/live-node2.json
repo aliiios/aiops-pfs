@@ -1,0 +1,23 @@
+{
+  "collected_utc": "2026-12-28T00:54:51.973796+00:00",
+  "container_id": "415e6e7e9898862bff30da04002489950b1d9df6919b7a1bff08d53a07eda221",
+  "image_id": "sha256:8dfab663c73e14b54854f80b47f92f1a0e4dc7f51ca1aa36b1efa9ce960e5237",
+  "configured_image": "aiops-lab-api:dev",
+  "repo_digests": [
+    "aiops-lab-api@sha256:8dfab663c73e14b54854f80b47f92f1a0e4dc7f51ca1aa36b1efa9ce960e5237"
+  ],
+  "running": true,
+  "mounts": [],
+  "cpu_limit": 1000000000,
+  "memory_limit": 268435456,
+  "ports": {
+    "8080/tcp": [
+      {
+        "HostIp": "10.10.1.3",
+        "HostPort": "8081"
+      }
+    ]
+  },
+  "pending_scenario_recovery": false,
+  "release_state_exists": false
+}
