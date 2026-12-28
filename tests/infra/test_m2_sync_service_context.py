@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -52,11 +53,28 @@ class ServiceContextSmoke(unittest.TestCase):
             shell.chmod(0o755)
             lock = runtime / "send.lock"
 
+            diagnostics = []
+            actual_run = subprocess.run
+
+            def capture_rsync_failure(command, **kwargs):
+                result = actual_run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                    timeout=kwargs.get("timeout"), text=True)
+                if result.returncode:
+                    diagnostics.append(result.stderr)
+                    raise subprocess.CalledProcessError(result.returncode, command,
+                                                        result.stdout, result.stderr)
+                return result
+
             with patch.object(m, "SOURCE", source), patch.object(m, "BATCH", batch), \
                     patch.object(m, "RUNTIME", runtime), patch.object(m, "LOCK", lock), \
                     patch.object(m, "SENDER_USER", "nobody"), \
-                    patch.object(m, "SSH", str(shell)):
-                m.send_batch(source, batch)
+                    patch.object(m, "SSH", str(shell)), \
+                    patch.object(m.subprocess, "run", side_effect=capture_rsync_failure), \
+                    patch.object(m.time, "sleep"):
+                try:
+                    m.send_batch(source, batch)
+                except RuntimeError as exc:
+                    self.fail(f"restricted rsync failed: {diagnostics}; {exc}")
 
             self.assertEqual((inbox / m.MARKER).stat().st_uid, nobody.pw_uid)
             marker = json.loads((inbox / m.MARKER).read_text())
