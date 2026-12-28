@@ -1,0 +1,89 @@
+name: M4 API PostgreSQL tests
+
+# Lance les tests de l'API qui demandent un VRAI PostgreSQL (tests/api/test_postgres.py,
+# tests/api/test_rbac.py, ...), sautes dans ci.yml faute de base.
+# PostgreSQL 17 = meme version majeure que node0 ; schema = migrations M2 001 -> 005 + cibles.
+# Fichier separe de ci.yml (M1) : aucune modification du pipeline existant.
+
+on:
+  pull_request:
+    paths:
+      - "api/**"
+      - "tests/api/**"
+      - "data/migrations/**"
+      - "data/catalog/**"
+      - ".github/workflows/m4-api-postgres.yml"
+  push:
+    branches: [main]
+    paths:
+      - "api/**"
+      - "tests/api/**"
+      - "data/migrations/**"
+      - "data/catalog/**"
+      - ".github/workflows/m4-api-postgres.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  api-postgres:
+    name: M4 API tests on PostgreSQL 17
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Start PostgreSQL 17 and apply M2 migrations
+        run: |
+          set -euo pipefail
+          pw="$(openssl rand -hex 24)"
+          echo "::add-mask::$pw"
+          docker run -d --name aiops-pg \
+            -e POSTGRES_USER=aiops_admin -e POSTGRES_PASSWORD="$pw" -e POSTGRES_DB=aiops \
+            -p 127.0.0.1:5432:5432 postgres:17
+          # Pret = accepte une connexion TCP (le serveur temporaire d'initialisation n'ecoute pas en TCP).
+          ready=0
+          for _ in $(seq 1 60); do
+            if docker exec aiops-pg pg_isready -h 127.0.0.1 -U aiops_admin -d aiops >/dev/null 2>&1; then
+              ready=1; break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != 1 ]; then docker logs aiops-pg; exit 1; fi
+          for f in data/migrations/00*.sql data/catalog/seed_targets.sql; do
+            echo "apply $f"
+            docker exec -i aiops-pg psql -v ON_ERROR_STOP=1 -q -U aiops_admin -d aiops < "$f"
+          done
+          echo "AIOPS_TEST_DATABASE_URL=postgresql://aiops_admin:$pw@127.0.0.1:5432/aiops" >> "$GITHUB_ENV"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+        with:
+          version: latest-known
+          require-checksums: true
+
+      - name: Install API dependencies
+        working-directory: api
+        run: uv sync --locked --python 3.12
+
+      - name: Run API tests against PostgreSQL
+        working-directory: api
+        run: |
+          set -euo pipefail
+          uv run --locked python -m pytest -q -rs | tee "$RUNNER_TEMP/pytest.txt"
+          # Garde-fou : les tests PostgreSQL doivent avoir TOURNE, pas ete sautes.
+          if grep -q "AIOPS_TEST_DATABASE_URL not set" "$RUNNER_TEMP/pytest.txt"; then
+            echo "tests PostgreSQL sautes : la base n'a pas ete prise en compte"; exit 1
+          fi
+
+      - name: PostgreSQL logs on failure
+        if: failure()
+        run: docker logs aiops-pg 2>&1 | tail -n 50 || true
+
+      - name: Cleanup
+        if: always()
+        run: docker rm -f aiops-pg >/dev/null 2>&1 || true
