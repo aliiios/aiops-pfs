@@ -11,6 +11,7 @@ from ml.eval.cloudlab_evaluation import (
     evaluate_cloudlab_anomalies,
     evaluate_cloudlab_forecasts,
 )
+from ml.eval.freeze_cloudlab_selection import verify_selection
 from ml.src.config import load_baseline_config
 from ml.src.forecasting import load_forecast_config
 from ml.src.model_artifacts import file_sha256
@@ -95,7 +96,28 @@ def main():
     parser.add_argument("--registry", type=Path, required=True)
     parser.add_argument("--registry-sha256", required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--partition",
+        choices=("validation", "test"),
+        default="validation",
+    )
+    parser.add_argument("--selection", type=Path)
+    parser.add_argument("--selection-sha256")
+    parser.add_argument("--validation-report", type=Path)
+
     args = parser.parse_args()
+
+    approval = (
+        args.selection,
+        args.selection_sha256,
+        args.validation_report,
+    )
+
+    if args.partition == "test" and not all(approval):
+        parser.error("Test evaluation requires a frozen selection")
+
+    if args.partition == "validation" and any(approval):
+        parser.error("Selection arguments are for test evaluation only")
 
     dataset = load_approved_dataset(args.dataset, args.approved_manifest_sha256)
 
@@ -122,32 +144,58 @@ def main():
 
     scenarios = {run["run_id"]: run["scenario"] for run in json.loads(manifest)["runs"]}
 
-    report = {
+    identity = {
         "dataset_version": dataset.version,
         "dataset_manifest_sha256": dataset.manifest_sha256,
         "candidate_registry_sha256": args.registry_sha256,
+        "baseline_config_sha256": file_sha256(baseline_path),
         "forecast_config_sha256": file_sha256(forecast_path),
-        "partition": "validation",
-        "eda": development_eda(
-            dataset.partitions["train"],
-            dataset.partitions["validation"],
-        ),
+    }
+
+    selection = None
+
+    if args.partition == "test":
+        selection = verify_selection(
+            args.selection,
+            args.selection_sha256,
+            args.validation_report,
+            identity,
+        )
+
+    examples = dataset.partitions[args.partition]
+
+    report = {
+        **identity,
+        "partition": args.partition,
+        "runs": sorted({item.run_id for item in examples}),
         "evaluation": evaluate_partition(
-            dataset.partitions["validation"],
+            examples,
             registry,
             load_baseline_config(baseline_path),
             load_forecast_config(forecast_path),
+            partition=args.partition,
             scenarios=scenarios,
         ),
     }
+
+    if selection is None:
+        report["eda"] = development_eda(
+            dataset.partitions["train"],
+            dataset.partitions["validation"],
+        )
+    else:
+        report["selected_methods"] = selection["selected_methods"]
+        report["selection_sha256"] = args.selection_sha256
+        report["validation_report_sha256"] = selection["validation_report_sha256"]
 
     content = json.dumps(report, indent=2, allow_nan=False)
 
     with args.output.open("x") as file:
         file.write(content + "\n")
 
-    print("Validation report saved:", args.output)
-    print("Held-out test partition not evaluated.")
+    print(f"{args.partition} report saved:", args.output)
+    if args.partition == "validation":
+        print("Held-out test partition not evaluated.")
 
 
 if __name__ == "__main__":
