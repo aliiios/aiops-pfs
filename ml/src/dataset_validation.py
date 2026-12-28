@@ -30,6 +30,13 @@ DATA_FILES = {
 
 WINDOW = timedelta(seconds=60)
 
+HEALTHY_SCENARIOS = frozenset(
+    {
+        "healthy_variable",
+        "healthy_low_extended",
+    }
+)
+
 
 @dataclass(frozen=True)
 class VerifiedDataset:
@@ -144,7 +151,15 @@ def validate_run(
     if end <= start or run["partition"] != partition:
         raise ValueError("Invalid run metadata")
 
+    scenario = run.get("scenario")
+
+    if not isinstance(scenario, str) or not scenario.strip():
+        raise ValueError("Missing experiment scenario")
+
     if partition == "train":
+        if scenario not in HEALTHY_SCENARIOS:
+            raise ValueError("Training requires an approved healthy scenario")
+
         valid = end <= train_end
     elif partition == "validation":
         valid = start >= train_end + embargo and end <= validation_end
@@ -229,6 +244,11 @@ def load_verified_dataset(root: Path) -> VerifiedDataset:
                 raise ValueError("Missing or incompatible run metadata")
 
             start, end = validate_run(run, partition, manifest, embargo)
+
+            if run["scenario"] in HEALTHY_SCENARIOS and (
+                item.label != "normal" or item.phase is not None
+            ):
+                raise ValueError("Healthy scenario must have normal unphased labels")
 
             if window.window_end - WINDOW < start or window.window_end > end:
                 raise ValueError("Feature window is outside its run")
