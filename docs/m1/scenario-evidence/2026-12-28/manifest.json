@@ -1,0 +1,532 @@
+{
+  "version": 1,
+  "batch_id": "cloudlab-increment-20261228T002752Z",
+  "sources": {
+    "node2_inventory_utc": "2026-12-28T00:27:52.177586+00:00",
+    "baseline_manifest": "docs/m1/scenario-evidence/2026-12-27/manifest.json",
+    "baseline_manifest_sha256": "39fdcbecf0422ce7c8657c3bf5a1affaaabeddf6fc8ba2525fc091f3b88de464",
+    "m2_matrix": "docs/m2/evidence/run-qualification-20261227.csv",
+    "m2_matrix_sha256": "31a9ef62dc53ce30ec26f8c1f970f66161af1e22951eae92ad87ab8c201ce254",
+    "qualification_snapshot_utc": "2026-12-28 00:29:17.947942+00"
+  },
+  "summary": {
+    "uuid_directories": 189,
+    "by_status": {
+      "completed": 179,
+      "failed_or_interrupted": 8,
+      "unfinished": 1,
+      "missing_canonical_metadata": 1
+    },
+    "completed_by_scenario": {
+      "healthy_variable": 170,
+      "ram_pressure": 3,
+      "container_failure": 1,
+      "cpu_pressure": 3,
+      "healthy_low_extended": 1,
+      "container_failure_validation": 1
+    },
+    "incremental_completed_runs": 5,
+    "baseline_unchanged_artifact_hashes": 1051
+  },
+  "runs": [
+    {
+      "run_id": "216aa51b-be5a-4797-afb5-98d41a8a9986",
+      "scenario": "container_failure",
+      "target_id": "s3.lab-api",
+      "start_utc": "2026-12-27T19:14:15.531769Z",
+      "end_utc": "2026-12-27T19:31:49.829032Z",
+      "exit_code": 0,
+      "config_hash": "0ec1bc2a643a23f45178411ee09f67b0292230d7ea4cf6d910cde7f8c5ae76b0",
+      "config_verification": {
+        "status": "startup_and_snapshot_match",
+        "snapshot_fingerprints": {
+          "container-failure.js": "match",
+          "container_failure.py": "match",
+          "run-container-failure.sh": "match"
+        }
+      },
+      "producer_profile": "default",
+      "target_profile": "lab_api",
+      "import_disposition": "absent_in_readonly_postgresql_snapshot",
+      "approval_status": "not_approved_by_this_evidence",
+      "phases": [
+        {
+          "phase": "baseline",
+          "start_utc": "2026-12-27T19:14:17.798100Z",
+          "end_utc": "2026-12-27T19:19:17.878420Z"
+        },
+        {
+          "phase": "fault",
+          "start_utc": "2026-12-27T19:19:28.346677Z",
+          "end_utc": "2026-12-27T19:24:28.422033Z"
+        },
+        {
+          "phase": "recovery",
+          "start_utc": "2026-12-27T19:24:30.858957Z",
+          "end_utc": "2026-12-27T19:29:30.936714Z"
+        }
+      ],
+      "timeline": [
+        {
+          "run_id": "216aa51b-be5a-4797-afb5-98d41a8a9986",
+          "event": "preflight_passed",
+          "timestamp_utc": "2026-12-27T19:14:15.533586Z"
+        },
+        {
+          "run_id": "216aa51b-be5a-4797-afb5-98d41a8a9986",
+          "event": "recovery_guard_armed",
+          "timestamp_utc": "2026-12-27T19:14:15.578002Z"
+        },
+        {
+          "run_id": "216aa51b-be5a-4797-afb5-98d41a8a9986",
+          "event": "healthy_generator_paused",
+          "timestamp_utc": "2026-12-27T19:14:16.386778Z"
+        },
+        {
+          "run_id": "216aa51b-be5a-4797-afb5-98d41a8a9986",
+          "event": "dedicated_traffic_started",
+          "timestamp_utc": "2026-12-27T19:14:16.726036Z"
+        },
+        {
+          "run_id": "216aa51b-be5a-4797-afb5-98d41a8a9986",
+          "event": "baseline_started",
+          "timestamp_utc": "2026-12-27T19:14:17.798100Z"
+        },
+        {
+          "run_id": "216aa51b-be5a-4797-afb5-98d41a8a9986",
+          "event": "baseline_finished",
+          "timestamp_utc": "2026-12-27T19:19:17.878420Z"
+        },
+        {
+          "run_id": "216aa51b-be5a-4797-afb5-98d41a8a9986",
+          "event": "stop_requested",
+          "timestamp_utc": "2026-12-27T19:19:18.053057Z"
+        },
+        {
+          "run_id": "216aa51b-be5a-4797-afb5-98d41a8a9986",
+          "event": "container_stopped",
+          "timestamp_utc": "2026-12-27T19:19:28.344799Z"
+        },
+        {
+          "run_id": "216aa51b-be5a-4797-afb5-98d41a8a9986",
+          "event": "unavailability_confirmed",
+          "timestamp_utc": "2026-12-27T19:19:28.345995Z"
+        },
+        {
+          "run_id": "216aa51b-be5a-4797-afb5-98d41a8a9986",
+          "event": "fault_started",
+          "timestamp_utc": "2026-12-27T19:19:28.346677Z"
+        },
+        {
+          "run_id": "216aa51b-be5a-4797-afb5-98d41a8a9986",
+          "event": "fault_finished",
+          "timestamp_utc": "2026-12-27T19:24:28.422033Z"
+        },
+        {
+          "run_id": "216aa51b-be5a-4797-afb5-98d41a8a9986",
+          "event": "start_requested",
+          "timestamp_utc": "2026-12-27T19:24:28.462147Z"
+        },
+        {
+          "run_id": "216aa51b-be5a-4797-afb5-98d41a8a9986",
+          "event": "container_started",
+          "timestamp_utc": "2026-12-27T19:24:28.707268Z"
+        },
+        {
+          "run_id": "216aa51b-be5a-4797-afb5-98d41a8a9986",
+          "event": "application_health_restored",
+          "timestamp_utc": "2026-12-27T19:24:29.710886Z"
+        },
+        {
+          "run_id": "216aa51b-be5a-4797-afb5-98d41a8a9986",
+          "event": "dedicated_traffic_restored",
+          "timestamp_utc": "2026-12-27T19:24:30.789061Z"
+        },
+        {
+          "run_id": "216aa51b-be5a-4797-afb5-98d41a8a9986",
+          "event": "recovery_started",
+          "timestamp_utc": "2026-12-27T19:24:30.858957Z"
+        },
+        {
+          "run_id": "216aa51b-be5a-4797-afb5-98d41a8a9986",
+          "event": "recovery_finished",
+          "timestamp_utc": "2026-12-27T19:29:30.936714Z"
+        },
+        {
+          "run_id": "216aa51b-be5a-4797-afb5-98d41a8a9986",
+          "event": "experiment_finished",
+          "timestamp_utc": "2026-12-27T19:31:47.122579Z"
+        },
+        {
+          "run_id": "216aa51b-be5a-4797-afb5-98d41a8a9986",
+          "event": "cleanup_health_verified",
+          "timestamp_utc": "2026-12-27T19:31:47.432439Z"
+        },
+        {
+          "run_id": "216aa51b-be5a-4797-afb5-98d41a8a9986",
+          "event": "healthy_generator_resumed",
+          "timestamp_utc": "2026-12-27T19:31:49.828294Z"
+        },
+        {
+          "run_id": "216aa51b-be5a-4797-afb5-98d41a8a9986",
+          "event": "cleanup_finished",
+          "timestamp_utc": "2026-12-27T19:31:49.829032Z"
+        }
+      ],
+      "k6_summary": {
+        "sha256": "f56e70a9f50b29be987e5cf412f5cca6a50415358c2afad2b68e08ad15e75608",
+        "size_bytes": 215556,
+        "http_requests": 2101,
+        "http_request_failed_pct": 28.65,
+        "http_request_duration_p95": "1.14ms"
+      },
+      "artifacts_sha256": {
+        "application-after.json": "6bbe626b9c0eb14ed06547e110d5bc763df184d825c37624d5e9daab17a772f8",
+        "application-before.json": "0447ad0510b793dc7c3b6723dd25f591f712678399be485e1229ba3eb978ac6e",
+        "application-stopped.json": "28f05f1a1efed121182a8d83e4720830a3056f19aab077575914f6dbeb20cf55",
+        "config.json": "0ec1bc2a643a23f45178411ee09f67b0292230d7ea4cf6d910cde7f8c5ae76b0",
+        "container-failure.js": "725190acac8edb92671795eef0850f99060e4ef63d67064c06419108eb9b73cf",
+        "container_failure.py": "5ed1c5f6fe5af68dc1bc9d367c777f41a06fc45af844f1fe01b6f9be98dbc872",
+        "k6-observations.ndjson": "451a39552a87e6eb83a6fe73b259797498f7ea32f4e22425543f7ab233a3f3ce",
+        "k6-summary.log": "f56e70a9f50b29be987e5cf412f5cca6a50415358c2afad2b68e08ad15e75608",
+        "phase-results.json": "4bfa1937c50b3993d8d569a27da0c639150164e32fa78e204f0c590b5126dbb2",
+        "phases.json": "465c2f7310bd5cfe218e009b7210013b941b0a5b01dbc42a647916e9af643bbc",
+        "run-container-failure.sh": "1c37fa77cbe8668c291ae01d199a8a7651bdce34d8038f9081681ae31f1b0ef9",
+        "run.finished.ndjson": "28c67689b54cfb5cf2e7b75d622b77365356eb7fa4bffdecc5c28ca84a19a445",
+        "run.started.ndjson": "6bca2baefdc3897a6fc2cb3be607c40dd5d5aca4e6e7aa94fe2b9fd52d4b8488",
+        "timeline.ndjson": "d44277aae0f1c3a2bac43e99917139ad0b0487e6bb250e901707653bc8fddec4"
+      },
+      "qualification_snapshot": [
+        {
+          "run_id": "216aa51b-be5a-4797-afb5-98d41a8a9986",
+          "snapshot_utc": "2026-12-28 00:29:17.947942+00",
+          "pg_status": "",
+          "pg_target": "",
+          "pg_scenario": "",
+          "pg_start": "",
+          "pg_end": "",
+          "pg_hash": "",
+          "profile": "lab_api",
+          "segment": "baseline",
+          "expected": "4",
+          "valid": "4",
+          "partial": "0",
+          "marked_missing": "0",
+          "absent": "0",
+          "valid_nonoverlap": "4",
+          "overlapping": "0"
+        },
+        {
+          "run_id": "216aa51b-be5a-4797-afb5-98d41a8a9986",
+          "snapshot_utc": "2026-12-28 00:29:17.947942+00",
+          "pg_status": "",
+          "pg_target": "",
+          "pg_scenario": "",
+          "pg_start": "",
+          "pg_end": "",
+          "pg_hash": "",
+          "profile": "lab_api",
+          "segment": "fault",
+          "expected": "4",
+          "valid": "0",
+          "partial": "4",
+          "marked_missing": "0",
+          "absent": "0",
+          "valid_nonoverlap": "0",
+          "overlapping": "0"
+        },
+        {
+          "run_id": "216aa51b-be5a-4797-afb5-98d41a8a9986",
+          "snapshot_utc": "2026-12-28 00:29:17.947942+00",
+          "pg_status": "",
+          "pg_target": "",
+          "pg_scenario": "",
+          "pg_start": "",
+          "pg_end": "",
+          "pg_hash": "",
+          "profile": "lab_api",
+          "segment": "recovery",
+          "expected": "4",
+          "valid": "4",
+          "partial": "0",
+          "marked_missing": "0",
+          "absent": "0",
+          "valid_nonoverlap": "4",
+          "overlapping": "0"
+        },
+        {
+          "run_id": "216aa51b-be5a-4797-afb5-98d41a8a9986",
+          "snapshot_utc": "2026-12-28 00:29:17.947942+00",
+          "pg_status": "",
+          "pg_target": "",
+          "pg_scenario": "",
+          "pg_start": "",
+          "pg_end": "",
+          "pg_hash": "",
+          "profile": "lab_api",
+          "segment": "whole_run",
+          "expected": "16",
+          "valid": "10",
+          "partial": "6",
+          "marked_missing": "0",
+          "absent": "0",
+          "valid_nonoverlap": "10",
+          "overlapping": "0"
+        }
+      ],
+      "independently_recounted_k6_phases": {
+        "baseline": {
+          "attempts": 600,
+          "transport_failures": 0
+        },
+        "fault": {
+          "attempts": 600,
+          "transport_failures": 600
+        },
+        "recovery": {
+          "attempts": 600,
+          "transport_failures": 0
+        }
+      }
+    },
+    {
+      "run_id": "41087981-974a-415f-9fd1-7b65075bd52f",
+      "scenario": "healthy_variable",
+      "target_id": "s3.lab-api",
+      "start_utc": "2026-12-27T22:32:06Z",
+      "end_utc": "2026-12-27T23:32:07Z",
+      "exit_code": 0,
+      "config_hash": "8de5f372068ca249b404909d4da72f2d178632b33e1ed6625d563eb9cfd59ded",
+      "config_verification": {
+        "status": "startup_and_snapshot_match",
+        "snapshot_fingerprints": {
+          "continuous.js": "match",
+          "compose.resolved.yml": "match"
+        }
+      },
+      "producer_profile": null,
+      "target_profile": "lab_api",
+      "import_disposition": "absent_in_readonly_postgresql_snapshot",
+      "approval_status": "not_approved_by_this_evidence",
+      "phases": [],
+      "timeline": [],
+      "k6_summary": {
+        "sha256": "5f177e344cfe5e00ab9a7beb0b6e6db2fac289c2902ba6b0d65cbebdca50b7d6",
+        "size_bytes": 1278,
+        "http_requests": 23430,
+        "http_request_failed_pct": 0.0,
+        "http_request_duration_p95": "1.1ms"
+      },
+      "artifacts_sha256": {
+        "compose.resolved.yml": "ee17498f87a66c95597645c3deaf77ad50ff8c99825997a003233a968a38506b",
+        "config.json": "8de5f372068ca249b404909d4da72f2d178632b33e1ed6625d563eb9cfd59ded",
+        "continuous.js": "cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8",
+        "k6-summary.log": "5f177e344cfe5e00ab9a7beb0b6e6db2fac289c2902ba6b0d65cbebdca50b7d6",
+        "run.finished.ndjson": "fe5f64b26af2a91d73b2821c2bcb79f8b14b2c77a01af43ddd861d7f5ab0c222",
+        "run.started.ndjson": "2d52e13d6c3c4da0ded27959907310eecf4d4136ec12ad2dfc69ebe76379e273"
+      },
+      "qualification_snapshot": [
+        {
+          "run_id": "41087981-974a-415f-9fd1-7b65075bd52f",
+          "snapshot_utc": "2026-12-28 00:29:17.947942+00",
+          "pg_status": "",
+          "pg_target": "",
+          "pg_scenario": "",
+          "pg_start": "",
+          "pg_end": "",
+          "pg_hash": "",
+          "profile": "lab_api",
+          "segment": "whole_run",
+          "expected": "59",
+          "valid": "59",
+          "partial": "0",
+          "marked_missing": "0",
+          "absent": "0",
+          "valid_nonoverlap": "59",
+          "overlapping": "0"
+        }
+      ]
+    },
+    {
+      "run_id": "987ce58d-b898-4b3d-9b2f-a62209d54023",
+      "scenario": "healthy_variable",
+      "target_id": "s3.lab-api",
+      "start_utc": "2026-12-27T21:32:00Z",
+      "end_utc": "2026-12-27T22:32:01Z",
+      "exit_code": 0,
+      "config_hash": "c412eeeb6da714c1f508efe2208c4f2575706af02c9e4f3af536b59e64b112b7",
+      "config_verification": {
+        "status": "startup_and_snapshot_match",
+        "snapshot_fingerprints": {
+          "continuous.js": "match",
+          "compose.resolved.yml": "match"
+        }
+      },
+      "producer_profile": null,
+      "target_profile": "lab_api",
+      "import_disposition": "absent_in_readonly_postgresql_snapshot",
+      "approval_status": "not_approved_by_this_evidence",
+      "phases": [],
+      "timeline": [],
+      "k6_summary": {
+        "sha256": "07ba4f818829350e4893c3fa666b6d3424e9eaaa370ff339c420739c0c7352fb",
+        "size_bytes": 1275,
+        "http_requests": 23430,
+        "http_request_failed_pct": 0.0,
+        "http_request_duration_p95": "1.1ms"
+      },
+      "artifacts_sha256": {
+        "compose.resolved.yml": "07dee5f78d406dd5dd0dfd275949dc5fbc5b90ef89763faa52ac2c9592dedc03",
+        "config.json": "c412eeeb6da714c1f508efe2208c4f2575706af02c9e4f3af536b59e64b112b7",
+        "continuous.js": "cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8",
+        "k6-summary.log": "07ba4f818829350e4893c3fa666b6d3424e9eaaa370ff339c420739c0c7352fb",
+        "run.finished.ndjson": "5d7dc80c1c57a24f5aa60a73608e970331a07309a719dfc3f38674cb74892fc5",
+        "run.started.ndjson": "aa4d310c7b3682959926f03ab93db8f3f72e9336a128bc3bc9c8d0aa525f69c9"
+      },
+      "qualification_snapshot": [
+        {
+          "run_id": "987ce58d-b898-4b3d-9b2f-a62209d54023",
+          "snapshot_utc": "2026-12-28 00:29:17.947942+00",
+          "pg_status": "",
+          "pg_target": "",
+          "pg_scenario": "",
+          "pg_start": "",
+          "pg_end": "",
+          "pg_hash": "",
+          "profile": "lab_api",
+          "segment": "whole_run",
+          "expected": "60",
+          "valid": "60",
+          "partial": "0",
+          "marked_missing": "0",
+          "absent": "0",
+          "valid_nonoverlap": "60",
+          "overlapping": "0"
+        }
+      ]
+    },
+    {
+      "run_id": "a65e3ca0-b65c-4585-8c34-d99e70297078",
+      "scenario": "healthy_variable",
+      "target_id": "s3.lab-api",
+      "start_utc": "2026-12-27T20:31:54Z",
+      "end_utc": "2026-12-27T21:31:54Z",
+      "exit_code": 0,
+      "config_hash": "88dd5f7ad09e7862fe7105f79cc5fd28c3ebe8585abcc3e0b91449d6e3c8eee2",
+      "config_verification": {
+        "status": "startup_and_snapshot_match",
+        "snapshot_fingerprints": {
+          "continuous.js": "match",
+          "compose.resolved.yml": "match"
+        }
+      },
+      "producer_profile": null,
+      "target_profile": "lab_api",
+      "import_disposition": "absent_in_readonly_postgresql_snapshot",
+      "approval_status": "not_approved_by_this_evidence",
+      "phases": [],
+      "timeline": [],
+      "k6_summary": {
+        "sha256": "482ae2e61f96575a215428599e7784c59ebcab21f5f35902087fac7535785a20",
+        "size_bytes": 1275,
+        "http_requests": 23430,
+        "http_request_failed_pct": 0.0,
+        "http_request_duration_p95": "1.1ms"
+      },
+      "artifacts_sha256": {
+        "compose.resolved.yml": "0e89ad00dc4ca1a2e533b268638a71bc7373920a582c1654b0c188b41847bc6d",
+        "config.json": "88dd5f7ad09e7862fe7105f79cc5fd28c3ebe8585abcc3e0b91449d6e3c8eee2",
+        "continuous.js": "cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8",
+        "k6-summary.log": "482ae2e61f96575a215428599e7784c59ebcab21f5f35902087fac7535785a20",
+        "run.finished.ndjson": "46434239378f213ea649a18383ce4083d22f1fe8b481523a23ea8c13ba35c166",
+        "run.started.ndjson": "d0ae4be3574c0b6238117fcd9ad7ea0b1e6f6d470698ce7fd1fb447ee496023b"
+      },
+      "qualification_snapshot": [
+        {
+          "run_id": "a65e3ca0-b65c-4585-8c34-d99e70297078",
+          "snapshot_utc": "2026-12-28 00:29:17.947942+00",
+          "pg_status": "",
+          "pg_target": "",
+          "pg_scenario": "",
+          "pg_start": "",
+          "pg_end": "",
+          "pg_hash": "",
+          "profile": "lab_api",
+          "segment": "whole_run",
+          "expected": "59",
+          "valid": "59",
+          "partial": "0",
+          "marked_missing": "0",
+          "absent": "0",
+          "valid_nonoverlap": "59",
+          "overlapping": "0"
+        }
+      ]
+    },
+    {
+      "run_id": "f2bd2a8f-2489-4e26-ba93-a043dc13fe26",
+      "scenario": "healthy_variable",
+      "target_id": "s3.lab-api",
+      "start_utc": "2026-12-27T19:31:47Z",
+      "end_utc": "2026-12-27T20:31:48Z",
+      "exit_code": 0,
+      "config_hash": "2d73981cede0cfb1898ebd0abef31c28883bea0065fac6bf90ef0b4d8e8f1f89",
+      "config_verification": {
+        "status": "startup_and_snapshot_match",
+        "snapshot_fingerprints": {
+          "continuous.js": "match",
+          "compose.resolved.yml": "match"
+        }
+      },
+      "producer_profile": null,
+      "target_profile": "lab_api",
+      "import_disposition": "absent_in_readonly_postgresql_snapshot",
+      "approval_status": "not_approved_by_this_evidence",
+      "phases": [],
+      "timeline": [],
+      "k6_summary": {
+        "sha256": "b4aed1b38784e29cb10dfc460f6ab36e85bb5ea71fdd9bea04c641169a3bfbcd",
+        "size_bytes": 1279,
+        "http_requests": 23429,
+        "http_request_failed_pct": 0.0,
+        "http_request_duration_p95": "1.09ms"
+      },
+      "artifacts_sha256": {
+        "compose.resolved.yml": "7c5d116ff4fed37fc950c796e54bbfe3010683a54f13abdd388e8af938827ceb",
+        "config.json": "2d73981cede0cfb1898ebd0abef31c28883bea0065fac6bf90ef0b4d8e8f1f89",
+        "continuous.js": "cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8",
+        "k6-summary.log": "b4aed1b38784e29cb10dfc460f6ab36e85bb5ea71fdd9bea04c641169a3bfbcd",
+        "run.finished.ndjson": "38dafb8c7b942883a7ac1efa709954c6b6ab750db6e46a04e9d30c81a1da80b4",
+        "run.started.ndjson": "26b7d70db9418a8b2d75b2192f97aa94ccb15545d839c5d8c213b6c9d39534eb"
+      },
+      "qualification_snapshot": [
+        {
+          "run_id": "f2bd2a8f-2489-4e26-ba93-a043dc13fe26",
+          "snapshot_utc": "2026-12-28 00:29:17.947942+00",
+          "pg_status": "",
+          "pg_target": "",
+          "pg_scenario": "",
+          "pg_start": "",
+          "pg_end": "",
+          "pg_hash": "",
+          "profile": "lab_api",
+          "segment": "whole_run",
+          "expected": "59",
+          "valid": "59",
+          "partial": "0",
+          "marked_missing": "0",
+          "absent": "0",
+          "valid_nonoverlap": "59",
+          "overlapping": "0"
+        }
+      ]
+    }
+  ],
+  "qualification_limits": [
+    "No approvals or imports performed.",
+    "Fault phase partial windows are not valid ML windows.",
+    "Raw Prometheus scrape coverage was not measured for these runs.",
+    "Target profile lab_api differs from the container-failure producer profile label default.",
+    "Source artifact hashes establish bytes, not scientific eligibility."
+  ]
+}

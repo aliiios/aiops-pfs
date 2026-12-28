@@ -1,0 +1,9 @@
+run_id,snapshot_utc,pg_status,pg_target,pg_scenario,pg_start,pg_end,pg_hash,profile,segment,expected,valid,partial,marked_missing,absent,valid_nonoverlap,overlapping
+216aa51b-be5a-4797-afb5-98d41a8a9986,2026-12-28 00:29:17.947942+00,,,,,,,lab_api,baseline,4,4,0,0,0,4,0
+216aa51b-be5a-4797-afb5-98d41a8a9986,2026-12-28 00:29:17.947942+00,,,,,,,lab_api,fault,4,0,4,0,0,0,0
+216aa51b-be5a-4797-afb5-98d41a8a9986,2026-12-28 00:29:17.947942+00,,,,,,,lab_api,recovery,4,4,0,0,0,4,0
+216aa51b-be5a-4797-afb5-98d41a8a9986,2026-12-28 00:29:17.947942+00,,,,,,,lab_api,whole_run,16,10,6,0,0,10,0
+41087981-974a-415f-9fd1-7b65075bd52f,2026-12-28 00:29:17.947942+00,,,,,,,lab_api,whole_run,59,59,0,0,0,59,0
+987ce58d-b898-4b3d-9b2f-a62209d54023,2026-12-28 00:29:17.947942+00,,,,,,,lab_api,whole_run,60,60,0,0,0,60,0
+a65e3ca0-b65c-4585-8c34-d99e70297078,2026-12-28 00:29:17.947942+00,,,,,,,lab_api,whole_run,59,59,0,0,0,59,0
+f2bd2a8f-2489-4e26-ba93-a043dc13fe26,2026-12-28 00:29:17.947942+00,,,,,,,lab_api,whole_run,59,59,0,0,0,59,0

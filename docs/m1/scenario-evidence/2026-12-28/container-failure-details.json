@@ -1,0 +1,90 @@
+{
+  "application-before.json": {
+    "sha256": "0447ad0510b793dc7c3b6723dd25f591f712678399be485e1229ba3eb978ac6e",
+    "data": {
+      "cpu": 1000000000,
+      "finished": "2026-12-25T23:09:21.59229971Z",
+      "id": "415e6e7e9898862bff30da04002489950b1d9df6919b7a1bff08d53a07eda221",
+      "image": "sha256:8dfab663c73e14b54854f80b47f92f1a0e4dc7f51ca1aa36b1efa9ce960e5237",
+      "memory": 268435456,
+      "oom": false,
+      "policy": "unless-stopped",
+      "restarts": 0,
+      "started": "2026-12-25T23:09:51.978443624Z",
+      "status": "running",
+      "swap": 536870912
+    }
+  },
+  "application-stopped.json": {
+    "sha256": "28f05f1a1efed121182a8d83e4720830a3056f19aab077575914f6dbeb20cf55",
+    "data": {
+      "cpu": 1000000000,
+      "finished": "2026-12-27T19:19:28.120132631Z",
+      "id": "415e6e7e9898862bff30da04002489950b1d9df6919b7a1bff08d53a07eda221",
+      "image": "sha256:8dfab663c73e14b54854f80b47f92f1a0e4dc7f51ca1aa36b1efa9ce960e5237",
+      "memory": 268435456,
+      "oom": false,
+      "policy": "unless-stopped",
+      "restarts": 0,
+      "started": "2026-12-25T23:09:51.978443624Z",
+      "status": "exited",
+      "swap": 536870912
+    }
+  },
+  "application-after.json": {
+    "sha256": "6bbe626b9c0eb14ed06547e110d5bc763df184d825c37624d5e9daab17a772f8",
+    "data": {
+      "cpu": 1000000000,
+      "finished": "2026-12-27T19:19:28.120132631Z",
+      "id": "415e6e7e9898862bff30da04002489950b1d9df6919b7a1bff08d53a07eda221",
+      "image": "sha256:8dfab663c73e14b54854f80b47f92f1a0e4dc7f51ca1aa36b1efa9ce960e5237",
+      "memory": 268435456,
+      "oom": false,
+      "policy": "unless-stopped",
+      "restarts": 0,
+      "started": "2026-12-27T19:24:28.505017421Z",
+      "status": "running",
+      "swap": 536870912
+    }
+  },
+  "phase-results.json": {
+    "sha256": "4bfa1937c50b3993d8d569a27da0c639150164e32fa78e204f0c590b5126dbb2",
+    "data": {
+      "baseline": {
+        "attempts": 600,
+        "expected": 600,
+        "max_gap_ms": 501,
+        "transport_failures": 0
+      },
+      "fault": {
+        "attempts": 600,
+        "expected": 600,
+        "max_gap_ms": 501,
+        "transport_failures": 600
+      },
+      "recovery": {
+        "attempts": 600,
+        "expected": 600,
+        "max_gap_ms": 501,
+        "transport_failures": 0
+      }
+    }
+  },
+  "phases.json": {
+    "sha256": "465c2f7310bd5cfe218e009b7210013b941b0a5b01dbc42a647916e9af643bbc",
+    "data": {
+      "baseline": {
+        "end_utc": "2026-12-27T19:19:17.878420Z",
+        "start_utc": "2026-12-27T19:14:17.798100Z"
+      },
+      "fault": {
+        "end_utc": "2026-12-27T19:24:28.422033Z",
+        "start_utc": "2026-12-27T19:19:28.346677Z"
+      },
+      "recovery": {
+        "end_utc": "2026-12-27T19:29:30.936714Z",
+        "start_utc": "2026-12-27T19:24:30.858957Z"
+      }
+    }
+  }
+}
