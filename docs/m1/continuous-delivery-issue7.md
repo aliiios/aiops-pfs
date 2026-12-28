@@ -5,6 +5,12 @@ existing [CD2/CD3 workflow](continuous-delivery.md), without rebuilding or
 republishing its successful releases. No deployment, production reload or
 live rollback was performed. Issue #7 remains open for review and live proof.
 
+The publication pipeline is now consolidated in the [CI → scan → publish
+workflow](continuous-delivery.md). The historical release evidence below remains
+unchanged and retains its original workflow/run identities. The controlled
+Ansible deployment, smoke gates, volume preservation and deployed N-1 state
+implemented in PR #89 are unchanged; no automatic server deployment is added.
+
 ## Verified publication evidence
 
 Two successful trusted **Lab image release** runs retain valid release.json

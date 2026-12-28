@@ -55,6 +55,33 @@ def check_ci(run, env):
         require(run[field]["full_name"] == REPO, "foreign repository")
 
 
+
+CI_CHECKS = {"Infrastructure validation", "ML validation", "API validation",
+             "Data validation", "PostgreSQL integration tests", "scan"}
+
+
+def check_pipeline(payload, env):
+    """Authenticate successful dependencies while this same workflow is running."""
+    run = payload["run"]
+    require(run.get("status") == "in_progress" and run.get("conclusion") is None,
+            "publisher must belong to the active workflow")
+    require(env["CI_ID"] == env["GITHUB_RUN_ID"] and
+            env["CI_ATTEMPT"] == env["GITHUB_RUN_ATTEMPT"], "foreign pipeline attempt")
+    # Reuse every completed-CI identity check without weakening its legacy API.
+    check_ci(dict(run, status="completed", conclusion="success"), env)
+    response = payload["jobs"]
+    jobs = response["jobs"]
+    require(response["total_count"] == len(jobs) and len(jobs) <= 100,
+            "incomplete jobs response")
+    for name in CI_CHECKS:
+        matches = [job for job in jobs if job.get("name") == name]
+        require(len(matches) == 1, "missing or ambiguous required check")
+        job = matches[0]
+        require(job.get("status") == "completed" and job.get("conclusion") == "success"
+                and job.get("run_id") == int(env["CI_ID"])
+                and job.get("head_sha") == env["COMMIT"], "required check failed or foreign")
+
+
 def docker(*args):
     return subprocess.check_output(["docker", *args])
 
@@ -118,13 +145,15 @@ def main(args):
         print(archive_config(args[1], os.environ["COMMIT"]))
     elif args == ["check-ci"]:
         check_ci(json.load(sys.stdin), os.environ)
+    elif args == ["check-pipeline"]:
+        check_pipeline(json.load(sys.stdin), os.environ)
     elif args == ["publish"]:
         data = publish(os.environ)
         Path("release.json").write_text(json.dumps(data, indent=2) + "\n")
     elif len(args) == 2 and args[0] == "validate":
         validate(json.loads(Path(args[1]).read_text(), object_pairs_hook=unique_keys))
     else:
-        raise ValueError("usage: release.py archive-config FILE | check-ci | publish | validate FILE")
+        raise ValueError("usage: release.py archive-config FILE | check-ci | check-pipeline | publish | validate FILE")
 
 
 if __name__ == "__main__":
