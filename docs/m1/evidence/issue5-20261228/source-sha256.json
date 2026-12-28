@@ -1,0 +1,8 @@
+{
+  "contracts/metric.yml": "5705f9fb7db4be9edcabde31feba4f1cc8cf8a1b0179c1cf630a6c5fad393aa8",
+  "monitoring/prometheus/rules/host.yml": "3551a6702891bf4e985462d3ecb02ad6c1fcc4a275fb64c36a773776a3d9cb45",
+  "monitoring/prometheus/rules/lab.yml": "b7ed22f0b2110933ad32b7b77a3ad733596fe190a5a34f05ee72171dd4fe5c57",
+  "monitoring/prometheus/rules/health.yml": "6dcebb33db1a6b8b6244cb6005696c6c04707ad3b08e69226add860439b42907",
+  "alerts/rules/incidents.yml": "bc8a0a3e1107d46603e521777213bdca11e94d0bced02a77d451bb10e3fcec65",
+  "data/etl/observability.py": "9bc37ac4db8085080769cd25ba5c9c009ce09183d9afcb80ca5743f94ec8ce7a"
+}
