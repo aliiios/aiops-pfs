@@ -212,7 +212,7 @@ esac
 """
 
 
-def mount_check_output(tmp_path, stale: bool):
+def mount_check_output(tmp_path, stale: bool, remove: tuple[str, ...] = ()):
     root = tmp_path / "project"
     (root / "alerts").mkdir(parents=True)
     (root / "dashboards" / "dashboards").mkdir(parents=True)
@@ -227,6 +227,8 @@ def mount_check_output(tmp_path, stale: bool):
     (am / "alertmanager.yml").write_text("route: v2\n")
     (gr / "a.json").write_text('{"v": 2}\n')
     (gr / "b.json").write_text('{"v": 1}\n' if stale else '{"v": 2}\n')   # ancien tableau monte
+    for rel in remove:  # fichier attendu absent (kit ou conteneur)
+        (tmp_path / rel).unlink()
     docker = tmp_path / "docker"
     docker.write_text(FAKE_DOCKER)
     docker.chmod(0o755)
@@ -242,6 +244,40 @@ def mount_check_output(tmp_path, stale: bool):
 
 @pytest.mark.skipif(not POSIX, reason="bash, curl et python3 requis (Linux)")
 def test_live_check_detects_a_stale_mounted_dashboard(tmp_path):
-    assert "OK      Alertmanager et Grafana lisent les fichiers de la version deployee" in mount_check_output(tmp_path, False)
+    assert "OK      Alertmanager et Grafana lisent les fichiers de la version deployee (configuration + 2 tableaux)" \
+        in mount_check_output(tmp_path, False)
     stale = mount_check_output(tmp_path / "stale", True)
     assert "ECHEC   fichiers montes differents de la version deployee : b.json" in stale
+
+
+@pytest.mark.skipif(not POSIX, reason="bash, curl et python3 requis (Linux)")
+@pytest.mark.parametrize("remove,expected", [
+    (("project/alerts/alertmanager.yml",), "kit:"),                                        # kit incomplet
+    (("project/dashboards/dashboards/b.json",
+      "fake/aiops-m4-grafana-1/var/lib/grafana/dashboards/b.json"), None),                 # tableau retire partout : coherent
+    (("fake/aiops-m4-grafana-1/var/lib/grafana/dashboards/a.json",),
+     "aiops-m4-grafana-1:/var/lib/grafana/dashboards/a.json"),                              # montage manquant
+    (("fake/aiops-m4-alertmanager-1/etc/alertmanager/alertmanager.yml",),
+     "aiops-m4-alertmanager-1:/etc/alertmanager/alertmanager.yml"),                         # conteneur illisible
+    (("project/dashboards/dashboards/a.json", "project/dashboards/dashboards/b.json"),
+     "aucun-tableau-dans-"),                                                                 # aucun tableau dans le kit
+])
+def test_live_check_fails_when_an_expected_file_is_missing(tmp_path, remove, expected):
+    """Revue de #98 : un fichier attendu absent ne doit jamais etre ignore (faux OK)."""
+    out = mount_check_output(tmp_path, False, remove)
+    if expected is None:
+        assert "OK      Alertmanager et Grafana lisent les fichiers de la version deployee (configuration + 1 tableaux)" in out
+        assert "ECHEC" not in out
+    else:
+        assert "ECHEC   fichiers attendus absents :" in out and expected in out
+        assert "OK      Alertmanager et Grafana" not in out
+
+
+def test_deploy_never_skips_a_missing_mounted_file():
+    """Meme regle dans deploy.sh : kit incomplet, montage illisible ou aucun tableau -> ARRET."""
+    body = text("deploy.sh")
+    assert "set -euo pipefail" in body
+    assert '[ -f "$3" ] || { show_logs; die "fichier du kit absent' in body
+    assert 'ne peut pas lire $2 (montage manquant ?)' in body
+    assert '[ -e "$f" ] || die "aucun tableau .json' in body
+    assert "|| continue" not in text("live-check.sh")

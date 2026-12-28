@@ -169,12 +169,15 @@ echo "API /ready : $(curl -s http://127.0.0.1:8000/ready)"
 # Preuve que les conteneurs lisent bien les fichiers de CETTE version (et non un ancien dossier).
 check_mount() {  # $1 = conteneur, $2 = fichier dans le conteneur, $3 = fichier du kit deploye
     local inside expected
-    inside=$(sudo -n docker exec "$1" cat "$2" 2>/dev/null | sha256sum | cut -d' ' -f1)
+    [ -f "$3" ] || { show_logs; die "fichier du kit absent : $3"; }
+    inside=$(sudo -n docker exec "$1" cat "$2" 2>/dev/null | sha256sum | cut -d' ' -f1) \
+        || { show_logs; die "$1 ne peut pas lire $2 (montage manquant ?)"; }
     expected=$(sha256sum < "$3" | cut -d' ' -f1)
     [ "$inside" = "$expected" ] || { show_logs; die "$1 lit une autre version de $2 que le kit deploye"; }
 }
 check_mount aiops-m4-alertmanager-1 /etc/alertmanager/alertmanager.yml "$ROOT/alerts/alertmanager.yml"
 for f in "$ROOT"/dashboards/dashboards/*.json; do
+    [ -e "$f" ] || die "aucun tableau .json dans $ROOT/dashboards/dashboards"
     check_mount aiops-m4-grafana-1 "/var/lib/grafana/dashboards/$(basename "$f")" "$f"
 done
 echo "fichiers montes = version deployee (Alertmanager + $(find "$ROOT/dashboards/dashboards" -name '*.json' | wc -l) tableaux)"
