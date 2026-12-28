@@ -1,5 +1,39 @@
 # PFS AIOps M2 — suivi de conformité Niveau 1
 
+## Reprise M2 — 2026-12-28 17:50 UTC
+
+- GitHub consulté en lecture seule. Main observée à `7c26b5e`. #77
+  est fusionnée à `d11600d` avec 5/5 checks verts sur `bf03c20`.
+  #90 reste ouverte et approuvée par M1/M3, avec 5/5 checks sur
+  `d8bc6ed`. La fusion simulée de cette révision de #90 avec main passe.
+- Relecture locale de #82 `e63518c` et #88 `c23cd3e`. #82 décrit le
+  SIGHUP, la conservation du volume TSDB et le rollback sur snapshot.
+  #88 couvre le refus d’un scrape ETL absent, DOWN ou trop ancien et
+  exige un scrape réussi après le reload. Les deux PR restent ouvertes
+  avec demande de changements sur GitHub. Leur intégration combinée
+  a été simulée sur `7c26b5e` (arbre `c6074e5`).
+- Sur cet arbre, `unittest discover -s tests/infra -p test_prometheus_deploy.py`
+  passe 47/47 et `unittest discover -s tests/infra -p test_m2_sync.py`
+  passe 11/11. `ansible-playbook --syntax-check` passe pour
+  `infra/ansible/deploy-prometheus.yml`. Avec Prometheus v3.17.0 en
+  conteneur sans réseau, `promtool check config` charge quatre fichiers
+  (health 7 règles, host 7, incidents 3, lab 5) et
+  `promtool test rules tests/prometheus/rules.test.yml` passe.
+- #87 `925def2`. `sha256sum -c SHA256SUMS` passe 5/5 sur les preuves
+  versionnées. Un contrôle Python a rapproché le hash du manifest
+  et les cinq UUID du reçu des deux CSV archivés (huit lignes chacun).
+  Aucun des cinq UUID ne figure dans les trois brouillons J10. Les
+  sources S3 et la base S1 n’ont pas été relues durant cette reprise.
+- Suite M1/M2 après feu vert. Valider l’installation et le transfert
+  ponctuel issu de #77 avant activation des timers. Pour le scrape,
+  intégrer #82/#88 et relever sur S1 les samples post-reload et la
+  fraîcheur. Couverture saine qualifiée, lag p95 et stale en exploitation
+  restent à vérifier selon le protocole.
+- #13 et #16 restent ouvertes. Le jeu final attend les approbations par run,
+  les répétitions et la confirmation du held-out par M1/M3. La livraison
+  documentaire couvre les livrables #16 et comporte une répétition
+  synthétique de reprise. La démonstration collective reste à confirmer.
+
 ## Import autorisé #87 — 2026-12-28 03:07 UTC
 
 - Lot exact préparé dans un snapshot privé. Vérification S3 de 38

@@ -98,3 +98,14 @@ Aucun UUID de la cohorte #84 ne figure dans le catalogue formel.
 [plan d’import distinct #87](import-plan-pr87-20261228.md). Les fenêtres
 persistées de #84 portent sur la cohorte présélectionnée pour sa couverture.
 Le p95 opérationnel reste à mesurer sur un intervalle sain fixé à l’avance.
+
+## Disposition des runs importés depuis #87
+
+Le [reçu d’import](evidence/import-5-pr87-s1-20261228.json) couvre cinq UUID.
+Les quatre runs sains cumulent 237/237 fenêtres valides sur les relevés
+archivés. Leur ajout à un split exige des preuves de phase, des approbations
+et une revue des bornes avec M1/M3. Le run `container_failure` compte
+0/4 fenêtre valide pendant la panne. Conserver ses quatre fenêtres partielles
+comme preuve d’interruption et le garder hors des splits actuels.
+Les cinq UUID restent hors des brouillons. La répartition, l’embargo de
+660 s et les quatre UUID held-out restent ceux de la proposition initiale.

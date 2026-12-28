@@ -1,12 +1,14 @@
 # Validation M2 après les déploiements M1
 
-Les étapes sur CloudLab commencent après intégration des PR
-[#77](https://github.com/aliiios/aiops-pfs/pull/77) et
-[#82](https://github.com/aliiios/aiops-pfs/pull/82), coordination avec M1 et
-autorisation explicite. #77 a reçu l’approbation M2 après le smoke local.
-#82 attend la correction de sa procédure de reload. [#88](https://github.com/aliiios/aiops-pfs/pull/88)
-doit aussi vérifier un premier scrape ETL sain avant de déclarer
-l’activation réussie. Le présent audit n’a appliqué aucun déploiement.
+La PR [#77](https://github.com/aliiios/aiops-pfs/pull/77) est intégrée
+à `d11600d`. L’installation sur CloudLab et le transfert ponctuel
+attendent la coordination avec M1 et l’autorisation d’intervention.
+
+Les révisions `e63518c` de [#82](https://github.com/aliiios/aiops-pfs/pull/82)
+et `c23cd3e` de [#88](https://github.com/aliiios/aiops-pfs/pull/88) ont
+passé les tests simulés et promtool ensemble sur main `7c26b5e`.
+Le scrape attend leur intégration coordonnée et la vérification réelle
+des samples ETL après reload.
 
 ## Synchronisation des runs
 
