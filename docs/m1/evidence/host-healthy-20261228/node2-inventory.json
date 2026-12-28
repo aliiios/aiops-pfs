@@ -1,0 +1,222 @@
+{
+  "errors": [
+    {
+      "error": "missing start",
+      "run_id": "ad39e3fc-4a61-4342-9b0b-4b6a662692b5"
+    }
+  ],
+  "host": "node2",
+  "host_records": [],
+  "nonhealthy_or_unfinished": [
+    {
+      "config_hash": "712633b838eab8123a123c7bf67befcf8e0b57ea348c62c7b58f2bdcbf4f98e1",
+      "config_matches_start": true,
+      "config_sha256": "712633b838eab8123a123c7bf67befcf8e0b57ea348c62c7b58f2bdcbf4f98e1",
+      "end_utc": "2026-12-24T19:32:10Z",
+      "root": "/srv/aiops/data/runs",
+      "run_id": "04908682-c0e4-4a71-a143-9a730c42dc5f",
+      "scenario": "healthy_variable",
+      "start_utc": "2026-12-24T19:04:53Z",
+      "status": "failed_or_interrupted",
+      "target": "s3.lab-api"
+    },
+    {
+      "config_hash": "535c4d5da875074d22d88cd6613452e134c0c1bc63a8aed69e27cb02e3e7ba85",
+      "config_matches_start": true,
+      "config_sha256": "535c4d5da875074d22d88cd6613452e134c0c1bc63a8aed69e27cb02e3e7ba85",
+      "end_utc": "2026-12-27T19:14:16Z",
+      "root": "/srv/aiops/data/runs",
+      "run_id": "e241ee66-e6ed-4867-bd46-f469716897f2",
+      "scenario": "healthy_variable",
+      "start_utc": "2026-12-27T18:48:28Z",
+      "status": "failed_or_interrupted",
+      "target": "s3.lab-api"
+    },
+    {
+      "config_hash": "0ec1bc2a643a23f45178411ee09f67b0292230d7ea4cf6d910cde7f8c5ae76b0",
+      "config_matches_start": true,
+      "config_sha256": "0ec1bc2a643a23f45178411ee09f67b0292230d7ea4cf6d910cde7f8c5ae76b0",
+      "end_utc": "2026-12-27T19:31:49.829032Z",
+      "root": "/srv/aiops/data/runs",
+      "run_id": "216aa51b-be5a-4797-afb5-98d41a8a9986",
+      "scenario": "container_failure",
+      "start_utc": "2026-12-27T19:14:15.531769Z",
+      "status": "completed",
+      "target": "s3.lab-api"
+    },
+    {
+      "config_hash": null,
+      "config_matches_start": null,
+      "end_utc": "2026-12-20T20:21:43Z",
+      "root": "/srv/aiops/data/runs",
+      "run_id": "9a6607f1-28e3-4a46-bd85-46c7770a1033",
+      "scenario": "healthy_variable",
+      "start_utc": "2026-12-20T19:55:32Z",
+      "status": "failed_or_interrupted",
+      "target": "s3.lab-api"
+    },
+    {
+      "config_hash": "62180a6dc6e0631906653a58e44b323c887f51b5752700de4bdf2b32839ca0d9",
+      "config_matches_start": true,
+      "config_sha256": "62180a6dc6e0631906653a58e44b323c887f51b5752700de4bdf2b32839ca0d9",
+      "end_utc": "2026-12-26T22:07:42Z",
+      "root": "/srv/aiops/data/runs",
+      "run_id": "5eb08ed8-d77d-4823-b887-3cb6d3b7fb07",
+      "scenario": "cpu_pressure",
+      "start_utc": "2026-12-26T21:51:40Z",
+      "status": "completed",
+      "target": "s3.lab-api"
+    },
+    {
+      "config_hash": "62180a6dc6e0631906653a58e44b323c887f51b5752700de4bdf2b32839ca0d9",
+      "config_matches_start": true,
+      "config_sha256": "62180a6dc6e0631906653a58e44b323c887f51b5752700de4bdf2b32839ca0d9",
+      "end_utc": "2026-12-21T16:57:09Z",
+      "root": "/srv/aiops/data/runs",
+      "run_id": "853c6608-3182-4185-a1d7-9e1e025a96d8",
+      "scenario": "cpu_pressure",
+      "start_utc": "2026-12-21T16:41:08Z",
+      "status": "completed",
+      "target": "s3.lab-api"
+    },
+    {
+      "config_hash": null,
+      "config_matches_start": false,
+      "config_sha256": "4eb77a4c05765451f7018be074e124b1b41af2b6a2c0c21ec555b4c1c0814ccb",
+      "end_utc": "2026-12-20T20:37:44Z",
+      "root": "/srv/aiops/data/runs",
+      "run_id": "f218e4a8-2b38-4ddf-8e9b-c5d876e758f9",
+      "scenario": "cpu_pressure",
+      "start_utc": "2026-12-20T20:21:43Z",
+      "status": "completed",
+      "target": "s3.lab-api"
+    },
+    {
+      "config_hash": "44939ec8c710065495067367fc9da0990b82852dd01e06bba36b29a8fff28aba",
+      "config_matches_start": true,
+      "config_sha256": "44939ec8c710065495067367fc9da0990b82852dd01e06bba36b29a8fff28aba",
+      "end_utc": "2026-12-27T12:30:49Z",
+      "root": "/srv/aiops/data/runs",
+      "run_id": "5ba8a188-eaf5-4dc5-b696-aaacdaa6e612",
+      "scenario": "healthy_variable",
+      "start_utc": "2026-12-27T12:30:18Z",
+      "status": "failed_or_interrupted",
+      "target": "s3.lab-api"
+    },
+    {
+      "config_hash": "f1558740db440c5d73cd973f8f993e7883c9b1cbcb7867b247ffc2b089a96fe5",
+      "config_matches_start": true,
+      "config_sha256": "f1558740db440c5d73cd973f8f993e7883c9b1cbcb7867b247ffc2b089a96fe5",
+      "end_utc": "2026-12-27T12:47:50Z",
+      "root": "/srv/aiops/data/runs",
+      "run_id": "4b48f2ad-b56a-4e34-8711-272f8514303b",
+      "scenario": "ram_pressure",
+      "start_utc": "2026-12-27T12:30:49Z",
+      "status": "completed",
+      "target": "s3.lab-api"
+    },
+    {
+      "config_hash": "104f071caa63e70220b972d5b23dfc6cc99f9f8cc9831d583dd988c781417af4",
+      "config_matches_start": true,
+      "config_sha256": "104f071caa63e70220b972d5b23dfc6cc99f9f8cc9831d583dd988c781417af4",
+      "end_utc": "2026-12-24T19:49:11Z",
+      "root": "/srv/aiops/data/runs",
+      "run_id": "3a2a3548-7ea8-4631-b570-85550527aa4b",
+      "scenario": "ram_pressure",
+      "start_utc": "2026-12-24T19:32:09Z",
+      "status": "completed",
+      "target": "s3.lab-api"
+    },
+    {
+      "config_hash": "f38dd1b22bcba535280ee6334a4b1ffc7e1b6c328ccf8359eb6d2a98ac328eb2",
+      "config_matches_start": true,
+      "config_sha256": "f38dd1b22bcba535280ee6334a4b1ffc7e1b6c328ccf8359eb6d2a98ac328eb2",
+      "end_utc": "2026-12-25T23:12:12.213366Z",
+      "root": "/srv/aiops/data/runs",
+      "run_id": "88cf4ab0-130c-464b-80b0-e3dc54e69e1e",
+      "scenario": "container_failure_validation",
+      "start_utc": "2026-12-25T23:08:08.421164Z",
+      "status": "completed",
+      "target": "s3.lab-api"
+    },
+    {
+      "config_hash": "626c294479810af475d7b62f3d1f212de2ecbba0d127813b472dd826651493ab",
+      "config_matches_start": true,
+      "config_sha256": "626c294479810af475d7b62f3d1f212de2ecbba0d127813b472dd826651493ab",
+      "end_utc": "2026-12-25T23:08:08Z",
+      "root": "/srv/aiops/data/runs",
+      "run_id": "d2a434b3-0a2d-4d82-93d8-eaf0eecf46ad",
+      "scenario": "healthy_variable",
+      "start_utc": "2026-12-25T22:52:00Z",
+      "status": "failed_or_interrupted",
+      "target": "s3.lab-api"
+    },
+    {
+      "config_hash": "f1558740db440c5d73cd973f8f993e7883c9b1cbcb7867b247ffc2b089a96fe5",
+      "config_matches_start": true,
+      "config_sha256": "f1558740db440c5d73cd973f8f993e7883c9b1cbcb7867b247ffc2b089a96fe5",
+      "end_utc": "2026-12-27T12:30:18Z",
+      "root": "/srv/aiops/data/runs",
+      "run_id": "0cc0105c-8a19-4e34-9480-89b24985d7ba",
+      "scenario": "ram_pressure",
+      "start_utc": "2026-12-27T12:13:17Z",
+      "status": "completed",
+      "target": "s3.lab-api"
+    },
+    {
+      "config_hash": "2ed39272436fab2e4752943869daeecdcdd1b46e2f30944a28cd88803e86e7b0",
+      "config_matches_start": true,
+      "config_sha256": "2ed39272436fab2e4752943869daeecdcdd1b46e2f30944a28cd88803e86e7b0",
+      "end_utc": "2026-12-27T12:13:17Z",
+      "root": "/srv/aiops/data/runs",
+      "run_id": "a430b9fd-bd07-4690-b976-53fc7f6987e7",
+      "scenario": "healthy_variable",
+      "start_utc": "2026-12-27T12:09:09Z",
+      "status": "failed_or_interrupted",
+      "target": "s3.lab-api"
+    },
+    {
+      "config_hash": "970884aa21081d6c6a1d4f4f146e86cccf7bbaea802d602d47deb1a100832bee",
+      "config_matches_start": true,
+      "config_sha256": "970884aa21081d6c6a1d4f4f146e86cccf7bbaea802d602d47deb1a100832bee",
+      "end_utc": "2026-12-21T16:41:08Z",
+      "root": "/srv/aiops/data/runs",
+      "run_id": "4cd51434-9eb2-47c5-813b-d870d83b02cb",
+      "scenario": "healthy_variable",
+      "start_utc": "2026-12-21T16:39:50Z",
+      "status": "failed_or_interrupted",
+      "target": "s3.lab-api"
+    },
+    {
+      "config_hash": "0989265361dd81fc3f25ba4c19acc3e3b30533c76d202fe14ac54a1347175ae9",
+      "config_matches_start": true,
+      "config_sha256": "0989265361dd81fc3f25ba4c19acc3e3b30533c76d202fe14ac54a1347175ae9",
+      "end_utc": null,
+      "root": "/srv/aiops/data/runs",
+      "run_id": "9a65cd9c-7bb1-4e18-a657-1afa4eed5bf2",
+      "scenario": "healthy_variable",
+      "start_utc": "2026-12-28T17:34:05Z",
+      "status": "unfinished",
+      "target": "s3.lab-api"
+    },
+    {
+      "config_hash": "d1485a02411f8b5b079aa10ca5f939d453f8c5fa59fd5b1d5eabd6fe68179935",
+      "config_matches_start": true,
+      "config_sha256": "d1485a02411f8b5b079aa10ca5f939d453f8c5fa59fd5b1d5eabd6fe68179935",
+      "end_utc": "2026-12-26T21:51:41Z",
+      "root": "/srv/aiops/data/runs",
+      "run_id": "0e9ac29e-7452-4572-b0dc-5e3bb91f871a",
+      "scenario": "healthy_variable",
+      "start_utc": "2026-12-26T21:14:28Z",
+      "status": "failed_or_interrupted",
+      "target": "s3.lab-api"
+    }
+  ],
+  "roots": [
+    {
+      "path": "/srv/aiops/data/runs",
+      "uuid_entries": 207
+    }
+  ],
+  "utc": "2026-12-28T17:52:20.076973+00:00"
+}

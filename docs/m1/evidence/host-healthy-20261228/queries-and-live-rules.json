@@ -1,0 +1,184 @@
+{
+  "collected_utc": "2026-12-28T17:53:53.925787Z",
+  "host_expression_match_whitespace_and_matcher_order_normalized": {
+    "aiops:cpu_pct": true,
+    "aiops:disk_pct": true,
+    "aiops:net_err_ps": true,
+    "aiops:net_rx_Bps": true,
+    "aiops:net_tx_Bps": true,
+    "aiops:ram_pct": true,
+    "aiops:uptime_s": true
+  },
+  "live_node_targets": [
+    {
+      "health": "up",
+      "labels": {
+        "env": "stable",
+        "host_id": "s2",
+        "hostname": "node1",
+        "instance": "10.10.1.2:9100",
+        "job": "node",
+        "kind": "host",
+        "target_id": "s2.host"
+      },
+      "lastError": "",
+      "lastScrape": "2026-12-28T17:53:52.356880289Z",
+      "scrapeUrl": "http://10.10.1.2:9100/metrics"
+    },
+    {
+      "health": "up",
+      "labels": {
+        "env": "lab",
+        "host_id": "s3",
+        "hostname": "node2",
+        "instance": "10.10.1.3:9100",
+        "job": "node",
+        "kind": "host",
+        "target_id": "s3.host"
+      },
+      "lastError": "",
+      "lastScrape": "2026-12-28T17:53:39.963002396Z",
+      "scrapeUrl": "http://10.10.1.3:9100/metrics"
+    },
+    {
+      "health": "up",
+      "labels": {
+        "env": "stable",
+        "host_id": "s1",
+        "hostname": "node0",
+        "instance": "10.10.1.1:9100",
+        "job": "node",
+        "kind": "host",
+        "target_id": "s1.host"
+      },
+      "lastError": "",
+      "lastScrape": "2026-12-28T17:53:52.292418551Z",
+      "scrapeUrl": "http://10.10.1.1:9100/metrics"
+    }
+  ],
+  "loaded_host_groups": [
+    {
+      "evaluationTime": 0.005939659,
+      "file": "/etc/prometheus/rules/host.yml",
+      "interval": 15,
+      "lastEvaluation": "2026-12-28T17:53:44.738545466Z",
+      "limit": 0,
+      "name": "aiops-host",
+      "rules": [
+        {
+          "evaluationTime": 0.002371885,
+          "health": "ok",
+          "labels": {},
+          "lastEvaluation": "2026-12-28T17:53:44.738585052Z",
+          "name": "aiops:cpu_pct",
+          "query": "(100 * (1 - avg by (target_id, host_id, hostname, kind, env) (rate(node_cpu_seconds_total{job=\"node\",mode=\"idle\"}[1m])))) and on (target_id) (up{job=\"node\"} == 1)",
+          "type": "recording"
+        },
+        {
+          "evaluationTime": 0.000570486,
+          "health": "ok",
+          "labels": {},
+          "lastEvaluation": "2026-12-28T17:53:44.740973447Z",
+          "name": "aiops:ram_pct",
+          "query": "(avg by (target_id, host_id, hostname, kind, env) (100 * (1 - node_memory_MemAvailable_bytes{job=\"node\"} / node_memory_MemTotal_bytes{job=\"node\"}))) and on (target_id) (up{job=\"node\"} == 1)",
+          "type": "recording"
+        },
+        {
+          "evaluationTime": 0.000569533,
+          "health": "ok",
+          "labels": {},
+          "lastEvaluation": "2026-12-28T17:53:44.741558009Z",
+          "name": "aiops:disk_pct",
+          "query": "max by (target_id, host_id, hostname, kind, env) (100 * (1 - node_filesystem_avail_bytes{job=\"node\",mountpoint=\"/srv/aiops\"} / node_filesystem_size_bytes{job=\"node\",mountpoint=\"/srv/aiops\"})) and on (target_id) (up{job=\"node\"} == 1)",
+          "type": "recording"
+        },
+        {
+          "evaluationTime": 0.000443902,
+          "health": "ok",
+          "labels": {},
+          "lastEvaluation": "2026-12-28T17:53:44.742142037Z",
+          "name": "aiops:net_rx_Bps",
+          "query": "sum by (target_id, host_id, hostname, kind, env) (rate(node_network_receive_bytes_total{device=~\"enp6s0f0|enp129s0f0\",job=\"node\"}[1m])) and on (target_id) (up{job=\"node\"} == 1)",
+          "type": "recording"
+        },
+        {
+          "evaluationTime": 0.0006303,
+          "health": "ok",
+          "labels": {},
+          "lastEvaluation": "2026-12-28T17:53:44.742598667Z",
+          "name": "aiops:net_tx_Bps",
+          "query": "sum by (target_id, host_id, hostname, kind, env) (rate(node_network_transmit_bytes_total{device=~\"enp6s0f0|enp129s0f0\",job=\"node\"}[1m])) and on (target_id) (up{job=\"node\"} == 1)",
+          "type": "recording"
+        },
+        {
+          "evaluationTime": 0.000793913,
+          "health": "ok",
+          "labels": {},
+          "lastEvaluation": "2026-12-28T17:53:44.743258966Z",
+          "name": "aiops:net_err_ps",
+          "query": "sum by (target_id, host_id, hostname, kind, env) (rate(node_network_receive_errs_total{device=~\"enp6s0f0|enp129s0f0\",job=\"node\"}[1m]) + rate(node_network_transmit_errs_total{device=~\"enp6s0f0|enp129s0f0\",job=\"node\"}[1m])) and on (target_id) (up{job=\"node\"} == 1)",
+          "type": "recording"
+        },
+        {
+          "evaluationTime": 0.000409398,
+          "health": "ok",
+          "labels": {},
+          "lastEvaluation": "2026-12-28T17:53:44.744069629Z",
+          "name": "aiops:uptime_s",
+          "query": "max by (target_id, host_id, hostname, kind, env) (time() - node_boot_time_seconds{job=\"node\"}) and on (target_id) (up{job=\"node\"} == 1)",
+          "type": "recording"
+        }
+      ]
+    }
+  ],
+  "queries": [
+    {
+      "metric": "cpu_pct",
+      "promql": "count_over_time(aiops:cpu_pct{target_id=~\"s[123]\\\\.host\"}[60s])",
+      "response_sha256": "a3811daf9485dba571bf5526ad1ec8f8f064f0575d73f54f0eea7c343a2edd0e"
+    },
+    {
+      "metric": "ram_pct",
+      "promql": "count_over_time(aiops:ram_pct{target_id=~\"s[123]\\\\.host\"}[60s])",
+      "response_sha256": "a3811daf9485dba571bf5526ad1ec8f8f064f0575d73f54f0eea7c343a2edd0e"
+    },
+    {
+      "metric": "disk_pct",
+      "promql": "count_over_time(aiops:disk_pct{target_id=~\"s[123]\\\\.host\"}[60s])",
+      "response_sha256": "a3811daf9485dba571bf5526ad1ec8f8f064f0575d73f54f0eea7c343a2edd0e"
+    },
+    {
+      "metric": "net_rx_Bps",
+      "promql": "count_over_time(aiops:net_rx_Bps{target_id=~\"s[123]\\\\.host\"}[60s])",
+      "response_sha256": "a3811daf9485dba571bf5526ad1ec8f8f064f0575d73f54f0eea7c343a2edd0e"
+    },
+    {
+      "metric": "net_tx_Bps",
+      "promql": "count_over_time(aiops:net_tx_Bps{target_id=~\"s[123]\\\\.host\"}[60s])",
+      "response_sha256": "a3811daf9485dba571bf5526ad1ec8f8f064f0575d73f54f0eea7c343a2edd0e"
+    },
+    {
+      "metric": "net_err_ps",
+      "promql": "count_over_time(aiops:net_err_ps{target_id=~\"s[123]\\\\.host\"}[60s])",
+      "response_sha256": "a3811daf9485dba571bf5526ad1ec8f8f064f0575d73f54f0eea7c343a2edd0e"
+    },
+    {
+      "metric": "uptime_s",
+      "promql": "count_over_time(aiops:uptime_s{target_id=~\"s[123]\\\\.host\"}[60s])",
+      "response_sha256": "a3811daf9485dba571bf5526ad1ec8f8f064f0575d73f54f0eea7c343a2edd0e"
+    },
+    {
+      "metric": "node_up_observations",
+      "promql": "count_over_time(up{job=\"node\",target_id=~\"s[123]\\\\.host\"}[60s])",
+      "response_sha256": "f695cc8db6defc2da636507e9d8e48aae495558e728ca6ddc17d7a7a1ffc5ab6"
+    },
+    {
+      "metric": "node_up_successes",
+      "promql": "sum_over_time(up{job=\"node\",target_id=~\"s[123]\\\\.host\"}[60s])",
+      "response_sha256": "f695cc8db6defc2da636507e9d8e48aae495558e728ca6ddc17d7a7a1ffc5ab6"
+    }
+  ],
+  "query_end": "2026-12-27T18:48:00Z",
+  "query_start": "2026-12-20T22:39:00Z",
+  "step_s": 60
+}

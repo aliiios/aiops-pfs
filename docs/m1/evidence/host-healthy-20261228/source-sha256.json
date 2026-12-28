@@ -1,0 +1,10 @@
+{
+  "contracts/metric.yml": "5705f9fb7db4be9edcabde31feba4f1cc8cf8a1b0179c1cf630a6c5fad393aa8",
+  "data/catalog/approvals/cloudlab-20261220.json": "5c1daf136a4c91e00dfe69faa44d2e05b312ecd3351a2094407eae7bac240def",
+  "docs/m2/dataset-readiness-20261227.md": "7516e221e88149206ee821e4d57fef6a4a4046a03f1ccdd42c6b45bb0dff37a9",
+  "docs/m2/datasets.md": "595419fc912edef57281c6229a0db8289a066746d8c1939010c5d999da45f145",
+  "docs/m2/evidence/run-qualification-20261227.csv": "31a9ef62dc53ce30ec26f8c1f970f66161af1e22951eae92ad87ab8c201ce254",
+  "docs/m2/j10-qualification-20261227.md": "9db3e69c08df022e90af4e095065e57f4d5767f984af7257497d23d2f2cb322b",
+  "docs/m3/evaluation_protocol_v1.md": "7d5f9dae18bfc1a5e53c6f729e919639026af620b24c99c28f723e3b238289b2",
+  "monitoring/prometheus/rules/host.yml": "3551a6702891bf4e985462d3ecb02ad6c1fcc4a275fb64c36a773776a3d9cb45"
+}

@@ -1,0 +1,207 @@
+{
+  "adequate_coverage_and_no_known_overlap": 146,
+  "all_hosts_all7_ge95_intervals": 147,
+  "audit_utc": "2026-12-28T17:53:53.925787Z",
+  "hosts": {
+    "s1.host": {
+      "cpu_pct": {
+        "absent_windows": 788,
+        "capped_count": 34864,
+        "coverage_pct": 91.70875420875421,
+        "expected": 38016,
+        "runs_ge95": 147
+      },
+      "disk_pct": {
+        "absent_windows": 788,
+        "capped_count": 34864,
+        "coverage_pct": 91.70875420875421,
+        "expected": 38016,
+        "runs_ge95": 147
+      },
+      "net_err_ps": {
+        "absent_windows": 788,
+        "capped_count": 34864,
+        "coverage_pct": 91.70875420875421,
+        "expected": 38016,
+        "runs_ge95": 147
+      },
+      "net_rx_Bps": {
+        "absent_windows": 788,
+        "capped_count": 34864,
+        "coverage_pct": 91.70875420875421,
+        "expected": 38016,
+        "runs_ge95": 147
+      },
+      "net_tx_Bps": {
+        "absent_windows": 788,
+        "capped_count": 34864,
+        "coverage_pct": 91.70875420875421,
+        "expected": 38016,
+        "runs_ge95": 147
+      },
+      "node_up_observations": {
+        "absent_windows": 788,
+        "capped_count": 34864,
+        "coverage_pct": 91.70875420875421,
+        "expected": 38016,
+        "runs_ge95": 147
+      },
+      "node_up_successes": {
+        "absent_windows": 788,
+        "capped_count": 34864,
+        "coverage_pct": 91.70875420875421,
+        "expected": 38016,
+        "runs_ge95": 147
+      },
+      "ram_pct": {
+        "absent_windows": 788,
+        "capped_count": 34864,
+        "coverage_pct": 91.70875420875421,
+        "expected": 38016,
+        "runs_ge95": 147
+      },
+      "uptime_s": {
+        "absent_windows": 788,
+        "capped_count": 34864,
+        "coverage_pct": 91.70875420875421,
+        "expected": 38016,
+        "runs_ge95": 147
+      }
+    },
+    "s2.host": {
+      "cpu_pct": {
+        "absent_windows": 788,
+        "capped_count": 34864,
+        "coverage_pct": 91.70875420875421,
+        "expected": 38016,
+        "runs_ge95": 147
+      },
+      "disk_pct": {
+        "absent_windows": 788,
+        "capped_count": 34864,
+        "coverage_pct": 91.70875420875421,
+        "expected": 38016,
+        "runs_ge95": 147
+      },
+      "net_err_ps": {
+        "absent_windows": 788,
+        "capped_count": 34864,
+        "coverage_pct": 91.70875420875421,
+        "expected": 38016,
+        "runs_ge95": 147
+      },
+      "net_rx_Bps": {
+        "absent_windows": 788,
+        "capped_count": 34864,
+        "coverage_pct": 91.70875420875421,
+        "expected": 38016,
+        "runs_ge95": 147
+      },
+      "net_tx_Bps": {
+        "absent_windows": 788,
+        "capped_count": 34864,
+        "coverage_pct": 91.70875420875421,
+        "expected": 38016,
+        "runs_ge95": 147
+      },
+      "node_up_observations": {
+        "absent_windows": 788,
+        "capped_count": 34864,
+        "coverage_pct": 91.70875420875421,
+        "expected": 38016,
+        "runs_ge95": 147
+      },
+      "node_up_successes": {
+        "absent_windows": 788,
+        "capped_count": 34864,
+        "coverage_pct": 91.70875420875421,
+        "expected": 38016,
+        "runs_ge95": 147
+      },
+      "ram_pct": {
+        "absent_windows": 788,
+        "capped_count": 34864,
+        "coverage_pct": 91.70875420875421,
+        "expected": 38016,
+        "runs_ge95": 147
+      },
+      "uptime_s": {
+        "absent_windows": 788,
+        "capped_count": 34864,
+        "coverage_pct": 91.70875420875421,
+        "expected": 38016,
+        "runs_ge95": 147
+      }
+    },
+    "s3.host": {
+      "cpu_pct": {
+        "absent_windows": 788,
+        "capped_count": 34864,
+        "coverage_pct": 91.70875420875421,
+        "expected": 38016,
+        "runs_ge95": 147
+      },
+      "disk_pct": {
+        "absent_windows": 788,
+        "capped_count": 34864,
+        "coverage_pct": 91.70875420875421,
+        "expected": 38016,
+        "runs_ge95": 147
+      },
+      "net_err_ps": {
+        "absent_windows": 788,
+        "capped_count": 34864,
+        "coverage_pct": 91.70875420875421,
+        "expected": 38016,
+        "runs_ge95": 147
+      },
+      "net_rx_Bps": {
+        "absent_windows": 788,
+        "capped_count": 34864,
+        "coverage_pct": 91.70875420875421,
+        "expected": 38016,
+        "runs_ge95": 147
+      },
+      "net_tx_Bps": {
+        "absent_windows": 788,
+        "capped_count": 34864,
+        "coverage_pct": 91.70875420875421,
+        "expected": 38016,
+        "runs_ge95": 147
+      },
+      "node_up_observations": {
+        "absent_windows": 788,
+        "capped_count": 34864,
+        "coverage_pct": 91.70875420875421,
+        "expected": 38016,
+        "runs_ge95": 147
+      },
+      "node_up_successes": {
+        "absent_windows": 788,
+        "capped_count": 34864,
+        "coverage_pct": 91.70875420875421,
+        "expected": 38016,
+        "runs_ge95": 147
+      },
+      "ram_pct": {
+        "absent_windows": 788,
+        "capped_count": 34864,
+        "coverage_pct": 91.70875420875421,
+        "expected": 38016,
+        "runs_ge95": 147
+      },
+      "uptime_s": {
+        "absent_windows": 788,
+        "capped_count": 34864,
+        "coverage_pct": 91.70875420875421,
+        "expected": 38016,
+        "runs_ge95": 147
+      }
+    }
+  },
+  "intervals_with_potential_fault_or_unfinished_overlap": 1,
+  "qualified_host_runs": 0,
+  "reference_intervals": 161,
+  "reference_windows": 9504,
+  "source_main": "7c26b5ee75e94020c25361a42697a5963a1bc108"
+}
