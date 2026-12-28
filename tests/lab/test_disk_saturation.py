@@ -57,7 +57,7 @@ class DiskTests(unittest.TestCase):
             root=Path(tmp);run=root/'id';run.mkdir();pending=root/'pending.json'
             pending.write_text(json.dumps({'run_id':'id','traffic_was_active':True}))
             (run/d.PAYLOAD).write_bytes(b'payload')
-            (run/'run.started.ndjson').write_text(json.dumps({'config_hash':'known'}))
+            (run/'run.started.ndjson').write_text(json.dumps({'config_hash':'known','start_utc':d.utc()}))
             with patch.object(d,'ROOT',root),patch.object(d,'PENDING',pending),patch.object(d,'health'),patch.object(d,'command',return_value='') as cmd:
                 d.cleanup_locked('id')
                 cmd.assert_any_call('systemctl','start','aiops-traffic.service')
@@ -90,3 +90,109 @@ class DiskTests(unittest.TestCase):
                 with self.assertRaises(RuntimeError):
                     d.progressive_write(run,32,100,1,lambda:{'available_bytes':110,'disk_pct':10})
             d.remove_payload(run)
+
+
+class CompletionTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
+        self.root=Path(self.tmp.name);self.run=self.root/'id';self.run.mkdir()
+        self.pending=self.root/'pending.json'
+        self.pending.write_text(json.dumps({'run_id':'id','traffic_was_active':True}))
+        (self.run/'run.started.ndjson').write_text(json.dumps({'config_hash':'a'*64,'start_utc':d.utc()}))
+        self.finished=self.run/'run.finished.ndjson'
+        for target,value in (('ROOT',self.root),('PENDING',self.pending)):
+            patcher=patch.object(d,target,value);patcher.start();self.addCleanup(patcher.stop)
+        self.cmd=patch.object(d,'command',return_value='');self.cmd.start();self.addCleanup(self.cmd.stop)
+
+    def test_only_terminal_record_visible_after_cleanup_for_every_outcome(self):
+        for code,status in ((0,'completed'),(1,'failed_or_interrupted'),(143,'failed_or_interrupted')):
+            with self.subTest(code=code):
+                self.pending.write_text(json.dumps({'run_id':'id','traffic_was_active':True}))
+                self.finished.unlink(missing_ok=True)
+                publications=[];actual=d.atomic
+                def publish(path,data):
+                    if path==self.finished:
+                        self.assertFalse(self.finished.exists())
+                        events=[json.loads(l)['event'] for l in (self.run/'timeline.ndjson').read_text().splitlines()]
+                        self.assertEqual(events[-1],'cleanup_verified')
+                        publications.append(data.copy())
+                    actual(path,data)
+                with patch.object(d,'health',side_effect=lambda:self.assertFalse(self.finished.exists())),patch.object(d,'atomic',side_effect=publish):
+                    d.cleanup_locked('id',exit_code=code)
+                    original=self.finished.read_bytes();inode=self.finished.stat().st_ino
+                    d.cleanup_locked('id',exit_code=0 if code else 143)
+                self.assertEqual(len(publications),1)
+                self.assertEqual(json.loads(original)['status'],status)
+                self.assertEqual(json.loads(original)['exit_code'],code)
+                self.assertEqual(self.finished.read_bytes(),original)
+                self.assertEqual(self.finished.stat().st_ino,inode)
+
+    def test_cleanup_failure_exposes_no_terminal_record(self):
+        with patch.object(d,'health',side_effect=RuntimeError('unhealthy')):
+            with self.assertRaises(RuntimeError):d.cleanup_locked('id',exit_code=0)
+        self.assertFalse(self.finished.exists());self.assertTrue(self.pending.exists())
+        with patch.object(d,'health'):
+            d.cleanup_locked('id')  # Supervisor knows only interruption after failed verification.
+        self.assertEqual(json.loads(self.finished.read_text())['status'],'failed_or_interrupted')
+
+    def test_restart_between_outcome_journal_and_publication_preserves_success(self):
+        actual=d.atomic
+        def stop_before_publish(path,data):
+            if path==self.finished:raise InterruptedError('process stopped before rename')
+            actual(path,data)
+        with patch.object(d,'health'),patch.object(d,'atomic',side_effect=stop_before_publish):
+            with self.assertRaises(InterruptedError):d.cleanup_locked('id',exit_code=0)
+        self.assertFalse(self.finished.exists());self.assertTrue(self.pending.exists())
+        with patch.object(d,'health'):d.cleanup_locked('id')
+        self.assertEqual(json.loads(self.finished.read_text())['status'],'completed')
+
+    def test_existing_final_record_is_never_replaced_with_pending_state(self):
+        original={'run_id':'id','status':'completed','exit_code':0,'end_utc':'2026-12-28T16:00:00Z','config_hash':'a'*64}
+        self.finished.write_text(json.dumps(original));before=self.finished.read_bytes()
+        with patch.object(d,'health'):d.cleanup_locked('id',exit_code=143)
+        self.assertEqual(self.finished.read_bytes(),before)
+
+    def test_execute_success_failure_and_signal_publish_once_for_m2(self):
+        from types import SimpleNamespace
+        from uuid import uuid4
+        from data.datasets.run_importer import parse_run_directory
+        for outcome in ('success','failure','interruption'):
+            with self.subTest(outcome=outcome):
+                self.pending.unlink(missing_ok=True)
+                run_id=str(uuid4());run=self.root/run_id;finished=run/'run.finished.ndjson'
+                args=SimpleNamespace(run_id=run_id,max_mib=6144,growth_s=1800,
+                                     recovery_s=600,target_pct=None,canonical_preflight=None)
+                app={'State':{'Running':True},'HostConfig':{'NanoCpus':1000000000,'Memory':256*d.MIB},
+                     'Id':'app-id','Image':'image-id'}
+                def command(*cmd):
+                    if cmd==('hostname','-s'):return 'node2'
+                    if cmd[:2]==('docker','inspect'):
+                        return json.dumps([app if cmd[2]==d.APP else {'State':{'Running':False,'ExitCode':0}}])
+                    if cmd[:3]==('docker','image','inspect'):return json.dumps([{'Id':'k6-image'}])
+                    return ''
+                def phase(*_):
+                    self.assertFalse(finished.exists())
+                    if outcome=='failure':raise RuntimeError('phase failed')
+                    if outcome=='interruption':raise InterruptedError('TERM')
+                actual=d.atomic;visible=[]
+                def atomic(path,data):
+                    if path==finished:self.assertFalse(finished.exists())
+                    actual(path,data)
+                    if path==finished:
+                        # Simulate M2 capturing the record as soon as it appears.
+                        visible.append(json.loads(finished.read_text()))
+                        self.assertEqual(parse_run_directory(run).run_id,run_id)
+                with patch.object(d,'MOUNT',self.root),patch.object(d.os.path,'ismount',return_value=True), \
+                     patch.object(d,'capacity',return_value={'size_bytes':100000,'available_bytes':90000,'disk_pct':10}), \
+                     patch.object(d,'budget',return_value=(32,100)),patch.object(d,'sample'), \
+                     patch.object(d,'phase',side_effect=phase),patch.object(d,'command',side_effect=command), \
+                     patch.object(d,'health',side_effect=lambda:self.assertFalse(finished.exists())), \
+                     patch.object(d.os,'sync'),patch.object(d,'atomic',side_effect=atomic):
+                    if outcome=='success':d.execute(args)
+                    else:
+                        with self.assertRaises(InterruptedError if outcome=='interruption' else RuntimeError):
+                            d.execute(args)
+                    d.cleanup_locked(run_id)
+                self.assertEqual(len(visible),1)
+                self.assertEqual(visible[0]['status'],'completed' if outcome=='success' else 'failed_or_interrupted')
+                self.assertEqual(visible[0]['exit_code'],{'success':0,'failure':1,'interruption':143}[outcome])

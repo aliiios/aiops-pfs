@@ -34,8 +34,16 @@ def command(*args):
 
 def atomic(path, data):
     tmp = path.with_suffix('.tmp')
-    tmp.write_text(json.dumps(data, sort_keys=True) + '\n')
+    with tmp.open('w') as out:
+        out.write(json.dumps(data, sort_keys=True) + '\n')
+        out.flush()
+        os.fsync(out.fileno())
     os.replace(tmp, path)
+    directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(directory)
+    finally:
+        os.close(directory)
 
 
 def append(path, data):
@@ -115,7 +123,7 @@ def remove_payload(run):
         p.unlink()
 
 
-def cleanup_locked(run_id):
+def cleanup_locked(run_id, exit_code=None):
     if not PENDING.exists():
         return
     state = json.loads(PENDING.read_text())
@@ -137,10 +145,25 @@ def cleanup_locked(run_id):
         command('systemctl', 'start', 'aiops-traffic.service')
         command('systemctl', 'is-active', 'aiops-traffic.service')
     append(run/'timeline.ndjson', {'event': 'cleanup_verified', 'timestamp_utc': utc()})
-    if not (run/'run.finished.ndjson').exists():
-        start = json.loads((run/'run.started.ndjson').read_text())
-        atomic(run/'run.finished.ndjson', {'run_id':run_id, 'end_utc':utc(),
-               'status':'failed_or_interrupted', 'exit_code':143, 'config_hash':start['config_hash']})
+    finished = run/'run.finished.ndjson'
+    if not finished.exists():
+        # Only a fully verified outcome is persisted, after cleanup. ExecStopPost
+        # can replay it if interrupted between this journal and the atomic rename.
+        if 'completion' not in state:
+            code = 143 if exit_code is None else exit_code
+            start = json.loads((run/'run.started.ndjson').read_text())
+            end = utc()
+            elapsed = (datetime.fromisoformat(end.replace('Z','+00:00'))
+                       - datetime.fromisoformat(start['start_utc'].replace('Z','+00:00'))).total_seconds()
+            if elapsed <= 0:
+                raise RuntimeError('invalid final UTC interval')
+            state['completion'] = dict(run_id=run_id, end_utc=end, duration_s=max(1, math.ceil(elapsed)),
+                status='completed' if code == 0 else 'failed_or_interrupted',
+                exit_code=code, config_hash=start['config_hash'])
+            atomic(PENDING, state)
+        # All callers hold the same scenario flock. Never replace a published
+        # terminal record; M2 may already have captured its bytes.
+        atomic(finished, state['completion'])
     PENDING.unlink()
 
 
@@ -243,11 +266,11 @@ def execute(args):
             time.sleep(2)
         else: raise RuntimeError('k6 exceeded deadline')
         result = 0
+    except InterruptedError:
+        result = 143
+        raise
     finally:
-        cleanup_locked(args.run_id)
-        atomic(run/'run.finished.ndjson', dict(run_id=args.run_id, end_utc=utc(),
-            status='completed' if result==0 else 'failed_or_interrupted', exit_code=result,
-            config_hash=digest))
+        cleanup_locked(args.run_id, exit_code=result)
 
 
 def main():

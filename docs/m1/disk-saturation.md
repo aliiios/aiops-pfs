@@ -70,6 +70,17 @@ cannot run ExecStopPost: an operator must inspect and invoke cleanup under the
 shared lock before another experiment. No SIGKILL/power-loss automatic-cleanup
 guarantee is claimed beyond a functioning systemd manager.
 
+Completion has one publisher under the existing scenario lock: cleanup first
+removes the payload/load and verifies service health and traffic restoration,
+then publishes the verified outcome. The pending-state journal can retain a
+verified outcome across interruption before publication; it is never an
+importable finish record. The final file is written and fsynced privately,
+atomically renamed, and its directory fsynced. A published terminal record is
+never replaced, including repeated ExecStopPost cleanup. Failed cleanup leaves
+no new terminal record and retains pending recovery state. Final metadata
+includes M2-compatible positive duration, UTC interval, status/exit code and
+configuration hash. Normal success never emits a provisional failed record.
+
 Success requires at least ten recovery minutes and available-space recovery
 within max(256 MiB, 10% of the payload) of baseline, plus a zero k6 exit and
 normal traffic resumed. Background writes can invalidate this check; do not
