@@ -149,7 +149,25 @@ sudo python3 -IB /usr/local/lib/aiops_network_acl.py confirm --token TOKEN
 sudo python3 -IB /usr/local/lib/aiops_network_acl.py rollback --token TOKEN
 ```
 
-Expired confirmation, a wrong token or changed table is rejected. Failure to
+Confirmation keeps the independent rollback timer armed while `pending.json`
+is atomically promoted to `accepted.json` and the parent directory is fsynced.
+Only then is the timer stopped. A failed rename leaves the pending recovery
+pointer and timer intact. If interrupted after the accepted rename but before
+directory sync or timer shutdown, the timer/retry acquires the same lock,
+re-syncs the accepted directory and treats that token as confirmed: it makes
+no nft changes. The durable pending record's full snapshot/token is retained
+through promotion. Persistent storage failure still requires operator recovery;
+no host-power-loss or failing-filesystem guarantee is added.
+
+Rollback of an already confirmed token is intentionally a no-op, including a
+stale timer firing while a newer generation is pending. It cannot undo an
+accepted policy or consume the newer transaction's state. Explicit `rollback`
+above is for **unconfirmed** pending recovery; a confirmed policy reversal
+requires a separately reviewed new change/transaction, not replay of its old
+rollback token.
+
+Expired pending confirmation, a wrong token or changed table is rejected;
+repeating confirmation for the already accepted token is idempotent. Failure to
 confirm leaves the deadline active. Inspect `/var/lib/aiops-network-acl/pending.json`
 from a trusted session after a recovery error. Stop rollout and investigate;
 never flush global chains, disable M2 protection or delete state to bypass guards.

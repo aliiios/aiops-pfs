@@ -216,3 +216,67 @@ class TransactionTests(unittest.TestCase):
         self.invoke('rollback',state['token'])
         self.assertEqual(n.run.call_args_list[0].kwargs['text'],'delete table inet aiops_m1\nprevious')
         self.assertFalse(pending.exists())
+
+    def test_failed_confirmation_promotion_keeps_timer_and_recovery_pointer(self):
+        self.apply();pending=self.root/'pending.json'
+        state=json.loads(pending.read_text());before=pending.read_bytes()
+        n.snapshot.side_effect=None;n.snapshot.return_value='installed';n.run.reset_mock()
+        with patch.object(n.os,'replace',side_effect=OSError('promotion failed')):
+            with self.assertRaises(OSError):self.invoke('confirm',state['token'])
+        n.run.assert_not_called()  # In particular, timer stop never ran.
+        self.assertEqual(pending.read_bytes(),before)
+        self.invoke('rollback',state['token'])
+        self.assertEqual(n.run.call_args_list[0].args[:2],('nft','-f'))
+        self.assertFalse(pending.exists())
+
+    def test_confirmation_commits_directory_before_disarming_timer(self):
+        self.apply();state=json.loads((self.root/'pending.json').read_text())
+        n.snapshot.side_effect=None;n.snapshot.return_value='installed';n.run.reset_mock()
+        real_sync=n.sync_directory;events=[]
+        def sync(path):
+            self.assertTrue((self.root/'accepted.json').exists())
+            n.run.assert_not_called()
+            real_sync(path);events.append('durable')
+        def stop(*args,**kwargs):
+            self.assertEqual(events,['durable']);events.append('stop')
+        with patch.object(n,'sync_directory',side_effect=sync):
+            n.run.side_effect=stop
+            self.invoke('confirm',state['token'])
+        self.assertEqual(events,['durable','stop'])
+
+    def test_interrupted_confirm_after_rename_is_recovered_without_rollback(self):
+        self.apply();state=json.loads((self.root/'pending.json').read_text())
+        n.snapshot.side_effect=None;n.snapshot.return_value='installed';n.run.reset_mock()
+        with patch.object(n,'sync_directory',side_effect=InterruptedError('killed before directory fsync')):
+            with self.assertRaises(InterruptedError):self.invoke('confirm',state['token'])
+        n.run.assert_not_called()
+        self.assertFalse((self.root/'pending.json').exists())
+        accepted=(self.root/'accepted.json').read_bytes()
+        with patch.object(n,'sync_directory',wraps=n.sync_directory) as sync:
+            self.invoke('rollback',state['token'])
+            sync.assert_called_once_with(self.root)
+        n.run.assert_not_called()
+        self.assertEqual((self.root/'accepted.json').read_bytes(),accepted)
+        self.invoke('confirm',state['token'])
+        n.run.assert_not_called()
+
+    def test_interrupted_timer_stop_cannot_undo_durably_confirmed_transaction(self):
+        self.apply();state=json.loads((self.root/'pending.json').read_text())
+        n.snapshot.side_effect=None;n.snapshot.return_value='installed';n.run.reset_mock()
+        n.run.side_effect=InterruptedError('killed before stopping timer')
+        with self.assertRaises(InterruptedError):self.invoke('confirm',state['token'])
+        self.assertTrue((self.root/'accepted.json').exists())
+        n.run.side_effect=None;n.run.reset_mock()
+        self.invoke('rollback',state['token'])
+        n.run.assert_not_called()
+
+    def test_old_confirmed_timer_never_rolls_back_new_pending_generation(self):
+        self.apply();old=json.loads((self.root/'pending.json').read_text())
+        n.snapshot.side_effect=None;n.snapshot.return_value='installed'
+        self.invoke('confirm',old['token'])
+        newer=dict(old,token='different-new-token',after='new rules')
+        n.publish_state(self.root/'pending.json',newer)
+        before=(self.root/'pending.json').read_bytes();n.run.reset_mock()
+        self.invoke('rollback',old['token'])
+        n.run.assert_not_called()
+        self.assertEqual((self.root/'pending.json').read_bytes(),before)

@@ -182,6 +182,17 @@ def transaction(action, config=None, token=None):
         fcntl.flock(lock, fcntl.LOCK_EX | (0 if action == 'rollback' else fcntl.LOCK_NB))
         pending = STATE / 'pending.json'
         if action in ('rollback', 'confirm'):
+            accepted = STATE / 'accepted.json'
+            if accepted.exists():
+                committed = json.loads(accepted.read_text())
+                committed_token = committed.get('token')
+                if isinstance(committed_token, str) and secrets.compare_digest(committed_token, token or ''):
+                    # Recover an accepted rename interrupted before its directory
+                    # fsync. Only after durability is ensured is rollback a no-op.
+                    # This runs under the same lock as promotion and application.
+                    sync_directory(STATE)
+                    print('ALREADY CONFIRMED: no rule changes')
+                    return
             state = json.loads(pending.read_text())
             if not secrets.compare_digest(state['token'], token or ''):
                 raise ValueError('wrong transaction token')
@@ -193,9 +204,12 @@ def transaction(action, config=None, token=None):
                 # Confirmation cannot bless drift or an obsolete rule generation.
                 if canonical(snapshot()) != canonical(state['after']):
                     raise ValueError('runtime drift before confirmation')
-                run('systemctl', 'stop', state['unit'] + '.timer')
-                os.replace(pending, STATE / 'accepted.json')
+                # Keep the rollback deadline armed until durable promotion.
+                # Failed rename leaves pending intact; an interrupted accepted
+                # rename is recognized/re-synced by the independent timer.
+                os.replace(pending, accepted)
                 sync_directory(STATE)
+                run('systemctl', 'stop', state['unit'] + '.timer')
             return
         if pending.exists():
             raise ValueError('pending transaction: restore or confirm first')
