@@ -1,0 +1,97 @@
+---
+- name: Prepare or exercise only the disposable monitoring clone
+  hosts: "lab:&node2"
+  become: true
+  gather_facts: false
+  vars:
+    clone_action: clone-audit
+    recovery_execute: false
+    fault_seconds: 10
+  tasks:
+    - name: Require isolated scope and explicit authorization for mutations
+      ansible.builtin.assert:
+        that:
+          - inventory_hostname == 'node2'
+          - clone_action in ['prepare', 'clone-audit', 'clone-monitor-failure', 'clone-network-negative', 'clone-rollback']
+          - clone_action == 'clone-audit' or recovery_execute | bool
+          - fault_seconds | int >= 5
+          - fault_seconds | int <= 60
+
+    - name: Prepare the disposable clone after separate approval
+      when: clone_action == 'prepare' and not ansible_check_mode
+      block:
+        - name: Verify mounted SSD and cached approved images
+          ansible.builtin.command: "{{ item }}"
+          loop:
+            - mountpoint -q /srv/aiops
+            - docker info
+            - docker image inspect prom/prometheus:v3.17.0
+            - docker image inspect prom/node-exporter:v1.13.1
+          changed_when: false
+          no_log: true
+        - name: Refuse existing clone containers or storage instead of adopting unknown resources
+          ansible.builtin.shell: |
+            set -eu
+            test ! -e /srv/aiops/recovery-clone
+            test ! -L /srv/aiops/recovery-clone
+            test -z "$(docker ps -aq --filter label=com.docker.compose.project=aiops-recovery-clone)"
+            ! docker volume inspect aiops-recovery-clone_data >/dev/null 2>&1
+            ! docker network inspect aiops-recovery-clone_isolated >/dev/null 2>&1
+          changed_when: false
+        - name: Create only the clone configuration directory
+          ansible.builtin.file:
+            path: /srv/aiops/recovery-clone
+            state: directory
+            owner: root
+            group: root
+            mode: '0755'
+        - name: Install isolated clone definition without any production configuration
+          ansible.builtin.copy:
+            src: "../../monitoring/recovery/{{ item }}"
+            dest: "/srv/aiops/recovery-clone/{{ item }}"
+            owner: root
+            group: root
+            mode: '0644'
+          loop: [compose.yml, prometheus.yml]
+        - name: Validate isolated Compose configuration
+          ansible.builtin.command: docker compose -p aiops-recovery-clone -f /srv/aiops/recovery-clone/compose.yml config --quiet
+          changed_when: false
+        - name: Start only newly created disposable clone services with no pulls
+          ansible.builtin.command: flock -n /run/lock/aiops-lab-scenario.lock docker compose -p aiops-recovery-clone -f /srv/aiops/recovery-clone/compose.yml up -d --no-build --pull never
+
+    - name: Run the guarded clone procedure with bounded asynchronous completion
+      when: not ansible_check_mode
+      block:
+        - name: Allocate a private temporary runner directory
+          ansible.builtin.tempfile:
+            state: directory
+            path: /srv/aiops
+            prefix: recovery-run-
+          register: clone_runner
+          changed_when: false
+        - name: Stage the bounded runner without modifying services
+          ansible.builtin.copy:
+            src: files/monitoring_recovery.py
+            dest: "{{ clone_runner.path }}/runner.py"
+            owner: root
+            group: root
+            mode: '0600'
+          changed_when: false
+        - name: Execute only the guarded clone action
+          ansible.builtin.command:
+            argv: "{{ ['python3', clone_runner.path + '/runner.py', ('clone-audit' if clone_action == 'prepare' else clone_action), '--seconds', fault_seconds | int | string] + (['--execute'] if recovery_execute | bool else []) }}"
+          async: 240
+          poll: 5
+          register: clone_result
+          changed_when: clone_action != 'clone-audit'
+      always:
+        - name: Remove only temporary runner files
+          ansible.builtin.file:
+            path: "{{ clone_runner.path }}"
+            state: absent
+          when: clone_runner.path is defined
+          changed_when: false
+    - name: Report clone-only UTC recovery evidence
+      ansible.builtin.debug:
+        var: clone_result.stdout
+      when: not ansible_check_mode

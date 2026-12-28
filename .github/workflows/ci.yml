@@ -68,6 +68,14 @@ jobs:
       - name: Build lab application
         run: docker compose -f infra/compose.s3.yml build lab-api
 
+      - name: Validate disposable monitoring clone offline
+        run: |
+          docker compose -f monitoring/recovery/compose.yml config --quiet
+          image="$(docker compose -f infra/compose.s1.yml config --images prometheus)"
+          docker run --rm --network=none --entrypoint /bin/promtool \
+            --mount "type=bind,src=$PWD/monitoring/recovery/prometheus.yml,dst=/etc/prometheus/prometheus.yml,readonly" \
+            "$image" check config /etc/prometheus/prometheus.yml
+
   ml:
     name: ML validation
     runs-on: ubuntu-24.04

@@ -1,0 +1,8 @@
+{
+  "collected_utc": "2026-12-28T09:53:23.426912+00:00",
+  "clone_directory_exists": false,
+  "prometheus_cached": false,
+  "node_exporter_cached": true,
+  "clone_volume_exists": false,
+  "clone_network_exists": false
+}

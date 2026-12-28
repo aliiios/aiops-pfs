@@ -1,0 +1,53 @@
+---
+- name: Inspect or recover one inventory exporter without recreating storage
+  hosts: aiops
+  become: true
+  gather_facts: false
+  serial: 1
+  any_errors_fatal: true
+  vars:
+    recovery_action: audit
+    recovery_execute: false
+    exporter_service: node-exporter
+  tasks:
+    - name: Validate scope and explicit restart authorization
+      ansible.builtin.assert:
+        that:
+          - inventory_hostname in ['node0', 'node1', 'node2']
+          - exporter_service in ['node-exporter', 'cadvisor']
+          - recovery_action in ['audit', 'exporter-restart']
+          - recovery_action == 'audit' or recovery_execute | bool
+          - recovery_action == 'audit' or ansible_play_hosts_all | length == 1
+
+    - name: Run bounded exporter procedure
+      ansible.builtin.script:
+        cmd: "files/monitoring_recovery.py {{ recovery_action }} --service {{ exporter_service }} {{ '--execute' if recovery_execute | bool else '' }}"
+        executable: python3
+      register: exporter_result
+      changed_when: recovery_action != 'audit'
+      when: not ansible_check_mode
+
+    - name: Report UTC identity and endpoint results
+      ansible.builtin.debug:
+        var: exporter_result.stdout
+      when: not ansible_check_mode
+
+    - name: Verify a fresh central scrape after authorized recovery
+      ansible.builtin.uri:
+        url: >-
+          http://127.0.0.1:9090/api/v1/query?query={{
+          ('timestamp(up{job="' + ('node' if exporter_service == 'node-exporter' else 'cadvisor') +
+          '",instance="' + private_ip + (':9100' if exporter_service == 'node-exporter' else ':8080') +
+          '"} == 1)') | urlencode }}
+        return_content: true
+      delegate_to: node0
+      register: central_targets
+      changed_when: false
+      until: >-
+        central_targets.status == 200 and
+        central_targets.json.data.result | length == 1 and
+        central_targets.json.data.result[0].value[1] | float >
+        (exporter_result.stdout | from_json).end_unix_seconds | float
+      retries: 15
+      delay: 2
+      when: recovery_action == 'exporter-restart' and not ansible_check_mode
