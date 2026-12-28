@@ -107,7 +107,8 @@ def _snapshot(source, batch):
     batch.chmod(0o2750)
 
 
-def transfer(source, ssh=SSH, sender_user=None):
+def transfer(source, ssh=None, sender_user=None):
+    ssh = SSH if ssh is None else ssh
     marker = source.is_file()
     # rrsync owns the destination root. SSH supplies the connection timeout.
     cmd = ["/usr/bin/rsync", "-rt", "--delay-updates", "--timeout=30",
