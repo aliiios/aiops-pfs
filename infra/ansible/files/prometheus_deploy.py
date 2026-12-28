@@ -3,6 +3,7 @@ import fcntl
 import hashlib
 import json
 import math
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -19,6 +20,9 @@ COMPOSE = Path("infra/compose.s1.yml")
 BLACKBOX = Path("monitoring/blackbox/blackbox.yml")
 CONFIG = Path("prometheus.yml")
 INCIDENTS = Path("rules/incidents.yml")
+HEALTH = Path("rules/health.yml")
+HEALTH_RECORDINGS = {"target_expected", "target_health", "target_absent",
+                     "etl_dependencies_healthy", "etl_lag_s", "etl_cursor_age_s", "etl_stale"}
 ALERTS = {"AIOpsIncidentActive", "AIOpsIncidentSourceDown", "AIOpsApiDown"}
 # These are the two supported S1 layouts. Review changes to targets or
 # recording groups together with the deployment and recovery checks.
@@ -28,6 +32,7 @@ RECORDINGS = {
     "aiops-lab": {"cpu_pct", "ram_pct", "availability", "latency_ms", "err_pct"},
 }
 API_TARGET = ("aiops-api", "aiops-api:8000")
+ETL_TARGET = ("etl", "etl:9108")
 BASE_TARGETS = {
     ("prometheus", "localhost:9090"),
     ("app", "10.10.1.3:8081"),
@@ -73,6 +78,8 @@ def validate(root, integrated=True):
                  "check", "config", "/etc/prometheus/prometheus.yml")
     print(output)
     expected = {"host.yml", "lab.yml"}
+    if (directory / HEALTH).exists():
+        expected.add(HEALTH.name)
     if integrated:
         expected.add(INCIDENTS.name)
     found = {p.name for p in (directory / "rules").glob("*.yml")}
@@ -112,11 +119,21 @@ def healthy_scrapes():
             for t in targets() if t["health"] == "up"}
 
 
+def etl_configured():
+    """PR #82 owns scrape configuration; support its activation and rollback."""
+    path = LIVE / PROM / CONFIG
+    return path.is_file() and bool(re.search(
+        r'''^\s*-\s*job_name:\s*['"]?etl['"]?\s*$''', path.read_text(), re.MULTILINE))
+
+
 def layout_ok(expect_m4):
     """Verify the known S1 baseline, plus M4 only for integrated snapshots."""
     groups = api("rules")["groups"]
     expected = {group: ("recording", {"aiops:" + name for name in names})
                 for group, names in RECORDINGS.items()}
+    # The on-disk snapshot determines the layout, including legacy rollback.
+    if (LIVE / PROM / HEALTH).exists():
+        expected["aiops-health"] = ("recording", {"aiops:" + name for name in HEALTH_RECORDINGS})
     if expect_m4:
         expected["aiops-incidents"] = ("alerting", ALERTS)
     if len(groups) != len(expected) or {g["name"] for g in groups} != set(expected):
@@ -131,6 +148,8 @@ def layout_ok(expect_m4):
     active = targets()
     keys = {(t["labels"]["job"], t["labels"]["instance"]) for t in active}
     wanted = BASE_TARGETS | ({API_TARGET} if expect_m4 else set())
+    if etl_configured():
+        wanted.add(ETL_TARGET)
     if len(active) != len(wanted) or keys != wanted:
         return False
     managers = api("alertmanagers")["activeAlertmanagers"]
@@ -143,7 +162,7 @@ def scrapes_ok(previous, expect_m4=True):
     current = healthy_scrapes()
     # Explicit removal of M4 also retires the API scrape.
     if any(key not in current or current[key] == stamp for key, stamp in previous.items()
-           if expect_m4 or key != API_TARGET):
+           if (expect_m4 or key != API_TARGET) and (key != ETL_TARGET or etl_configured())):
         return False
     if not expect_m4:
         return True
@@ -209,8 +228,9 @@ def sync(source, dest):
     for name in files(source):
         if not (dest / name).exists() or (source / name).read_bytes() != (dest / name).read_bytes():
             install(source / name, dest / name)
-    if not (source / INCIDENTS).exists():
-        (dest / INCIDENTS).unlink(missing_ok=True)
+    for optional in (INCIDENTS, HEALTH):
+        if not (source / optional).exists():
+            (dest / optional).unlink(missing_ok=True)
 
 
 def manifest(root):
@@ -246,7 +266,7 @@ def update(root, container, expect_m4, restoring=False):
         pending.unlink()
         print("CHANGED: recovered interrupted deployment")
         return
-    if set(files(current)) - {INCIDENTS} != set(files(candidate)) - {INCIDENTS}:
+    if set(files(current)) - {INCIDENTS, HEALTH} != set(files(candidate)) - {INCIDENTS, HEALTH}:
         raise RuntimeError("Unexpected rule set drift; reconcile before deployment")
     unchanged = files(current) == files(candidate) and all(
         (current / p).read_bytes() == (candidate / p).read_bytes() for p in files(current)

@@ -44,9 +44,16 @@ jobs:
           docker run --rm --network=none --entrypoint /bin/promtool \
             --mount "type=bind,src=$candidate,dst=/etc/prometheus,readonly" \
             "$image" check config /etc/prometheus/prometheus.yml | tee "$RUNNER_TEMP/promtool.log"
-          for rule in host lab incidents; do
+          for rule in host lab health incidents; do
             grep -Fx "Checking /etc/prometheus/rules/$rule.yml" "$RUNNER_TEMP/promtool.log"
           done
+
+      - name: Test canonical PromQL rules and operational signals
+        run: |
+          image="$(docker compose -f infra/compose.s1.yml config --images prometheus)"
+          docker run --rm --network=none --entrypoint /bin/promtool \
+            --mount "type=bind,src=$PWD,dst=/workspace,readonly" --workdir /workspace \
+            "$image" test rules tests/prometheus/rules.test.yml
 
       - name: Test Prometheus deployment and rollback offline
         run: python3 -B -m unittest discover -s tests/infra -v

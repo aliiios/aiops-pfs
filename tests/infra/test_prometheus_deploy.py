@@ -84,6 +84,26 @@ class DeploymentTest(unittest.TestCase):
         self.assertEqual(self.rules.read_text(), "previous rules")
         self.reload.assert_called_with("existing", True)
 
+    def test_health_upgrade_failure_restores_legacy_layout(self):
+        health = self.live / d.PROM / d.HEALTH
+        health.unlink()
+        self.rules.write_text("previous M4 rules")
+        self.reload.side_effect = [RuntimeError("rejected"), None]
+        with self.assertRaisesRegex(RuntimeError, "rejected"):
+            d.deploy(self.stage, "")
+        self.assertFalse(health.exists())
+        self.assertEqual(self.rules.read_text(), "previous M4 rules")
+        self.assertEqual(self.config.read_text(), "previous config")
+
+    def test_health_upgrade_and_explicit_legacy_restore(self):
+        health = self.live / d.PROM / d.HEALTH
+        health.unlink()
+        d.deploy(self.stage, "")
+        self.assertTrue(health.exists())
+        snapshot, = self.backups.iterdir()
+        d.deploy(self.stage, snapshot.name)
+        self.assertFalse(health.exists())
+
     def test_invalid_candidate_never_activates(self):
         self.validate.side_effect = RuntimeError("invalid")
         with self.assertRaisesRegex(RuntimeError, "invalid"):
@@ -309,6 +329,31 @@ class DeploymentTest(unittest.TestCase):
 
 
 class ScrapeTest(unittest.TestCase):
+    @patch.object(d, "healthy_scrapes")
+    def test_etl_restore_retires_only_unconfigured_scrape(self, healthy):
+        app = ("app", "10.10.1.3:8081")
+        before = {app: "old", d.ETL_TARGET: "old"}
+        healthy.return_value = {app: "new"}
+        with patch.object(d, "etl_configured", return_value=False):
+            self.assertTrue(d.scrapes_ok(before, False))
+        with patch.object(d, "etl_configured", return_value=True):
+            self.assertFalse(d.scrapes_ok(before, False))
+            healthy.return_value[d.ETL_TARGET] = "old"
+            self.assertFalse(d.scrapes_ok(before, False))
+            healthy.return_value[d.ETL_TARGET] = "new"
+            self.assertTrue(d.scrapes_ok(before, False))
+
+    def test_etl_job_detection_supports_main_and_pending_pr(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(d, "LIVE", Path(tmp)):
+            path = Path(tmp) / d.PROM / d.CONFIG
+            self.assertFalse(d.etl_configured())
+            path.parent.mkdir(parents=True)
+            for name in ('etl', '"etl"', "'etl'"):
+                path.write_text('scrape_configs:\n  - job_name: ' + name + '\n')
+                self.assertTrue(d.etl_configured())
+            path.write_text('scrape_configs:\n  - job_name: aiops-api\n')
+            self.assertFalse(d.etl_configured())
+
     @patch.object(d, "api")
     def test_requires_up_fresh_scrapes_and_correct_source_identity(self, api):
         api_target = {"labels": {"job": "aiops-api", "instance": "aiops-api:8000"},
@@ -408,6 +453,26 @@ class LayoutTest(unittest.TestCase):
         self.active.pop()
         self.assertFalse(d.layout_ok(False))
 
+    def test_health_group_must_match_installed_snapshot(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(d, "LIVE", Path(tmp)):
+            health = Path(tmp) / d.PROM / d.HEALTH
+            d.install(Path(d.PROM) / d.HEALTH, health)
+            self.assertFalse(d.layout_ok(False))
+            self.groups.append({"name": "aiops-health", "rules": [
+                {"name": "aiops:" + n, "type": "recording", "health": "ok"}
+                for n in d.HEALTH_RECORDINGS]})
+            self.assertTrue(d.layout_ok(False))
+            self.groups[-1]["rules"][0]["health"] = "err"
+            self.assertFalse(d.layout_ok(False))
+
+    def test_pending_etl_scrape_layout_is_driven_by_snapshot(self):
+        with patch.object(d, "etl_configured", return_value=True):
+            self.assertFalse(d.layout_ok(False))
+            self.active.append({"labels": {"job": "etl", "instance": "etl:9108"}})
+            self.assertTrue(d.layout_ok(False))
+        with patch.object(d, "etl_configured", return_value=False):
+            self.assertFalse(d.layout_ok(False))
+
     def test_exactly_three_healthy_alerts_in_one_group(self):
         alerts = [{"name": name, "type": "alerting", "health": "ok"}
                   for name in ("AIOpsIncidentActive", "AIOpsIncidentSourceDown", "AIOpsApiDown")]
@@ -443,6 +508,9 @@ class CandidateTest(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "undiscovered"):
                 d.validate(root)
             run.return_value += "\nChecking /etc/prometheus/rules/incidents.yml"
+            with self.assertRaisesRegex(RuntimeError, "undiscovered"):
+                d.validate(root)
+            run.return_value += "\nChecking /etc/prometheus/rules/health.yml"
             self.assertEqual(d.validate(root), "test")
             self.assertIn("--pull=never", run.call_args.args)
             self.assertIn("--network=none", run.call_args.args)

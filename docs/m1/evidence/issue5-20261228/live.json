@@ -1,0 +1,507 @@
+{
+  "collected_utc": "2026-12-28T00:42:39.948672+00:00",
+  "groups": [
+    {
+      "name": "aiops-host",
+      "rules": [
+        {
+          "name": "aiops:cpu_pct",
+          "type": "recording",
+          "health": "ok",
+          "lastError": ""
+        },
+        {
+          "name": "aiops:ram_pct",
+          "type": "recording",
+          "health": "ok",
+          "lastError": ""
+        },
+        {
+          "name": "aiops:disk_pct",
+          "type": "recording",
+          "health": "ok",
+          "lastError": ""
+        },
+        {
+          "name": "aiops:net_rx_Bps",
+          "type": "recording",
+          "health": "ok",
+          "lastError": ""
+        },
+        {
+          "name": "aiops:net_tx_Bps",
+          "type": "recording",
+          "health": "ok",
+          "lastError": ""
+        },
+        {
+          "name": "aiops:net_err_ps",
+          "type": "recording",
+          "health": "ok",
+          "lastError": ""
+        },
+        {
+          "name": "aiops:uptime_s",
+          "type": "recording",
+          "health": "ok",
+          "lastError": ""
+        }
+      ]
+    },
+    {
+      "name": "aiops-lab",
+      "rules": [
+        {
+          "name": "aiops:cpu_pct",
+          "type": "recording",
+          "health": "ok",
+          "lastError": ""
+        },
+        {
+          "name": "aiops:ram_pct",
+          "type": "recording",
+          "health": "ok",
+          "lastError": ""
+        },
+        {
+          "name": "aiops:availability",
+          "type": "recording",
+          "health": "ok",
+          "lastError": ""
+        },
+        {
+          "name": "aiops:latency_ms",
+          "type": "recording",
+          "health": "ok",
+          "lastError": ""
+        },
+        {
+          "name": "aiops:err_pct",
+          "type": "recording",
+          "health": "ok",
+          "lastError": ""
+        }
+      ]
+    }
+  ],
+  "targets": [
+    {
+      "labels": {
+        "env": "lab",
+        "host_id": "s3",
+        "hostname": "node2",
+        "instance": "10.10.1.3:8081",
+        "job": "app",
+        "kind": "container",
+        "service_id": "lab-api",
+        "target_id": "s3.lab-api"
+      },
+      "health": "up",
+      "lastScrape": "2026-12-28T00:42:29.40780133Z",
+      "lastError": ""
+    },
+    {
+      "labels": {
+        "env": "lab",
+        "host_id": "s3",
+        "hostname": "node2",
+        "instance": "http://10.10.1.3:8081/health",
+        "job": "blackbox",
+        "kind": "container",
+        "service_id": "lab-api",
+        "target_id": "s3.lab-api"
+      },
+      "health": "up",
+      "lastScrape": "2026-12-28T00:42:28.941840695Z",
+      "lastError": ""
+    },
+    {
+      "labels": {
+        "env": "stable",
+        "host_id": "s1",
+        "instance": "http://prometheus:9090/-/ready",
+        "job": "blackbox",
+        "kind": "service",
+        "service_id": "prometheus",
+        "target_id": "s1.prometheus"
+      },
+      "health": "up",
+      "lastScrape": "2026-12-28T00:42:29.03412176Z",
+      "lastError": ""
+    },
+    {
+      "labels": {
+        "env": "stable",
+        "host_id": "s1",
+        "hostname": "node0",
+        "instance": "10.10.1.1:8080",
+        "job": "cadvisor"
+      },
+      "health": "up",
+      "lastScrape": "2026-12-28T00:42:27.938578225Z",
+      "lastError": ""
+    },
+    {
+      "labels": {
+        "env": "stable",
+        "host_id": "s2",
+        "hostname": "node1",
+        "instance": "10.10.1.2:8080",
+        "job": "cadvisor"
+      },
+      "health": "up",
+      "lastScrape": "2026-12-28T00:42:28.149398793Z",
+      "lastError": ""
+    },
+    {
+      "labels": {
+        "env": "lab",
+        "host_id": "s3",
+        "hostname": "node2",
+        "instance": "10.10.1.3:8080",
+        "job": "cadvisor"
+      },
+      "health": "up",
+      "lastScrape": "2026-12-28T00:42:35.420299629Z",
+      "lastError": ""
+    },
+    {
+      "labels": {
+        "env": "stable",
+        "host_id": "s2",
+        "hostname": "node1",
+        "instance": "10.10.1.2:9100",
+        "job": "node",
+        "kind": "host",
+        "target_id": "s2.host"
+      },
+      "health": "up",
+      "lastScrape": "2026-12-28T00:42:37.356880289Z",
+      "lastError": ""
+    },
+    {
+      "labels": {
+        "env": "lab",
+        "host_id": "s3",
+        "hostname": "node2",
+        "instance": "10.10.1.3:9100",
+        "job": "node",
+        "kind": "host",
+        "target_id": "s3.host"
+      },
+      "health": "up",
+      "lastScrape": "2026-12-28T00:42:24.963002396Z",
+      "lastError": ""
+    },
+    {
+      "labels": {
+        "env": "stable",
+        "host_id": "s1",
+        "hostname": "node0",
+        "instance": "10.10.1.1:9100",
+        "job": "node",
+        "kind": "host",
+        "target_id": "s1.host"
+      },
+      "health": "up",
+      "lastScrape": "2026-12-28T00:42:37.292418551Z",
+      "lastError": ""
+    },
+    {
+      "labels": {
+        "instance": "localhost:9090",
+        "job": "prometheus"
+      },
+      "health": "up",
+      "lastScrape": "2026-12-28T00:42:27.090832549Z",
+      "lastError": ""
+    }
+  ],
+  "canonical_counts": {
+    "resultType": "vector",
+    "result": [
+      {
+        "metric": {
+          "__name__": "aiops:cpu_pct",
+          "target_id": "s3.host"
+        },
+        "value": [
+          1798418559.991,
+          "1"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "aiops:cpu_pct",
+          "target_id": "s1.host"
+        },
+        "value": [
+          1798418559.991,
+          "1"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "aiops:cpu_pct",
+          "target_id": "s2.host"
+        },
+        "value": [
+          1798418559.991,
+          "1"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "aiops:ram_pct",
+          "target_id": "s3.host"
+        },
+        "value": [
+          1798418559.991,
+          "1"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "aiops:ram_pct",
+          "target_id": "s1.host"
+        },
+        "value": [
+          1798418559.991,
+          "1"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "aiops:ram_pct",
+          "target_id": "s2.host"
+        },
+        "value": [
+          1798418559.991,
+          "1"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "aiops:disk_pct",
+          "target_id": "s3.host"
+        },
+        "value": [
+          1798418559.991,
+          "1"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "aiops:disk_pct",
+          "target_id": "s1.host"
+        },
+        "value": [
+          1798418559.991,
+          "1"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "aiops:disk_pct",
+          "target_id": "s2.host"
+        },
+        "value": [
+          1798418559.991,
+          "1"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "aiops:net_rx_Bps",
+          "target_id": "s3.host"
+        },
+        "value": [
+          1798418559.991,
+          "1"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "aiops:net_rx_Bps",
+          "target_id": "s1.host"
+        },
+        "value": [
+          1798418559.991,
+          "1"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "aiops:net_rx_Bps",
+          "target_id": "s2.host"
+        },
+        "value": [
+          1798418559.991,
+          "1"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "aiops:net_tx_Bps",
+          "target_id": "s3.host"
+        },
+        "value": [
+          1798418559.991,
+          "1"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "aiops:net_tx_Bps",
+          "target_id": "s1.host"
+        },
+        "value": [
+          1798418559.991,
+          "1"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "aiops:net_tx_Bps",
+          "target_id": "s2.host"
+        },
+        "value": [
+          1798418559.991,
+          "1"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "aiops:net_err_ps",
+          "target_id": "s3.host"
+        },
+        "value": [
+          1798418559.991,
+          "1"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "aiops:net_err_ps",
+          "target_id": "s1.host"
+        },
+        "value": [
+          1798418559.991,
+          "1"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "aiops:net_err_ps",
+          "target_id": "s2.host"
+        },
+        "value": [
+          1798418559.991,
+          "1"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "aiops:uptime_s",
+          "target_id": "s3.host"
+        },
+        "value": [
+          1798418559.991,
+          "1"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "aiops:uptime_s",
+          "target_id": "s1.host"
+        },
+        "value": [
+          1798418559.991,
+          "1"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "aiops:uptime_s",
+          "target_id": "s2.host"
+        },
+        "value": [
+          1798418559.991,
+          "1"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "aiops:cpu_pct",
+          "target_id": "s3.lab-api"
+        },
+        "value": [
+          1798418559.991,
+          "1"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "aiops:ram_pct",
+          "target_id": "s3.lab-api"
+        },
+        "value": [
+          1798418559.991,
+          "1"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "aiops:availability",
+          "target_id": "s3.lab-api"
+        },
+        "value": [
+          1798418559.991,
+          "1"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "aiops:latency_ms",
+          "target_id": "s3.lab-api"
+        },
+        "value": [
+          1798418559.991,
+          "1"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "aiops:err_pct",
+          "target_id": "s3.lab-api"
+        },
+        "value": [
+          1798418559.991,
+          "1"
+        ]
+      }
+    ]
+  },
+  "etl_up": {
+    "resultType": "vector",
+    "result": []
+  },
+  "operational": {
+    "resultType": "vector",
+    "result": []
+  },
+  "m4_source": {
+    "resultType": "vector",
+    "result": []
+  },
+  "etl_direct": {
+    "rc": 0,
+    "gauges": [
+      "aiops_etl_postgresql_up 1",
+      "aiops_etl_prometheus_up 1",
+      "aiops_etl_cursor_freshness_seconds 40.10537338256836",
+      "aiops_etl_ingestion_lag_seconds 0.0",
+      "aiops_etl_stale 0"
+    ]
+  }
+}

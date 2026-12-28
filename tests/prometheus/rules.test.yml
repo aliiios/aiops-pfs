@@ -1,0 +1,455 @@
+# Deterministic tests of real recording and M4 alert rules.
+rule_files:
+- ../../monitoring/prometheus/rules/host.yml
+- ../../monitoring/prometheus/rules/lab.yml
+- ../../monitoring/prometheus/rules/health.yml
+- ../../alerts/rules/incidents.yml
+evaluation_interval: 15s
+tests:
+- name: Host v1 features with CPU and network counter resets
+  interval: 15s
+  input_series:
+  - series: up{job="node",target_id="s1.host",host_id="s1",hostname="node0",kind="host",env="stable"}
+    values: 1 1 1 1 1
+  - &id001
+    series: node_cpu_seconds_total{job="node",mode="idle",cpu="0",target_id="s1.host",host_id="s1",hostname="node0",kind="host",env="stable"}
+    values: 0 11.25 0 11.25 22.5
+  - &id002
+    series: node_memory_MemAvailable_bytes{job="node",target_id="s1.host",host_id="s1",hostname="node0",kind="host",env="stable"}
+    values: 50 50 50 50 50
+  - &id003
+    series: node_memory_MemTotal_bytes{job="node",target_id="s1.host",host_id="s1",hostname="node0",kind="host",env="stable"}
+    values: 100 100 100 100 100
+  - &id004
+    series: node_filesystem_avail_bytes{job="node",mountpoint="/srv/aiops",target_id="s1.host",host_id="s1",hostname="node0",kind="host",env="stable"}
+    values: 80 80 80 80 80
+  - &id005
+    series: node_filesystem_size_bytes{job="node",mountpoint="/srv/aiops",target_id="s1.host",host_id="s1",hostname="node0",kind="host",env="stable"}
+    values: 100 100 100 100 100
+  - &id006
+    series: node_boot_time_seconds{job="node",target_id="s1.host",host_id="s1",hostname="node0",kind="host",env="stable"}
+    values: 0 0 0 0 0
+  - &id007
+    series: node_network_receive_bytes_total{job="node",device="enp6s0f0",target_id="s1.host",host_id="s1",hostname="node0",kind="host",env="stable"}
+    values: 0 45 0 45 90
+  - &id008
+    series: node_network_transmit_bytes_total{job="node",device="enp6s0f0",target_id="s1.host",host_id="s1",hostname="node0",kind="host",env="stable"}
+    values: 0 90 0 90 180
+  - &id009
+    series: node_network_receive_errs_total{job="node",device="enp6s0f0",target_id="s1.host",host_id="s1",hostname="node0",kind="host",env="stable"}
+    values: 0 45 0 45 90
+  - &id010
+    series: node_network_transmit_errs_total{job="node",device="enp6s0f0",target_id="s1.host",host_id="s1",hostname="node0",kind="host",env="stable"}
+    values: 0 0 0 0 0
+  promql_expr_test:
+  - expr: aiops:cpu_pct{target_id="s1.host",host_id="s1",hostname="node0",kind="host",env="stable"}
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:cpu_pct",target_id="s1.host",host_id="s1",hostname="node0",kind="host",env="stable"}'
+      value: 50
+  - expr: aiops:ram_pct{target_id="s1.host",host_id="s1",hostname="node0",kind="host",env="stable"}
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:ram_pct",target_id="s1.host",host_id="s1",hostname="node0",kind="host",env="stable"}'
+      value: 50
+  - expr: aiops:net_rx_Bps{target_id="s1.host",host_id="s1",hostname="node0",kind="host",env="stable"}
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:net_rx_Bps",target_id="s1.host",host_id="s1",hostname="node0",kind="host",env="stable"}'
+      value: 2
+  - expr: aiops:net_tx_Bps{target_id="s1.host",host_id="s1",hostname="node0",kind="host",env="stable"}
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:net_tx_Bps",target_id="s1.host",host_id="s1",hostname="node0",kind="host",env="stable"}'
+      value: 4
+  - expr: aiops:net_err_ps{target_id="s1.host",host_id="s1",hostname="node0",kind="host",env="stable"}
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:net_err_ps",target_id="s1.host",host_id="s1",hostname="node0",kind="host",env="stable"}'
+      value: 2
+  - expr: aiops:uptime_s{target_id="s1.host",host_id="s1",hostname="node0",kind="host",env="stable"}
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:uptime_s",target_id="s1.host",host_id="s1",hostname="node0",kind="host",env="stable"}'
+      value: 60
+  - expr: abs(aiops:disk_pct - 20) < bool 0.000001
+    eval_time: 1m
+    exp_samples:
+    - labels: '{target_id="s1.host",host_id="s1",hostname="node0",kind="host",env="stable"}'
+      value: 1
+- name: Failed host scrape suppresses all feature values despite cached gauges
+  interval: 15s
+  input_series:
+  - series: up{job="node",target_id="s1.host",host_id="s1",hostname="node0",kind="host",env="stable"}
+    values: 0 0 0 0 0
+  - *id001
+  - *id002
+  - *id003
+  - *id004
+  - *id005
+  - *id006
+  - *id007
+  - *id008
+  - *id009
+  - *id010
+  promql_expr_test:
+  - expr: aiops:cpu_pct
+    eval_time: 1m
+    exp_samples: []
+  - expr: aiops:ram_pct
+    eval_time: 1m
+    exp_samples: []
+  - expr: aiops:disk_pct
+    eval_time: 1m
+    exp_samples: []
+  - expr: aiops:net_rx_Bps
+    eval_time: 1m
+    exp_samples: []
+  - expr: aiops:net_tx_Bps
+    eval_time: 1m
+    exp_samples: []
+  - expr: aiops:net_err_ps
+    eval_time: 1m
+    exp_samples: []
+  - expr: aiops:uptime_s
+    eval_time: 1m
+    exp_samples: []
+- name: Lab quota normalization and reset-safe real HTTP errors
+  interval: 15s
+  input_series:
+  - &id020
+    series: up{job="cadvisor",host_id="s3"}
+    values: 1 1 1 1 1
+  - &id021
+    series: up{job="app",target_id="s3.lab-api"}
+    values: 1 1 1 1 1
+  - &id022
+    series: up{job="blackbox",target_id="s3.lab-api"}
+    values: 1 1 1 1 1
+  - &id011
+    series: container_cpu_usage_seconds_total{job="cadvisor",host_id="s3",id="/lab",container_label_com_docker_compose_project="aiops-s3",container_label_com_docker_compose_service="lab-api",cpu="total"}
+    values: 0 11.25 0 11.25 22.5
+  - &id012
+    series: container_spec_cpu_quota{job="cadvisor",host_id="s3",id="/lab",container_label_com_docker_compose_project="aiops-s3",container_label_com_docker_compose_service="lab-api"}
+    values: 100000 100000 100000 100000 100000
+  - &id013
+    series: container_spec_cpu_period{job="cadvisor",host_id="s3",id="/lab",container_label_com_docker_compose_project="aiops-s3",container_label_com_docker_compose_service="lab-api"}
+    values: 100000 100000 100000 100000 100000
+  - &id014
+    series: container_memory_working_set_bytes{job="cadvisor",host_id="s3",id="/lab",container_label_com_docker_compose_project="aiops-s3",container_label_com_docker_compose_service="lab-api"}
+    values: 50 50 50 50 50
+  - &id015
+    series: container_spec_memory_limit_bytes{job="cadvisor",host_id="s3",id="/lab",container_label_com_docker_compose_project="aiops-s3",container_label_com_docker_compose_service="lab-api"}
+    values: 100 100 100 100 100
+  - &id016
+    series: app_requests_total{job="app",target_id="s3.lab-api"}
+    values: 0 450 0 450 900
+  - &id017
+    series: app_errors_total{job="app",target_id="s3.lab-api"}
+    values: 0 45 0 45 90
+  - &id018
+    series: probe_success{job="blackbox",target_id="s3.lab-api"}
+    values: 1 1 1 1 1
+  - &id019
+    series: probe_duration_seconds{job="blackbox",target_id="s3.lab-api"}
+    values: 0.02 0.02 0.02 0.02 0.02
+  promql_expr_test:
+  - expr: aiops:cpu_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:cpu_pct",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 50
+  - expr: aiops:ram_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:ram_pct",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 50
+  - expr: aiops:err_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:err_pct",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 10
+  - expr: aiops:availability{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:availability",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 1
+  - expr: aiops:latency_ms{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:latency_ms",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 20
+- name: Stopped or absent exporters never fabricate healthy lab features
+  interval: 15s
+  input_series:
+  - series: up{job="cadvisor",host_id="s3"}
+    values: 0 0 0 0 0
+  - series: up{job="app",target_id="s3.lab-api"}
+    values: 0 0 0 0 0
+  - series: up{job="blackbox",target_id="s3.lab-api"}
+    values: 0 0 0 0 0
+  - *id011
+  - *id012
+  - *id013
+  - *id014
+  - *id015
+  - *id016
+  - *id017
+  - *id018
+  - *id019
+  promql_expr_test:
+  - expr: aiops:cpu_pct
+    eval_time: 1m
+    exp_samples: []
+  - expr: aiops:ram_pct
+    eval_time: 1m
+    exp_samples: []
+  - expr: aiops:err_pct
+    eval_time: 1m
+    exp_samples: []
+  - expr: aiops:availability
+    eval_time: 1m
+    exp_samples: []
+  - expr: aiops:latency_ms
+    eval_time: 1m
+    exp_samples: []
+- name: Zero traffic leaves error ratio absent but zero availability is a real outage
+  interval: 15s
+  input_series:
+  - *id020
+  - *id021
+  - *id022
+  - *id011
+  - *id012
+  - *id013
+  - *id014
+  - *id015
+  - series: app_requests_total{job="app",target_id="s3.lab-api"}
+    values: 0 0 0 0 0
+  - series: app_errors_total{job="app",target_id="s3.lab-api"}
+    values: 0 0 0 0 0
+  - series: probe_success{job="blackbox",target_id="s3.lab-api"}
+    values: 0 0 0 0 0
+  - *id019
+  promql_expr_test:
+  - expr: aiops:err_pct
+    eval_time: 1m
+    exp_samples: []
+  - expr: aiops:availability{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:availability",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 0
+- name: Expected discovery missing versus failed scrape
+  interval: 15s
+  input_series:
+  - series: up{job="node",target_id="s1.host"}
+    values: 0 0 0 0 0
+  - series: up{job="node",target_id="s2.host"}
+    values: 1 1 stale _ _
+  promql_expr_test:
+  - expr: aiops:target_health{target_id="s1.host"}
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:target_health",target_id="s1.host"}'
+      value: 0
+  - expr: aiops:target_absent{target_id="s1.host"}
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:target_absent",target_id="s1.host"}'
+      value: 0
+  - expr: aiops:target_absent{target_id="s2.host"}
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:target_absent",target_id="s2.host"}'
+      value: 1
+  - expr: aiops:target_health{target_id="s2.host"}
+    eval_time: 1m
+    exp_samples: []
+  - expr: aiops:target_absent{target_id="s1.etl"}
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:target_absent",target_id="s1.etl"}'
+      value: 1
+- name: Known ETL dependency health and legitimate zero backlog
+  interval: 15s
+  input_series:
+  - &id023
+    series: up{job="etl",target_id="s1.etl"}
+    values: 1 1 1 1 1
+  - &id027
+    series: aiops_etl_postgresql_up{job="etl",target_id="s1.etl"}
+    values: 1 1 1 1 1
+  - &id025
+    series: aiops_etl_prometheus_up{job="etl",target_id="s1.etl"}
+    values: 1 1 1 1 1
+  - &id028
+    series: aiops_etl_ingestion_lag_seconds{job="etl",target_id="s1.etl"}
+    values: 0 0 0 0 0
+  - &id026
+    series: aiops_etl_cursor_freshness_seconds{job="etl",target_id="s1.etl"}
+    values: 18 18 18 18 18
+  - &id024
+    series: aiops_etl_stale{job="etl",target_id="s1.etl"}
+    values: 0 0 0 0 0
+  promql_expr_test:
+  - expr: aiops:etl_dependencies_healthy{target_id="s1.etl"}
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:etl_dependencies_healthy",target_id="s1.etl"}'
+      value: 1
+  - expr: aiops:etl_lag_s{target_id="s1.etl"}
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:etl_lag_s",target_id="s1.etl"}'
+      value: 0
+  - expr: aiops:etl_cursor_age_s{target_id="s1.etl"}
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:etl_cursor_age_s",target_id="s1.etl"}'
+      value: 18
+  - expr: aiops:etl_stale{target_id="s1.etl"}
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:etl_stale",target_id="s1.etl"}'
+      value: 0
+- name: Unknown ETL sentinels stay missing
+  interval: 15s
+  input_series:
+  - *id023
+  - series: aiops_etl_postgresql_up{job="etl",target_id="s1.etl"}
+    values: -1 -1 -1 -1 -1
+  - series: aiops_etl_prometheus_up{job="etl",target_id="s1.etl"}
+    values: -1 -1 -1 -1 -1
+  - series: aiops_etl_ingestion_lag_seconds{job="etl",target_id="s1.etl"}
+    values: -1 -1 -1 -1 -1
+  - series: aiops_etl_cursor_freshness_seconds{job="etl",target_id="s1.etl"}
+    values: -1 -1 -1 -1 -1
+  - *id024
+  promql_expr_test:
+  - expr: aiops:etl_dependencies_healthy
+    eval_time: 1m
+    exp_samples: []
+  - expr: aiops:etl_lag_s
+    eval_time: 1m
+    exp_samples: []
+  - expr: aiops:etl_cursor_age_s
+    eval_time: 1m
+    exp_samples: []
+- name: ETL stale lag and dependency failure remain observable
+  interval: 15s
+  input_series:
+  - *id023
+  - series: aiops_etl_postgresql_up{job="etl",target_id="s1.etl"}
+    values: 0 0 0 0 0
+  - *id025
+  - series: aiops_etl_ingestion_lag_seconds{job="etl",target_id="s1.etl"}
+    values: 120 120 120 120 120
+  - *id026
+  - series: aiops_etl_stale{job="etl",target_id="s1.etl"}
+    values: 1 1 1 1 1
+  promql_expr_test:
+  - expr: aiops:etl_dependencies_healthy{target_id="s1.etl"}
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:etl_dependencies_healthy",target_id="s1.etl"}'
+      value: 0
+  - expr: aiops:etl_lag_s{target_id="s1.etl"}
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:etl_lag_s",target_id="s1.etl"}'
+      value: 120
+  - expr: aiops:etl_stale{target_id="s1.etl"}
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:etl_stale",target_id="s1.etl"}'
+      value: 1
+- name: ETL down suppresses cached operational gauges
+  interval: 15s
+  input_series:
+  - series: up{job="etl",target_id="s1.etl"}
+    values: 0 0 0 0 0
+  - *id027
+  - *id025
+  - *id028
+  - *id026
+  - *id024
+  promql_expr_test:
+  - expr: aiops:etl_dependencies_healthy
+    eval_time: 1m
+    exp_samples: []
+  - expr: aiops:etl_lag_s
+    eval_time: 1m
+    exp_samples: []
+  - expr: aiops:etl_cursor_age_s
+    eval_time: 1m
+    exp_samples: []
+  - expr: aiops:etl_stale
+    eval_time: 1m
+    exp_samples: []
+- name: M4 source and API failures keep distinct alerts
+  interval: 15s
+  input_series:
+  - series: up{job="aiops-api",target_id="s1.aiops-api"}
+    values: 0 0 0 0 0
+  - series: aiops_source_up{job="aiops-api",target_id="s1.aiops-api"}
+    values: 0 0 0 0 0
+  alert_rule_test:
+  - eval_time: 1m
+    alertname: AIOpsApiDown
+    exp_alerts:
+    - exp_labels:
+        job: aiops-api
+        target_id: s1.aiops-api
+        severity: critical
+        source: prometheus
+      exp_annotations:
+        summary: API AIOps injoignable
+        description: 'Prometheus ne peut plus lire /metrics : l''etat des incidents
+          est INCONNU.'
+  - eval_time: 1m
+    alertname: AIOpsIncidentSourceDown
+    exp_alerts:
+    - exp_labels:
+        job: aiops-api
+        target_id: s1.aiops-api
+        severity: critical
+        source: aiops-api
+      exp_annotations:
+        summary: Source des incidents illisible
+        description: 'L''API M4 ne peut pas lire une source valide : l''etat des incidents
+          est INCONNU (ce n''est pas une guerison).'
+- name: M4 active incident retains affected target
+  interval: 15s
+  input_series:
+  - series: aiops_incident_active{target_id="s3.lab-api",type="availability",severity="critical"}
+    values: 1 1 1 1 1
+  alert_rule_test:
+  - eval_time: 1m
+    alertname: AIOpsIncidentActive
+    exp_alerts:
+    - exp_labels:
+        target_id: s3.lab-api
+        type: availability
+        severity: critical
+        source: aiops-worker
+      exp_annotations:
+        summary: Incident availability actif sur s3.lab-api
+        description: 'Incident AIOps ouvert ou en etat UNKNOWN (severite critical).
+          Details : GET /api/v1/incidents?target_id=s3.lab-api'
+- name: Undiscovered targets produce absence signals and no feature zeros
+  interval: 15s
+  input_series: []
+  promql_expr_test:
+  - expr: '{__name__=~"aiops:(cpu_pct|ram_pct|disk_pct|net_rx_Bps|net_tx_Bps|net_err_ps|uptime_s|availability|latency_ms|err_pct)"}'
+    eval_time: 1m
+    exp_samples: []
+  - expr: aiops:target_health
+    eval_time: 1m
+    exp_samples: []
+  - expr: aiops:target_absent{target_id="s3.lab-api"}
+    eval_time: 1m
+    exp_samples:
+    - labels: aiops:target_absent{target_id="s3.lab-api"}
+      value: 1
+fuzzy_compare: true
