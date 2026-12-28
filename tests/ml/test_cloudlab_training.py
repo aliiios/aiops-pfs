@@ -370,3 +370,183 @@ def test_invalid_release_identifier(tmp_path):
             None,
             {},
         )
+
+
+def test_scientific_anomaly_comparison(training, validation):
+    from ml.eval.cloudlab_evaluation import evaluate_cloudlab_anomalies
+    from ml.src.config import load_baseline_config
+
+    fitted = fit_cloudlab_training(training)
+    calibrated = calibrate_cloudlab_models(fitted, validation)
+
+    config = load_baseline_config("ml/configs/baselines.json")
+
+    report = evaluate_cloudlab_anomalies(
+        validation,
+        fitted,
+        calibrated,
+        config,
+    )
+
+    assert report["common_support_windows"] == len(validation)
+
+    static = report["method_specific"]["static"]
+
+    assert static["tp"] == 2
+    assert static["tn"] == 2
+    assert static["fp"] == 0
+    assert static["fn"] == 0
+    assert static["f1"] == pytest.approx(1.0)
+
+
+def test_unavailable_mad_reported_as_unknown(training, validation):
+    from ml.eval.cloudlab_evaluation import evaluate_cloudlab_anomalies
+    from ml.src.config import load_baseline_config
+
+    fitted = fit_cloudlab_training(training)
+    calibrated = calibrate_cloudlab_models(fitted, validation)
+
+    fitted = replace(fitted, mad_baselines={})
+
+    report = evaluate_cloudlab_anomalies(
+        validation,
+        fitted,
+        calibrated,
+        load_baseline_config("ml/configs/baselines.json"),
+    )
+
+    assert report["method_specific"]["mad"]["unknown"] == len(validation)
+    assert report["method_specific"]["mad"]["coverage"] == 0
+    assert report["common_support_windows"] == 0
+
+
+def test_false_positive_rate():
+    from ml.eval.cloudlab_evaluation import summarize_anomalies
+
+    report = summarize_anomalies(
+        [0, 0, 0, 0],
+        [False, False, True, None],
+    )
+
+    assert report["fp"] == 1
+    assert report["tn"] == 2
+    assert report["unknown"] == 1
+
+    assert report["false_positives_per_observed_normal_hour"] == pytest.approx(20.0)
+
+
+def test_episode_detection_delay():
+    from ml.eval.cloudlab_evaluation import detection_delays
+
+    examples = tuple(
+        make_example("s1.host", index, anomaly=True) for index in (0, 1, 3, 5)
+    )
+
+    report = detection_delays(
+        examples,
+        [False, True, None, False],
+    )
+
+    assert report["detected_episodes"] == 1
+    assert report["unassessable_episodes"] == 1
+    assert report["missed_episodes"] == 1
+    assert report["delays_s"] == [60.0]
+
+
+def make_disk_sequence():
+    examples = []
+
+    for index in range(11):
+        item = make_example("s1.host", index)
+        metrics = dict(item.window.metrics)
+        metrics["disk_pct"] = 60.0 + index * 2
+
+        examples.append(
+            replace(
+                item,
+                window=replace(item.window, metrics=metrics),
+            )
+        )
+
+    return tuple(examples)
+
+
+def test_linear_forecast_beats_persistence():
+    from ml.eval.cloudlab_evaluation import evaluate_cloudlab_forecasts
+    from ml.src.forecasting import ForecastConfig
+
+    report = evaluate_cloudlab_forecasts(
+        make_disk_sequence(),
+        ForecastConfig(),
+        partition="validation",
+    )
+
+    linear = report["linear"]["forecast_metrics"]
+    persistence = report["persistence"]["forecast_metrics"]
+
+    assert linear["evaluated"] == 1
+    assert persistence["evaluated"] == 1
+
+    assert linear["mae"] == pytest.approx(0.0)
+    assert persistence["mae"] == pytest.approx(10.0)
+
+    warning = report["linear"]["early_warning_segments"][0]
+
+    assert warning["detected_crossings"] == 1
+    assert warning["lead_times_s"] == (300.0,)
+
+
+def test_forecast_does_not_cross_temporal_gap():
+    from ml.eval.cloudlab_evaluation import evaluate_cloudlab_forecasts
+    from ml.src.forecasting import ForecastConfig
+
+    examples = make_disk_sequence()
+
+    report = evaluate_cloudlab_forecasts(
+        examples[:5] + examples[6:],
+        ForecastConfig(),
+        partition="validation",
+    )
+
+    for method in ("linear", "persistence"):
+        assert report[method]["forecast_metrics"]["candidates"] == 0
+
+
+def test_forecast_does_not_cross_phase_boundary():
+    from ml.eval.cloudlab_evaluation import evaluate_cloudlab_forecasts
+    from ml.src.forecasting import ForecastConfig
+
+    examples = tuple(
+        item
+        if index < 6
+        else replace(
+            item,
+            phase="fault",
+            label="anomaly",
+        )
+        for index, item in enumerate(make_disk_sequence())
+    )
+
+    report = evaluate_cloudlab_forecasts(
+        examples,
+        ForecastConfig(),
+        partition="validation",
+    )
+
+    for method in ("linear", "persistence"):
+        assert report[method]["forecast_metrics"]["candidates"] == 0
+
+
+def test_eda_excludes_test_partition(training, validation):
+    from ml.eval.cloudlab_eda import development_eda
+
+    report = development_eda(training, validation)
+
+    assert set(report) == {"train", "validation"}
+
+    host = report["train"]["s1.host"]
+
+    assert host["windows"] == 8
+    assert host["statistics"]["cpu_pct"]["mean"] == pytest.approx(23.5)
+    assert host["statistics"]["disk_pct"]["constant"]
+    assert host["correlations"]["disk_pct"]["cpu_pct"] is None
