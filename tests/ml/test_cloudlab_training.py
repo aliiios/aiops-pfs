@@ -184,3 +184,189 @@ def test_empty_validation_rejected(training):
 
     with pytest.raises(ValueError, match="Empty validation"):
         calibrate_cloudlab_models(fitted, ())
+
+
+def test_candidate_artifacts_verified(
+    training,
+    validation,
+    tmp_path,
+):
+    import json
+
+    from ml.src.model_artifacts import file_sha256, load_verified_model
+    from ml.src.model_registry import load_model_registry
+    from ml.train.prepare_cloudlab_release import publish_candidate
+
+    fitted = fit_cloudlab_training(training)
+    calibrated = calibrate_cloudlab_models(fitted, validation)
+
+    output = tmp_path / "candidate-v1"
+
+    provenance = {
+        "dataset_version": "unit-test-fixture",
+        "dataset_manifest_sha256": "a" * 64,
+        "source_commit": "b" * 40,
+    }
+
+    publish_candidate(
+        output,
+        "test-v1",
+        fitted,
+        calibrated,
+        provenance,
+    )
+
+    registry_path = output / "candidate-registry.json"
+    registry = json.loads(registry_path.read_text())
+
+    assert registry["status"] == "cloudlab_candidate"
+    assert len(registry["isolation_forest_models"]) == 2
+    assert len(registry["mad_models"]) == 2
+
+    for entry in registry["isolation_forest_models"]:
+        artifact = output / entry["artifact"]
+        manifest = output / entry["manifest"]
+
+        assert file_sha256(manifest) == entry["manifest_sha256"]
+
+        metadata = json.loads(manifest.read_text())
+
+        assert metadata["status"] == "cloudlab_candidate"
+        assert metadata["provenance"] == provenance
+
+        model = load_verified_model(artifact, manifest)
+        assert model.model.feature_names == FEATURE_NAMES[entry["profile"]]
+
+    assert output.stat().st_mode & 0o777 == 0o700
+
+    for path in output.iterdir():
+        assert path.stat().st_mode & 0o777 == 0o600
+
+    with pytest.raises(ValueError, match="validated CloudLab"):
+        load_model_registry(registry_path)
+
+
+def test_candidate_cannot_overwrite(tmp_path):
+    from ml.train.prepare_cloudlab_release import publish_candidate
+
+    output = tmp_path / "existing"
+    output.mkdir()
+
+    sentinel = output / "existing.txt"
+    sentinel.write_text("preserve")
+
+    with pytest.raises(FileExistsError):
+        publish_candidate(
+            output,
+            "test-v1",
+            None,
+            None,
+            {},
+        )
+
+    assert sentinel.read_text() == "preserve"
+
+
+def test_failed_candidate_publication_cleanup(
+    training,
+    validation,
+    tmp_path,
+    monkeypatch,
+):
+    from ml.train.prepare_cloudlab_release import publish_candidate
+
+    fitted = fit_cloudlab_training(training)
+    calibrated = calibrate_cloudlab_models(fitted, validation)
+
+    def fail(*args, **kwargs):
+        raise RuntimeError("Simulated artifact failure")
+
+    monkeypatch.setattr(
+        "ml.train.prepare_cloudlab_release.load_verified_model",
+        fail,
+    )
+
+    output = tmp_path / "failed-candidate"
+
+    with pytest.raises(RuntimeError, match="Simulated"):
+        publish_candidate(
+            output,
+            "test-v1",
+            fitted,
+            calibrated,
+            {},
+        )
+
+    assert not output.exists()
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_unapproved_manifest_rejected(tmp_path):
+    from ml.train.prepare_cloudlab_release import load_approved_dataset
+
+    (tmp_path / "manifest.json").write_text("{}")
+
+    with pytest.raises(ValueError, match="SHA-256"):
+        load_approved_dataset(tmp_path, "a" * 64)
+
+
+@pytest.mark.parametrize(
+    "scenario",
+    ["healthy_variable", "cpu_pressure", None],
+)
+def test_candidate_training_scenario_policy(
+    tmp_path,
+    monkeypatch,
+    scenario,
+):
+    import hashlib
+    import json
+
+    from ml.src.dataset_validation import VerifiedDataset
+    from ml.train.prepare_cloudlab_release import load_approved_dataset
+
+    example = make_example("s1.host", 0)
+
+    manifest = {
+        "runs": [
+            {
+                "run_id": example.run_id,
+                "scenario": scenario,
+            }
+        ]
+    }
+
+    payload = json.dumps(manifest).encode()
+    digest = hashlib.sha256(payload).hexdigest()
+
+    (tmp_path / "manifest.json").write_bytes(payload)
+
+    dataset = VerifiedDataset(
+        "fixture",
+        digest,
+        {"train": (example,)},
+    )
+
+    monkeypatch.setattr(
+        "ml.train.prepare_cloudlab_release.load_verified_dataset",
+        lambda _root: dataset,
+    )
+
+    if scenario == "healthy_variable":
+        assert load_approved_dataset(tmp_path, digest) is dataset
+    else:
+        with pytest.raises(ValueError, match="Unapproved training"):
+            load_approved_dataset(tmp_path, digest)
+
+
+def test_invalid_release_identifier(tmp_path):
+    from ml.train.prepare_cloudlab_release import publish_candidate
+
+    with pytest.raises(ValueError, match="Invalid release"):
+        publish_candidate(
+            tmp_path / "candidate",
+            "../invalid",
+            None,
+            None,
+            {},
+        )
