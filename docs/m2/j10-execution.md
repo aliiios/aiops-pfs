@@ -83,3 +83,18 @@ dans des fenêtres contiguës. Confirmer la version et le hash manifest puis
 utiliser le [transfert coordonné S1/S2](datasets.md#13-secure-delivery-to-m3).
 Le destinataire vérifie les checksums avant mise à disposition du dossier.
 Aucune opération ne réécrit le candidat immuable existant.
+
+## Élargissement du train après #84
+
+Le brouillon train contient 16 candidats pour 945 fenêtres potentielles.
+Les 14 ajouts proviennent des runs de #84 qui se terminent au plus tard
+à la borne train existante du 21 décembre à 15:00 UTC. Les 145 candidats
+restants ne sont pas réaffectés. La fin validation du 26 décembre à
+20:30 UTC, l’embargo 660 s, les quatre UUID held-out et l’exclusion CF6C
+sont préservés. Les brouillons validation et test restent identiques.
+Aucun UUID de la cohorte #84 ne figure dans le catalogue formel.
+
+[Preuve #84](evidence/healthy-candidates-pr84-20261227.json) et
+[plan d’import distinct #87](import-plan-pr87-20261228.md). Les fenêtres
+persistées de #84 portent sur la cohorte présélectionnée pour sa couverture.
+Le p95 opérationnel reste à mesurer sur un intervalle sain fixé à l’avance.

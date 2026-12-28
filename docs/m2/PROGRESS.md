@@ -1,5 +1,25 @@
 # PFS AIOps M2 — suivi de conformité Niveau 1
 
+## Reprise incrémentale — 2026-12-28 UTC
+
+- #77 bf03c20 APPROVE https://github.com/aliiios/aiops-pfs/pull/77#pullrequestreview-6525404664. Tests transport 11/11, smoke root local 1/1, unités vérifiées, fusion propre et #74/#75 préservées. One-shot réel après accord.
+- #82 59195d9 REQUEST_CHANGES https://github.com/aliiios/aiops-pfs/pull/82#pullrequestreview-6525410634. Conflit résolu, 34/34 tests, promtool 3 fichiers. Runbook encore inexact sur reload/rollback.
+- #86 323767d APPROVE documentation https://github.com/aliiios/aiops-pfs/pull/86#pullrequestreview-6525415649. 4 checksums, 13 hashes source, 81/16/21 sondes rapprochées. Isolation lab et budgets mesurés restent ouverts.
+- #88 d7c0de3 REQUEST_CHANGES https://github.com/aliiios/aiops-pfs/pull/88#pullrequestreview-6525420414. PromQL et contrat v1 passent, config #82 combinée quatre fichiers. Reproduction : scrapes_ok accepte ETL configuré DOWN si absent des deux listes de scrapes sains.
+- #84 fusionnée, preuves précédentes réutilisées. 16 candidats train (14 ajouts), 945 fenêtres potentielles à bornes constantes. Zéro candidat #84 au catalogue formel. Aucun changement validations/test/held-out ni approbation.
+- #84 : élargissement maintenu au stade brouillon. #87 : 38/38 hashes S3 et 5/5 métadonnées start/finish conformes; SQL READ ONLY, 0/5 présents. Plan préparé sans écriture.
+- #87 : 5 checksums de preuve et 38 artefacts S3 concordants. PostgreSQL
+  READ ONLY à 02:58 UTC : 0 des 5 UUID en base, 237/237 fenêtres saines
+  et 0/4 fenêtres fault valides pour container_failure. Aucune écriture.
+  [Lot exact et plan transactionnel](import-plan-pr87-20261228.md).
+- #13 et #16 restent ouvertes. #80, #81 et #84 sont fusionnées. Les
+  [tests opératoires après déploiement](m1-validation-post-deploiement.md)
+  attendent coordination. Isolation et quotas restent à mesurer.
+  Pour J10, coordonner les approbations M2 après validation des
+  preuves M1/M3 et les collectes host/réseau/disque/interruption.
+  La portée couverture saine et le p95 sur des runs présélectionnés
+  restent à valider avec les nouvelles séries. CloudLab en lecture seule.
+
 ## Préparation J10 et soutenance — 2026-12-27
 
 - Branche locale `docs/m2-j10-demo`, basée sur `c47b17a`. #81 reste

@@ -13,7 +13,7 @@
       "run_start_utc": "2026-12-20T22:37:57Z",
       "run_end_utc": "2026-12-20T23:37:58Z",
       "observed_config_hash": "0d1e5697f3394b91117ad2e17b3f69ec3346404f646d4b7e097d2e36531f6f90",
-      "candidate_evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/b160bfb5427d4d060492edde36f34f52e168f6ab/docs/m1/scenario-evidence/2026-12-27/manifest.json#run=082a30d6-948d-4ea1-89d4-dde9f11053a3",
+      "candidate_evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/73ca3034050a5002f2b0647deb40d7785e0e100d/docs/m1/evidence/healthy-run-scrape-coverage-20261227.csv",
       "proposed_label": "normal",
       "proposed_phases": [],
       "potential_windows": {
@@ -23,7 +23,64 @@
       "decisions_pending": [
         "M1: validate target, run and UTC phase evidence",
         "M2: record approval after verification"
-      ]
+      ],
+      "corroborating_coverage": {
+        "valid_persisted_windows": 59,
+        "expected_complete_windows": 59,
+        "recording_rule_sample_coverage_pct": 100.0
+      }
+    },
+    {
+      "run_id": "a0d6a544-42d5-483b-9c2a-f1b857ede793",
+      "status": "pending_review",
+      "target_id": "s3.lab-api",
+      "profile": "lab_api",
+      "scenario": "healthy_variable",
+      "run_start_utc": "2026-12-20T23:38:03Z",
+      "run_end_utc": "2026-12-21T00:38:04Z",
+      "observed_config_hash": "2a91f0f80af6817b7618dd017f92e8437d127892fae206e6e799919cb4a6cf70",
+      "proposed_label": "normal",
+      "proposed_phases": [],
+      "potential_windows": {
+        "normal": 59,
+        "fault": 0
+      },
+      "decisions_pending": [
+        "M1: confirm the healthy run interval and evidence",
+        "M2: record approval after verification"
+      ],
+      "candidate_evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/73ca3034050a5002f2b0647deb40d7785e0e100d/docs/m1/evidence/healthy-run-scrape-coverage-20261227.csv",
+      "corroborating_coverage": {
+        "valid_persisted_windows": 59,
+        "expected_complete_windows": 59,
+        "recording_rule_sample_coverage_pct": 100.0
+      }
+    },
+    {
+      "run_id": "7268ef11-d70e-4c20-9a6f-e7ed050cea0a",
+      "status": "pending_review",
+      "target_id": "s3.lab-api",
+      "profile": "lab_api",
+      "scenario": "healthy_variable",
+      "run_start_utc": "2026-12-21T00:38:10Z",
+      "run_end_utc": "2026-12-21T01:38:11Z",
+      "observed_config_hash": "f238358098285fb0a0f345007101e127f61fc34f9afaf18fb8645d406a2a86fb",
+      "proposed_label": "normal",
+      "proposed_phases": [],
+      "potential_windows": {
+        "normal": 59,
+        "fault": 0
+      },
+      "decisions_pending": [
+        "M1: confirm the healthy run interval and evidence",
+        "M2: record approval after verification"
+      ],
+      "candidate_evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/73ca3034050a5002f2b0647deb40d7785e0e100d/docs/m1/evidence/healthy-run-scrape-coverage-20261227.csv",
+      "corroborating_coverage": {
+        "valid_persisted_windows": 59,
+        "expected_complete_windows": 59,
+        "recording_rule_sample_coverage_pct": 100.0
+      }
     },
     {
       "run_id": "f69d02d7-ffbf-4f04-bbec-d6bacee84a33",
@@ -34,7 +91,7 @@
       "run_start_utc": "2026-12-21T01:38:16Z",
       "run_end_utc": "2026-12-21T02:38:17Z",
       "observed_config_hash": "51571dc1e10a917087330b7e0ea024cc56d0dd7b0220618686037aaf8cba7a21",
-      "candidate_evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/b160bfb5427d4d060492edde36f34f52e168f6ab/docs/m1/scenario-evidence/2026-12-27/manifest.json#run=f69d02d7-ffbf-4f04-bbec-d6bacee84a33",
+      "candidate_evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/73ca3034050a5002f2b0647deb40d7785e0e100d/docs/m1/evidence/healthy-run-scrape-coverage-20261227.csv",
       "proposed_label": "normal",
       "proposed_phases": [],
       "potential_windows": {
@@ -44,7 +101,330 @@
       "decisions_pending": [
         "M1: validate target, run and UTC phase evidence",
         "M2: record approval after verification"
-      ]
+      ],
+      "corroborating_coverage": {
+        "valid_persisted_windows": 59,
+        "expected_complete_windows": 59,
+        "recording_rule_sample_coverage_pct": 99.91525
+      }
+    },
+    {
+      "run_id": "0fb24fb8-6f24-43de-a5a6-6829781f3e10",
+      "status": "pending_review",
+      "target_id": "s3.lab-api",
+      "profile": "lab_api",
+      "scenario": "healthy_variable",
+      "run_start_utc": "2026-12-21T02:38:22Z",
+      "run_end_utc": "2026-12-21T03:38:23Z",
+      "observed_config_hash": "8b88a933d883c443efaf651152fb45da9ec2a37de28fb56314cfc47ad71bbabd",
+      "proposed_label": "normal",
+      "proposed_phases": [],
+      "potential_windows": {
+        "normal": 59,
+        "fault": 0
+      },
+      "decisions_pending": [
+        "M1: confirm the healthy run interval and evidence",
+        "M2: record approval after verification"
+      ],
+      "candidate_evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/73ca3034050a5002f2b0647deb40d7785e0e100d/docs/m1/evidence/healthy-run-scrape-coverage-20261227.csv",
+      "corroborating_coverage": {
+        "valid_persisted_windows": 59,
+        "expected_complete_windows": 59,
+        "recording_rule_sample_coverage_pct": 100.0
+      }
+    },
+    {
+      "run_id": "44dc6627-39b4-403d-ab5b-065abadd9c7c",
+      "status": "pending_review",
+      "target_id": "s3.lab-api",
+      "profile": "lab_api",
+      "scenario": "healthy_variable",
+      "run_start_utc": "2026-12-21T03:38:28Z",
+      "run_end_utc": "2026-12-21T04:38:29Z",
+      "observed_config_hash": "7528a76659814dfbfb7c98f8a3fc573a84950d7325921b50f1e5497e0344f261",
+      "proposed_label": "normal",
+      "proposed_phases": [],
+      "potential_windows": {
+        "normal": 59,
+        "fault": 0
+      },
+      "decisions_pending": [
+        "M1: confirm the healthy run interval and evidence",
+        "M2: record approval after verification"
+      ],
+      "candidate_evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/73ca3034050a5002f2b0647deb40d7785e0e100d/docs/m1/evidence/healthy-run-scrape-coverage-20261227.csv",
+      "corroborating_coverage": {
+        "valid_persisted_windows": 59,
+        "expected_complete_windows": 59,
+        "recording_rule_sample_coverage_pct": 100.0
+      }
+    },
+    {
+      "run_id": "01240bf6-bc1c-4aab-be81-cf3933c007e9",
+      "status": "pending_review",
+      "target_id": "s3.lab-api",
+      "profile": "lab_api",
+      "scenario": "healthy_variable",
+      "run_start_utc": "2026-12-21T04:38:35Z",
+      "run_end_utc": "2026-12-21T05:38:35Z",
+      "observed_config_hash": "7627a85a3e67dfc6cbe289f610b19a149694702b23c2987cd13ca075202d0cbf",
+      "proposed_label": "normal",
+      "proposed_phases": [],
+      "potential_windows": {
+        "normal": 59,
+        "fault": 0
+      },
+      "decisions_pending": [
+        "M1: confirm the healthy run interval and evidence",
+        "M2: record approval after verification"
+      ],
+      "candidate_evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/73ca3034050a5002f2b0647deb40d7785e0e100d/docs/m1/evidence/healthy-run-scrape-coverage-20261227.csv",
+      "corroborating_coverage": {
+        "valid_persisted_windows": 59,
+        "expected_complete_windows": 59,
+        "recording_rule_sample_coverage_pct": 100.0
+      }
+    },
+    {
+      "run_id": "ef8e1229-9ad7-4614-9537-a44a6d29ff0f",
+      "status": "pending_review",
+      "target_id": "s3.lab-api",
+      "profile": "lab_api",
+      "scenario": "healthy_variable",
+      "run_start_utc": "2026-12-21T05:38:41Z",
+      "run_end_utc": "2026-12-21T06:38:42Z",
+      "observed_config_hash": "6d1af7a3a5649cf293a8ed7291cb62107bb73ab6929d992e4607b6e510a9cbd3",
+      "proposed_label": "normal",
+      "proposed_phases": [],
+      "potential_windows": {
+        "normal": 59,
+        "fault": 0
+      },
+      "decisions_pending": [
+        "M1: confirm the healthy run interval and evidence",
+        "M2: record approval after verification"
+      ],
+      "candidate_evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/73ca3034050a5002f2b0647deb40d7785e0e100d/docs/m1/evidence/healthy-run-scrape-coverage-20261227.csv",
+      "corroborating_coverage": {
+        "valid_persisted_windows": 59,
+        "expected_complete_windows": 59,
+        "recording_rule_sample_coverage_pct": 100.0
+      }
+    },
+    {
+      "run_id": "4f3c97d6-f861-4a00-9ee6-b2912643ad76",
+      "status": "pending_review",
+      "target_id": "s3.lab-api",
+      "profile": "lab_api",
+      "scenario": "healthy_variable",
+      "run_start_utc": "2026-12-21T06:38:47Z",
+      "run_end_utc": "2026-12-21T07:38:48Z",
+      "observed_config_hash": "6a661199494c65e676cfa9afa28f8741a94589c7bdf0a396ec0ff164b465e195",
+      "proposed_label": "normal",
+      "proposed_phases": [],
+      "potential_windows": {
+        "normal": 59,
+        "fault": 0
+      },
+      "decisions_pending": [
+        "M1: confirm the healthy run interval and evidence",
+        "M2: record approval after verification"
+      ],
+      "candidate_evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/73ca3034050a5002f2b0647deb40d7785e0e100d/docs/m1/evidence/healthy-run-scrape-coverage-20261227.csv",
+      "corroborating_coverage": {
+        "valid_persisted_windows": 59,
+        "expected_complete_windows": 59,
+        "recording_rule_sample_coverage_pct": 100.0
+      }
+    },
+    {
+      "run_id": "a5faa773-731c-459d-8077-ddb5ee4b2394",
+      "status": "pending_review",
+      "target_id": "s3.lab-api",
+      "profile": "lab_api",
+      "scenario": "healthy_variable",
+      "run_start_utc": "2026-12-21T07:38:53Z",
+      "run_end_utc": "2026-12-21T08:38:54Z",
+      "observed_config_hash": "289e3371dcd4ff3012437cfb4dd066a2d5bcee76b0e496c110691b02fd16f27e",
+      "proposed_label": "normal",
+      "proposed_phases": [],
+      "potential_windows": {
+        "normal": 59,
+        "fault": 0
+      },
+      "decisions_pending": [
+        "M1: confirm the healthy run interval and evidence",
+        "M2: record approval after verification"
+      ],
+      "candidate_evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/73ca3034050a5002f2b0647deb40d7785e0e100d/docs/m1/evidence/healthy-run-scrape-coverage-20261227.csv",
+      "corroborating_coverage": {
+        "valid_persisted_windows": 59,
+        "expected_complete_windows": 59,
+        "recording_rule_sample_coverage_pct": 99.91525
+      }
+    },
+    {
+      "run_id": "247bee73-0e3b-407b-846f-6d78b41467b4",
+      "status": "pending_review",
+      "target_id": "s3.lab-api",
+      "profile": "lab_api",
+      "scenario": "healthy_variable",
+      "run_start_utc": "2026-12-21T08:39:00Z",
+      "run_end_utc": "2026-12-21T09:39:01Z",
+      "observed_config_hash": "da4fc0523a9ce650661ed84c484b2d03cebda4ee10477a8862ceb2f7814dcd9f",
+      "proposed_label": "normal",
+      "proposed_phases": [],
+      "potential_windows": {
+        "normal": 60,
+        "fault": 0
+      },
+      "decisions_pending": [
+        "M1: confirm the healthy run interval and evidence",
+        "M2: record approval after verification"
+      ],
+      "candidate_evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/73ca3034050a5002f2b0647deb40d7785e0e100d/docs/m1/evidence/healthy-run-scrape-coverage-20261227.csv",
+      "corroborating_coverage": {
+        "valid_persisted_windows": 60,
+        "expected_complete_windows": 60,
+        "recording_rule_sample_coverage_pct": 100.0
+      }
+    },
+    {
+      "run_id": "1e9f81bc-6f3e-4353-ba17-a73d71fc278e",
+      "status": "pending_review",
+      "target_id": "s3.lab-api",
+      "profile": "lab_api",
+      "scenario": "healthy_variable",
+      "run_start_utc": "2026-12-21T09:39:06Z",
+      "run_end_utc": "2026-12-21T10:39:07Z",
+      "observed_config_hash": "956901c750362765969ea99603f97c7cb9ed336fa41d0e8bf440fef1d185246b",
+      "proposed_label": "normal",
+      "proposed_phases": [],
+      "potential_windows": {
+        "normal": 59,
+        "fault": 0
+      },
+      "decisions_pending": [
+        "M1: confirm the healthy run interval and evidence",
+        "M2: record approval after verification"
+      ],
+      "candidate_evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/73ca3034050a5002f2b0647deb40d7785e0e100d/docs/m1/evidence/healthy-run-scrape-coverage-20261227.csv",
+      "corroborating_coverage": {
+        "valid_persisted_windows": 59,
+        "expected_complete_windows": 59,
+        "recording_rule_sample_coverage_pct": 100.0
+      }
+    },
+    {
+      "run_id": "cdd932ea-ee7a-452b-b455-11ea860c2431",
+      "status": "pending_review",
+      "target_id": "s3.lab-api",
+      "profile": "lab_api",
+      "scenario": "healthy_variable",
+      "run_start_utc": "2026-12-21T10:39:12Z",
+      "run_end_utc": "2026-12-21T11:39:13Z",
+      "observed_config_hash": "2959a90ace0de799a6dcd0566f6f653060cf27671055b41358af8c429d080c86",
+      "proposed_label": "normal",
+      "proposed_phases": [],
+      "potential_windows": {
+        "normal": 59,
+        "fault": 0
+      },
+      "decisions_pending": [
+        "M1: confirm the healthy run interval and evidence",
+        "M2: record approval after verification"
+      ],
+      "candidate_evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/73ca3034050a5002f2b0647deb40d7785e0e100d/docs/m1/evidence/healthy-run-scrape-coverage-20261227.csv",
+      "corroborating_coverage": {
+        "valid_persisted_windows": 59,
+        "expected_complete_windows": 59,
+        "recording_rule_sample_coverage_pct": 100.0
+      }
+    },
+    {
+      "run_id": "a58cc25d-6698-4344-9249-dd2dfce7f2f3",
+      "status": "pending_review",
+      "target_id": "s3.lab-api",
+      "profile": "lab_api",
+      "scenario": "healthy_variable",
+      "run_start_utc": "2026-12-21T11:39:18Z",
+      "run_end_utc": "2026-12-21T12:39:19Z",
+      "observed_config_hash": "abfb0626db19013edce4d34ed97fd9455ed78036dcf2a9e2c4ce6d19b4cbfefc",
+      "proposed_label": "normal",
+      "proposed_phases": [],
+      "potential_windows": {
+        "normal": 59,
+        "fault": 0
+      },
+      "decisions_pending": [
+        "M1: confirm the healthy run interval and evidence",
+        "M2: record approval after verification"
+      ],
+      "candidate_evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/73ca3034050a5002f2b0647deb40d7785e0e100d/docs/m1/evidence/healthy-run-scrape-coverage-20261227.csv",
+      "corroborating_coverage": {
+        "valid_persisted_windows": 59,
+        "expected_complete_windows": 59,
+        "recording_rule_sample_coverage_pct": 100.0
+      }
+    },
+    {
+      "run_id": "2c2ccbf5-a12a-4944-9ce7-57ee6e400f6d",
+      "status": "pending_review",
+      "target_id": "s3.lab-api",
+      "profile": "lab_api",
+      "scenario": "healthy_variable",
+      "run_start_utc": "2026-12-21T12:39:25Z",
+      "run_end_utc": "2026-12-21T13:39:26Z",
+      "observed_config_hash": "3190cd54bfef3ff1bf6f59cfa02a546943373f72e193023216d20657de0e3566",
+      "proposed_label": "normal",
+      "proposed_phases": [],
+      "potential_windows": {
+        "normal": 59,
+        "fault": 0
+      },
+      "decisions_pending": [
+        "M1: confirm the healthy run interval and evidence",
+        "M2: record approval after verification"
+      ],
+      "candidate_evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/73ca3034050a5002f2b0647deb40d7785e0e100d/docs/m1/evidence/healthy-run-scrape-coverage-20261227.csv",
+      "corroborating_coverage": {
+        "valid_persisted_windows": 59,
+        "expected_complete_windows": 59,
+        "recording_rule_sample_coverage_pct": 100.0
+      }
+    },
+    {
+      "run_id": "e95df34f-6d76-4414-a49a-403bdf6c10f4",
+      "status": "pending_review",
+      "target_id": "s3.lab-api",
+      "profile": "lab_api",
+      "scenario": "healthy_variable",
+      "run_start_utc": "2026-12-21T13:39:31Z",
+      "run_end_utc": "2026-12-21T14:39:32Z",
+      "observed_config_hash": "ad94a94f6ddd03ac38e830d8ee825e1172f92c878c941082dd4408fcfeb7398c",
+      "proposed_label": "normal",
+      "proposed_phases": [],
+      "potential_windows": {
+        "normal": 59,
+        "fault": 0
+      },
+      "decisions_pending": [
+        "M1: confirm the healthy run interval and evidence",
+        "M2: record approval after verification"
+      ],
+      "candidate_evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/73ca3034050a5002f2b0647deb40d7785e0e100d/docs/m1/evidence/healthy-run-scrape-coverage-20261227.csv",
+      "corroborating_coverage": {
+        "valid_persisted_windows": 59,
+        "expected_complete_windows": 59,
+        "recording_rule_sample_coverage_pct": 100.0
+      }
     }
-  ]
+  ],
+  "coverage_evidence": "#84 73ca303",
+  "selection_rules": {
+    "train_end_utc": "2026-12-21T15:00:00+00:00",
+    "embargo_s": 660,
+    "later_runs_not_reassigned": 145
+  }
 }

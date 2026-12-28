@@ -1,0 +1,35 @@
+{
+  "pr84_head": "73ca3034050a5002f2b0647deb40d7785e0e100d",
+  "published_csv_sha256": "b012705e00f60f81adf05a51e406af283e46799ca9e5c96b2c8eb8d660db03dd",
+  "m2_qualification_csv_sha256": "31a9ef62dc53ce30ec26f8c1f970f66161af1e22951eae92ad87ab8c201ce254",
+  "m2_qualification_doc_sha256": "9db3e69c08df022e90af4e095065e57f4d5767f984af7257497d23d2f2cb322b",
+  "target": "s3.lab-api",
+  "profile": "lab_api",
+  "cohort_scope": "161 healthy-variable candidates selected with complete valid M2 coverage",
+  "postgresql_readonly": {
+    "utc": "2026-12-27T23:41:09.809497Z",
+    "exact_runs": 161,
+    "expected_distinct_windows": 9504,
+    "valid_windows": 9504,
+    "absent_windows": 0
+  },
+  "prometheus": {
+    "utc": "2026-12-27T23:41:14.233141Z",
+    "expected_per_metric": 38016,
+    "expected_all_metrics": 190080,
+    "observed_all_metrics": 190063,
+    "at_least_three_samples_for_all_metrics_windows": 9504,
+    "observed_by_metric": {"cpu_pct": 37999, "ram_pct": 38016, "availability": 38016, "latency_ms": 38016, "err_pct": 38016},
+    "successful_up_by_job": {"app": 38016, "blackbox": 38016, "cadvisor": 38016}
+  },
+  "j10": {
+    "train_end_utc": "2026-12-21T15:00:00Z",
+    "validation_end_utc": "2026-12-26T20:30:00Z",
+    "embargo_s": 660,
+    "train_candidates_pending": 16,
+    "new_train_candidates_pending": 14,
+    "potential_train_windows": 945,
+    "held_out_preserved": 4,
+    "added_approvals": 0
+  }
+}
