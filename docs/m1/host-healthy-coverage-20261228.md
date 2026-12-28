@@ -118,18 +118,24 @@ is qualified or approved by this report, even where coverage is 100%.
 ## Exactly what healthy host evidence is missing
 
 First reconcile any existing target-specific host manifests with M2/M3. If none
-exist beyond the inspected evidence, the missing collection slots are:
+exist beyond the inspected evidence, collect target-specific healthy runs for
+all three hosts. The per-host/per-partition proposal below covers every audited
+target independently. The existing protocol does not set a numeric per-host
+quota or final target-to-partition allocation; M2/M3 must agree those decisions
+before collection. These proposed counts are not additional contract requirements:
 
-| Target / profile | Healthy training | Healthy validation | Healthy held-out test |
+| Target / profile | Proposed healthy training | Proposed healthy validation | Proposed healthy held-out test |
 |---|---|---|---|
 | `s1.host` / `host` | ≥1 independent completed run | ≥1; M3 recommends ≥3 | ≥1; M3 recommends ≥3 |
 | `s2.host` / `host` | ≥1 independent completed run | ≥1; M3 recommends ≥3 | ≥1; M3 recommends ≥3 |
 | `s3.host` / `host` | ≥1 independent completed run | ≥1; M3 recommends ≥3 | ≥1; M3 recommends ≥3 |
 
-That is **nine minimum target/partition slots without evidence**, or **21 runs**
-when collecting one training run plus three validation and three test runs for
-each host. Three is M3's initial evaluation recommendation, not a sufficient
-statistical guarantee; training size and final boundaries require M2/M3 agreement.
+That proposal is **nine initial collection slots**, or **21 runs** when
+collecting one training run plus three validation and three test runs for each
+host. Three is M3's initial evaluation recommendation, not a sufficient
+statistical guarantee or an agreed per-host quota. The verified gap is zero
+qualified runs for each target and no evidenced host-profile train/validation/test
+allocation; the final minimum count depends on M2/M3's partition decision.
 These are planned slots, not assigned UUIDs, labels, timestamps or approvals.
 
 Use an existing supported healthy scenario such as `healthy_variable`, with
