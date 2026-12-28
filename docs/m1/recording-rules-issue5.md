@@ -63,6 +63,18 @@ and preserves prior M4 rules. Unrecognized rule file drift still blocks an
 update. ETL scrape checks support PR #82's later activation and retirement
 during rollback; they still require fresh samples while ETL is configured.
 
+M2 review follow-up: configured `etl:9108` must be present, UP and have no
+scrape error, even if it was absent from both healthy-scrape snapshots. Each
+activation/restore requires its successful `lastScrape` to be strictly later
+than the verified successful reload timestamp, no older than 60 seconds and
+not in the future. First startup applies the same mandatory gate using the
+startup boundary; DOWN/missing ETL fails instead of emitting the optional M4
+bootstrap warning. An unchanged configuration still requires a recent
+successful ETL scrape. Automatic rollback and `prometheus_restore` derive the
+requirement from the restored configuration, so legacy snapshots without ETL
+remain recoverable without that target. These checks do not prove ETL
+ingestion health or lag acceptance.
+
 Both complete candidate configurations were checked: main plus the new rules,
 and the same rule layout with PR #82's pending scrape configuration. Both
 load 7 host, 5 lab, 7 operational recordings and all 3 M4 alerts. No pending
@@ -107,6 +119,16 @@ Regression scope includes upgrade failure/automatic rollback, explicit legacy
 restore, health-group runtime validation and optional ETL target activation/
 retirement. Local suites ran 40 infrastructure tests, 241 ETL tests (10
 PostgreSQL integration cases skipped), 24 lab tests and 15 CD tests successfully.
+The M2 activation review adds seven deployment regression tests (47 deployment
+tests total), covering first ETL activation and startup, DOWN/missing targets,
+pre-reload/invalid/stale timestamps, unchanged configuration and automatic
+rollback to a baseline without ETL while retaining M4 rules. All 47 also pass
+in a disposable checkout with PR #82's actual scrape configuration and test
+patch applied. The synchronized full infrastructure suite runs 59 tests
+successfully (one root-only service-context test skipped locally); both M2/M3
+contract tests, Ansible syntax and complete promtool configurations pass.
+Review validation uses main `d11600d` and PR #82 head `e63518c`; no live reload
+is performed.
 Evidence `SHA256SUMS` covers the live JSON and source fingerprint manifest;
 the latter identifies unchanged producer/contract/M4 inputs and new health
 rules. Run `sha256sum -c SHA256SUMS` in the evidence directory to verify.

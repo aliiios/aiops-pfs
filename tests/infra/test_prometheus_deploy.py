@@ -1,6 +1,7 @@
 """Exercise file transactions with no Docker daemon, network or real signals."""
 import io
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 import shutil
 import tempfile
@@ -8,6 +9,21 @@ import unittest
 from unittest.mock import call, patch
 
 from infra.ansible.files import prometheus_deploy as d
+
+
+def stamp(seconds):
+    return datetime.fromtimestamp(seconds, timezone.utc).isoformat()
+
+
+ETL_JOB = '''
+  - job_name: etl
+    scrape_interval: 15s
+    static_configs:
+      - targets: ["etl:9108"]
+        labels:
+          target_id: s1.etl
+          service_id: etl
+'''
 
 
 class DeploymentTest(unittest.TestCase):
@@ -46,8 +62,12 @@ class DeploymentTest(unittest.TestCase):
         self.stub("ready", return_value=True)
         self.layout = self.stub("layout_ok", return_value=True)
         self.metrics = self.stub("reload_metrics", return_value=(1, 100))
-        self.stub("healthy_scrapes", return_value={})
+        self.original_healthy = d.healthy_scrapes
+        self.original_scrapes = d.scrapes_ok
+        self.original_fresh = d.etl_scrape_fresh
+        self.healthy = self.stub("healthy_scrapes", return_value={})
         self.scrapes = self.stub("scrapes_ok", return_value=True)
+        self.fresh = self.stub("etl_scrape_fresh", return_value=True)
         self.reload = self.stub("reload_config")
 
     def stub(self, name, *args, **kwargs):
@@ -327,8 +347,125 @@ class DeploymentTest(unittest.TestCase):
         self.scrapes.return_value = False
         self.check_bootstrap()
 
+    def configure_etl(self, state):
+        candidate = self.stage / d.PROM / d.CONFIG
+        config = (d.PROM / d.CONFIG).read_text()
+        candidate.write_text(config if "  - job_name: etl\n" in config else config + ETL_JOB)
+        self.healthy.side_effect = self.original_healthy
+        self.scrapes.side_effect = self.original_scrapes
+        self.fresh.side_effect = self.original_fresh
+        self.reload.return_value = 950
+        counter = 0
+
+        def api(path):
+            nonlocal counter
+            if path.startswith("targets"):
+                counter += 1
+                active = [{"labels": {"job": "aiops-api", "instance": "aiops-api:8000"},
+                           "health": "up", "lastScrape": stamp(970 + counter / 1000)}]
+                if d.etl_configured() and state != "missing":
+                    active.append({"labels": {"job": "etl", "instance": "etl:9108"},
+                                   "health": "down" if state == "down" else "up",
+                                   "lastScrape": stamp((900 if state == "stale" else 970)
+                                                       + counter / 1000),
+                                   "lastError": "connection refused" if state == "down" else ""})
+                return {"activeTargets": active}
+            if path.startswith("query"):
+                return {"result": [{"metric": {"target_id": "s1.aiops-api"},
+                                    "value": [1000, "1"]}]}
+            return {"config.auto-reload": "false", "config.file": "/etc/prometheus/prometheus.yml"}
+
+        self.api.side_effect = api
+
+    @patch.object(d.time, "sleep")
+    @patch.object(d.time, "time", return_value=1000)
+    def test_first_etl_reload_rejects_down_missing_or_pre_reload_scrape_and_rolls_back(self, now, sleep):
+        # Each failure restores the real no-ETL baseline, including M4 rules.
+        for state in ("down", "missing", "stale"):
+            with self.subTest(state=state):
+                self.configure_etl(state)
+                self.rules.write_text("previous M4 rules")
+                self.reload.reset_mock()
+                with self.assertRaisesRegex(RuntimeError, "timed out"):
+                    d.deploy(self.stage, "")
+                self.assertEqual(self.config.read_text(), "previous config")
+                self.assertEqual(self.rules.read_text(), "previous M4 rules")
+                self.assertFalse(d.etl_configured())
+                self.assertFalse((self.backups / "pending").exists())
+                self.assertEqual(self.reload.call_args_list,
+                                 [call("existing", True), call("existing", True)])
+
+    @patch.object(d.time, "time", return_value=1000)
+    def test_first_etl_reload_accepts_successful_post_reload_scrape(self, now):
+        self.configure_etl("up")
+        d.deploy(self.stage, "")
+        self.assertTrue(d.etl_configured())
+        self.reload.assert_called_once_with("existing", True)
+
+    @patch.object(d.time, "time", return_value=1000)
+    def test_unchanged_etl_requires_up_and_recent_success(self, now):
+        for state in ("down", "missing", "stale", "up"):
+            with self.subTest(state=state):
+                self.configure_etl(state)
+                shutil.copytree(self.stage / d.PROM, self.live / d.PROM, dirs_exist_ok=True)
+                if state == "up":
+                    d.deploy(self.stage, "")
+                else:
+                    with self.assertRaisesRegex(RuntimeError, "runtime unhealthy"):
+                        d.deploy(self.stage, "")
+                self.reload.assert_not_called()
+
+    @patch.object(d.time, "sleep")
+    def test_bootstrap_etl_failure_is_fatal(self, sleep):
+        for state in ("down", "missing", "stale"):
+            with self.subTest(state=state):
+                self.configure_etl(state)
+                shutil.rmtree(self.live, ignore_errors=True)
+                self.compose.return_value = ""
+                with patch.object(d.time, "time", return_value=950), \
+                        self.assertRaisesRegex(RuntimeError, "timed out"):
+                    d.deploy(self.stage, "")
+                self.reload.assert_not_called()
+
+    def test_bootstrap_etl_requires_success_after_start(self):
+        self.configure_etl("up")
+        # First clock read establishes startup; subsequent reads observe scrapes.
+        with patch.object(d.time, "time", side_effect=[950, 1000]):
+            self.check_bootstrap()
+
 
 class ScrapeTest(unittest.TestCase):
+    @patch.object(d, "etl_configured", return_value=True)
+    @patch.object(d, "api")
+    def test_configured_etl_cannot_be_absent_from_both_healthy_snapshots(self, api, configured):
+        etl = {"labels": {"job": "etl", "instance": "etl:9108"},
+               "health": "up", "lastScrape": stamp(990), "lastError": ""}
+        for active in ([], [dict(etl, health="down")], [dict(etl, lastError="failed")],
+                       [dict(etl, lastScrape="")]):
+            with self.subTest(active=active):
+                api.return_value = {"activeTargets": active}
+                self.assertFalse(d.scrapes_ok({}, False))
+        api.return_value = {"activeTargets": [etl]}
+        self.assertTrue(d.scrapes_ok({}, False))
+
+    @patch.object(d.time, "time", return_value=1000)
+    @patch.object(d, "etl_configured", return_value=True)
+    @patch.object(d, "healthy_scrapes")
+    def test_etl_timestamp_must_be_valid_recent_and_strictly_after_reload(self, healthy, configured, now):
+        for value in (stamp(0), stamp(930), stamp(950), stamp(1001), "", "invalid",
+                      "1970-01-01T00:16:30"):
+            with self.subTest(value=value):
+                healthy.return_value = {d.ETL_TARGET: value}
+                self.assertFalse(d.etl_scrape_fresh(950))
+        healthy.return_value = {d.ETL_TARGET: stamp(990)}
+        self.assertFalse(d.etl_scrape_fresh(None))
+        self.assertTrue(d.etl_scrape_fresh(950))
+        healthy.return_value = {d.ETL_TARGET: stamp(930)}
+        self.assertFalse(d.etl_scrape_fresh(900))  # Post-reload but too old.
+        with patch.object(d, "etl_configured", return_value=False):
+            healthy.return_value = {}
+            self.assertTrue(d.etl_scrape_fresh(None))
+
     @patch.object(d, "healthy_scrapes")
     def test_etl_restore_retires_only_unconfigured_scrape(self, healthy):
         app = ("app", "10.10.1.3:8081")
@@ -408,7 +545,7 @@ class ReloadTest(unittest.TestCase):
         for m4 in (True, False):
             metrics.side_effect = [(1, 10), (1, 10), (1, 9), (0, 11), (1, 12), (1, 12)]
             layout.side_effect = [False, True]
-            d.reload_config("existing", m4)
+            self.assertEqual(d.reload_config("existing", m4), 12)
             run.assert_called_once_with("docker", "kill", "--signal=SIGHUP", "existing")
             self.assertEqual(metrics.call_count, 6)
             self.assertEqual(layout.call_args_list, [call(m4), call(m4)])

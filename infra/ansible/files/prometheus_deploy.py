@@ -4,6 +4,7 @@ import hashlib
 import json
 import math
 import re
+from datetime import datetime
 from pathlib import Path
 import shutil
 import subprocess
@@ -33,6 +34,7 @@ RECORDINGS = {
 }
 API_TARGET = ("aiops-api", "aiops-api:8000")
 ETL_TARGET = ("etl", "etl:9108")
+MAX_ETL_SCRAPE_AGE_S = 60  # Four intervals of the configured 15-second job.
 BASE_TARGETS = {
     ("prometheus", "localhost:9090"),
     ("app", "10.10.1.3:8081"),
@@ -116,7 +118,7 @@ def targets():
 
 def healthy_scrapes():
     return {(t["labels"]["job"], t["labels"]["instance"]): t["lastScrape"]
-            for t in targets() if t["health"] == "up"}
+            for t in targets() if t["health"] == "up" and not t.get("lastError")}
 
 
 def etl_configured():
@@ -160,6 +162,8 @@ def layout_ok(expect_m4):
 
 def scrapes_ok(previous, expect_m4=True):
     current = healthy_scrapes()
+    if etl_configured() and not current.get(ETL_TARGET):
+        return False
     # Explicit removal of M4 also retires the API scrape.
     if any(key not in current or current[key] == stamp for key, stamp in previous.items()
            if (expect_m4 or key != API_TARGET) and (key != ETL_TARGET or etl_configured())):
@@ -175,6 +179,24 @@ def scrapes_ok(previous, expect_m4=True):
     if samples[0]["value"][1] != "1":
         print("WARNING: M4 reports an unhealthy incident source")
     return True
+
+
+def etl_scrape_fresh(after):
+    """A configured ETL needs a real successful scrape beyond the phase boundary."""
+    if not etl_configured():
+        return True
+    stamp = healthy_scrapes().get(ETL_TARGET)
+    if not stamp or after is None:
+        return False
+    try:
+        parsed = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            return False
+        sampled_at = parsed.timestamp()
+    except (ValueError, TypeError, OverflowError):
+        return False
+    now = time.time()
+    return after < sampled_at <= now and now - sampled_at <= MAX_ETL_SCRAPE_AGE_S
 
 
 def reload_metrics():
@@ -200,12 +222,18 @@ def reload_config(container, expect_m4):
     time.sleep(1)
     _, previous = reload_metrics()
     run("docker", "kill", "--signal=SIGHUP", container)
+    loaded_at = None
 
     def loaded():
+        nonlocal loaded_at
         success, timestamp = reload_metrics()
-        return (success == 1 and timestamp > previous and ready() and layout_ok(expect_m4))
+        if success == 1 and timestamp > previous and ready() and layout_ok(expect_m4):
+            loaded_at = timestamp
+            return True
+        return False
 
     wait_for(loaded)
+    return loaded_at
 
 
 def install(source, dest):
@@ -244,10 +272,10 @@ def activate(root, container, expect_m4, previous):
     if manifest(LIVE) != manifest(root):
         raise RuntimeError("Installed configuration differs from candidate")
     validate(LIVE, expect_m4)
-    reload_config(container, expect_m4)
+    loaded_at = reload_config(container, expect_m4)
     # Require new samples after the reload, including newly discovered targets.
     before = {**previous, **healthy_scrapes()}
-    wait_for(lambda: scrapes_ok(before, expect_m4))
+    wait_for(lambda: scrapes_ok(before, expect_m4) and etl_scrape_fresh(loaded_at))
 
 
 def verify_snapshot(root):
@@ -272,7 +300,8 @@ def update(root, container, expect_m4, restoring=False):
         (current / p).read_bytes() == (candidate / p).read_bytes() for p in files(current)
     )
     if unchanged and not restoring:
-        if not layout_ok(True) or not scrapes_ok({}):
+        if (not layout_ok(True) or not scrapes_ok({})
+                or not etl_scrape_fresh(time.time() - MAX_ETL_SCRAPE_AGE_S)):
             raise RuntimeError("Disk unchanged but runtime unhealthy or incomplete")
         print("Configuration unchanged")
         return
@@ -328,9 +357,13 @@ def deploy(stage, restore):
         for name in [COMPOSE, BLACKBOX]:
             install(root / name, LIVE / name)
         sync(root / PROM, LIVE / PROM)
+        started_after = time.time()
         compose(LIVE, "up", "-d", "--no-recreate", "--pull", "never")
         wait_for(ready)
         wait_for(lambda: layout_ok(True))
+        if etl_configured():
+            # No previous snapshot exists on first startup: fail rather than warn.
+            wait_for(lambda: etl_scrape_fresh(started_after))
         if not scrapes_ok({}):
             print("WARNING: S1 started, verify M4 scrapes once its services are available")
         print("CHANGED: started S1 services")
