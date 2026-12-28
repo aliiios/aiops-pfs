@@ -116,3 +116,77 @@ def test_collect_evidence_refuses_any_secret(tmp_path, leaked):
     assert "SECRET TROUVE dans : meta/meta.txt" in proc.stdout
     assert leaked not in proc.stdout + proc.stderr  # le secret lui-meme n'est jamais affiche
     assert not list(out.iterdir())  # aucune archive ecrite
+
+
+def test_live_check_expects_the_alertmanager_configured_by_m1():
+    """La destination attendue par live-check.sh est exactement celle du bloc alerting de M1."""
+    import yaml
+
+    prom = yaml.safe_load((REPO / "monitoring" / "prometheus" / "prometheus.yml").read_text(encoding="utf-8"))
+    targets = [t for am in prom["alerting"]["alertmanagers"] for sc in am["static_configs"] for t in sc["targets"]]
+    default = re.search(r'AM_TARGET="\$\{AM_TARGET:-([^}]+)\}"', text("live-check.sh")).group(1)
+    assert targets == [default]
+
+
+def fake_prometheus(alertmanager_urls):
+    """Faux Prometheus (API HTTP) pour tester la section 3 de live-check.sh sans infrastructure."""
+    import json
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    rules = [{"name": n, "health": "ok"} for n in ("AIOpsIncidentActive", "AIOpsIncidentSourceDown", "AIOpsApiDown")]
+    answers = {
+        "/-/ready": "Prometheus Server is Ready.",
+        "/api/v1/targets": {"status": "success", "data": {"activeTargets": [{"health": "up"}]}},
+        "/api/v1/rules": {"status": "success", "data": {"groups": [{"name": "aiops-incidents", "rules": rules}]}},
+        "/api/v1/alertmanagers": {"status": "success", "data": {
+            "activeAlertmanagers": [{"url": u} for u in alertmanager_urls]}},
+    }
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802 - nom impose par http.server
+            body = answers.get(self.path.split("?")[0])
+            if body is None:
+                self.send_response(404)
+                self.end_headers()
+                return
+            data = body if isinstance(body, str) else json.dumps(body)
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(data.encode())
+
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+
+@pytest.mark.skipif(not POSIX, reason="bash, curl et python3 requis (Linux)")
+@pytest.mark.parametrize(("urls", "expected"), [
+    (["http://alertmanager:9093/api/v2/alerts"], "OK      Prometheus envoie ses alertes a alertmanager:9093"),
+    # meme port, autre destination : c'est un ECHEC, pas un faux positif
+    (["http://other-alertmanager:9093/api/v2/alerts"],
+     "ECHEC   Prometheus envoie ses alertes a other-alertmanager:9093, pas a alertmanager:9093"),
+    ([], "ECHEC   Prometheus n'envoie ses alertes a aucun Alertmanager"),
+])
+def test_live_check_checks_the_exact_alertmanager_destination(tmp_path, urls, expected):
+    server = fake_prometheus(urls)
+    try:
+        secrets = tmp_path / "secrets"
+        secrets.mkdir()
+        (secrets / "aiops_read_token").write_text("read-token-value-0123456789abcdef")
+        closed = "http://127.0.0.1:9"
+        env = {**os.environ, "API_URL": closed, "AM_URL": closed, "DOCKER": "", "PYRUN": "",
+               "SECRETS": str(secrets), "PROM_URL": f"http://127.0.0.1:{server.server_address[1]}"}
+        env.pop("AM_TARGET", None)
+        proc = subprocess.run(["bash", str(NODE0 / "live-check.sh")], env=env, capture_output=True,
+                              text=True, timeout=120)
+    finally:
+        server.shutdown()
+    section = proc.stdout[proc.stdout.index("== 3."):proc.stdout.index("== 4.")]
+    assert "OK      Prometheus lit /metrics de l'API (cible up)" in section
+    assert "OK      3 regles M4 chargees et saines" in section
+    assert expected in section, section
+    assert proc.returncode == 1  # l'API et Alertmanager sont absents dans ce test

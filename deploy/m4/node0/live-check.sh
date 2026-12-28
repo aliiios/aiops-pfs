@@ -17,6 +17,9 @@ umask 077
 API_URL="${API_URL:-http://127.0.0.1:8000}"
 PROM_URL="${PROM_URL:-http://127.0.0.1:9090}"
 AM_URL="${AM_URL:-http://127.0.0.1:9093}"
+# Destination exacte que Prometheus doit utiliser (nom du service sur le reseau Docker de M1) :
+# meme port ne suffit pas, un autre Alertmanager sur 9093 serait un faux positif.
+AM_TARGET="${AM_TARGET:-alertmanager:9093}"
 SECRETS="${SECRETS:-/srv/aiops/secrets}"
 DOCKER="${DOCKER-sudo -n docker}"                       # vide = pas de controle des conteneurs
 PYRUN="${PYRUN-${DOCKER:+$DOCKER exec -i aiops-m4-aiops-api-1 python -}}"   # vide = pas de controle en base
@@ -68,11 +71,9 @@ c=$(code "$PROM_URL/-/ready"); [ "$c" = 200 ] && ok "Prometheus pret" || ko "Pro
 get "$PROM_URL/api/v1/targets?scrapePool=aiops-api&state=active" > "$TMP/targets.json" 2>/dev/null || echo '{}' > "$TMP/targets.json"
 get "$PROM_URL/api/v1/rules?type=alert" > "$TMP/rules.json" 2>/dev/null || echo '{}' > "$TMP/rules.json"
 get "$PROM_URL/api/v1/alertmanagers" > "$TMP/ams.json" 2>/dev/null || echo '{}' > "$TMP/ams.json"
-get "$PROM_URL/api/v1/status/config" > "$TMP/config.json" 2>/dev/null || echo '{}' > "$TMP/config.json"
-python3 - "$TMP" "$AM_URL" <<'PY' || FAILS=$((FAILS + $?))
+python3 - "$TMP" "$AM_TARGET" <<'PY' || FAILS=$((FAILS + $?))
 import json, sys, urllib.parse
-tmp = sys.argv[1]
-am_port = urllib.parse.urlsplit(sys.argv[2]).port  # Prometheus joint Alertmanager par son nom, meme port
+tmp, am_target = sys.argv[1], sys.argv[2]
 fails = 0
 def load(name):
     try:
@@ -114,14 +115,15 @@ elif pending:
     wait("regles M4 chargees, pas encore evaluees : relancer dans 30 s")
 else:
     ok("3 regles M4 chargees et saines")
-active = [a.get("url", "") for a in load("ams.json").get("activeAlertmanagers", [])]
-configured = f":{am_port}" in load("config.json").get("yaml", "")
-if any(f":{am_port}/" in u for u in active):
-    ok("Alertmanager declare et actif dans Prometheus")
-elif configured:
-    wait("Alertmanager configure mais pas encore actif dans Prometheus : relancer dans 30 s")
+active = [urllib.parse.urlsplit(a.get("url", "")).netloc for a in load("ams.json").get("activeAlertmanagers", [])]
+others = sorted(set(active) - {am_target})
+if am_target in active:
+    ok(f"Prometheus envoie ses alertes a {am_target}" + (f" (et aussi a : {', '.join(others)})" if others else ""))
+elif active:
+    ko(f"Prometheus envoie ses alertes a {', '.join(sorted(set(active)))}, pas a {am_target}")
 else:
-    ko("aucun Alertmanager dans la configuration de Prometheus (bloc alerting de M1 absent ?)")
+    # une configuration statique est active des que Prometheus est pret : pas de cas "en attente"
+    ko("Prometheus n'envoie ses alertes a aucun Alertmanager (bloc alerting de M1 absent ?)")
 sys.exit(fails)
 PY
 
