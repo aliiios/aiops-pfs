@@ -1,0 +1,79 @@
+---
+- name: Plan or stage the reviewed scoped lab ACL
+  hosts: aiops
+  become: true
+  gather_facts: false
+  serial: 1
+  any_errors_fatal: true
+  vars:
+    network_acl_action: plan
+    network_acl_execute: false
+    network_acl_sync_exception_approved: false
+  tasks:
+    - name: Check execution scope and explicit authorization
+      ansible.builtin.assert:
+        that:
+          - network_acl_action in ['plan', 'apply']
+          - network_acl_action == 'plan' or network_acl_execute | bool
+          - network_acl_action == 'plan' or inventory_hostname == 'node2' or network_acl_source_guard_verified | default(false) | bool
+          - network_acl_action == 'plan' or network_acl_scope_approved | default(false) | bool
+          - network_acl_action == 'plan' or ansible_play_hosts_all | length == 1
+        fail_msg: Apply requires one host, approved scope and verified node2 source guard first.
+
+    - name: Allocate temporary plan directory
+      ansible.builtin.tempfile:
+        state: directory
+        prefix: aiops-acl-
+      register: acl_stage
+      when: not ansible_check_mode
+      changed_when: false
+
+    - name: Stage and run only the requested operation
+      when: not ansible_check_mode
+      block:
+        - name: Stage helper
+          ansible.builtin.copy:
+            src: network_acl.py
+            dest: '{{ acl_stage.path }}/network_acl.py'
+            mode: '0600'
+          changed_when: false
+
+        - name: Stage nonsecret host policy
+          ansible.builtin.copy:
+            content: >-
+              {{ {'host': inventory_hostname,
+                  'sync_exception_approved': network_acl_sync_exception_approved | bool} | to_json }}
+            dest: '{{ acl_stage.path }}/policy.json'
+            mode: '0600'
+          changed_when: false
+
+        - name: Install rollback helper only for approved application
+          ansible.builtin.copy:
+            src: network_acl.py
+            dest: /usr/local/lib/aiops_network_acl.py
+            owner: root
+            group: root
+            mode: '0600'
+          when: network_acl_action == 'apply'
+
+        - name: Run preflight and optional bounded transaction
+          ansible.builtin.command:
+            argv:
+              - /usr/bin/python3
+              - -IB
+              - '{{ acl_stage.path }}/network_acl.py'
+              - '{{ network_acl_action }}'
+              - --config
+              - '{{ acl_stage.path }}/policy.json'
+          register: acl_result
+          changed_when: "'PENDING verification' in acl_result.stdout"
+
+        - name: Report plan or pending rollback deadline
+          ansible.builtin.debug:
+            var: acl_result.stdout_lines
+      always:
+        - name: Remove temporary staged files
+          ansible.builtin.file:
+            path: '{{ acl_stage.path }}'
+            state: absent
+          changed_when: false
