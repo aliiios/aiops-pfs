@@ -1,0 +1,15 @@
+{
+  "infra/ansible/inventory.ini": "0f7aa34dfa68cfa0ba7ed507536378c91ff74667bb730811ccbdce90601fd468",
+  "infra/compose.s1.yml": "6384447cc9a28b9ca10da6b51ac3eabae075bfbc920a093dc6276bc537f8e0f5",
+  "infra/compose.s3.yml": "695c026d9e070ce896d51e867c2bf92d84090ee214c73ef83a02d05460590caa",
+  "infra/compose.exporters.yml": "22118d7301ce1f6b36e7818b4c45de781dc72eccd39c5d6a8c2d4d45f9b767d1",
+  "infra/compose.traffic.yml": "d577d19d20912d8e91471c01dba5237a082bf62e97603f97118dfda603ba8ce1",
+  "data/compose.s1.yml": "0751c2cf207f0e107d8ac47db887836f2c75ca2a58ce6a1d9f0a83d9d4c1d7d1",
+  "data/deploy/s1/pg_hba.conf": "bd6706efaeb5bcc5522a36ec3e5b815198448f73367da631a55336e420687d53",
+  "data/deploy/s1/aiops-m2-pg-firewall.sh": "179a4084e704c0a1f6b7ae06145e8430538fff78da7be09e199efb976d622b9f",
+  "data/deploy/s1/aiops-m2-pg-firewall.service": "2fcd9dbe309b9816d0492749cfc82eac9dc565f1f5729139d371b02ed056c151",
+  "deploy/m4/compose.yml": "c0921e38d0805b461f854e50192ead952a19bf15b309516274a5e3a905d9c5c9",
+  "monitoring/prometheus/prometheus.yml": "0b3da7b77018c8886d9963d4a8f9f78a1763e862a0cffccbc6c092f535efad76",
+  "alerts/alertmanager.yml": "5b76afab81721031e70107362f5ddb1edefbd59a736acf1d893ebcc936275a0e",
+  "data/backup/push_backup_s2.sh": "d47ab505e1d13285aae34acfcb9e72c67691b0d80d7937b8dfe3be770a20fe89"
+}

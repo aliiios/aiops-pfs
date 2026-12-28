@@ -1,0 +1,349 @@
+{
+  "utc": "2026-12-28T00:21:24.192979+00:00",
+  "ufw": {
+    "rc": 0,
+    "stdout": "Status: inactive\n",
+    "stderr": ""
+  },
+  "raw": {
+    "rc": 0,
+    "stdout": "-P PREROUTING ACCEPT\n-P OUTPUT ACCEPT\n-A PREROUTING -d 10.10.1.1/32 ! -i enp6s0f0 -p tcp -m tcp --dport 5432 -j DROP\n-A PREROUTING ! -s 10.10.1.2/32 -d 10.10.1.1/32 -p tcp -m tcp --dport 5432 -j DROP\n-A PREROUTING -d 172.19.0.2/32 ! -i br-b56bbdac49f0 -j DROP\n-A PREROUTING -d 172.18.0.2/32 ! -i br-b340cfc0bce0 -j DROP\n-A PREROUTING -d 127.0.0.1/32 ! -i lo -p tcp -m tcp --dport 9090 -j DROP\n-A PREROUTING -d 172.18.0.3/32 ! -i br-b340cfc0bce0 -j DROP\n-A PREROUTING -d 172.20.0.2/32 ! -i br-fefea6f366a1 -j DROP\n-A PREROUTING -d 172.18.0.5/32 ! -i br-b340cfc0bce0 -j DROP\n-A PREROUTING -d 127.0.0.1/32 ! -i lo -p tcp -m tcp --dport 9093 -j DROP\n-A PREROUTING -d 172.20.0.4/32 ! -i br-fefea6f366a1 -j DROP\n-A PREROUTING -d 127.0.0.1/32 ! -i lo -p tcp -m tcp --dport 3000 -j DROP\n-A PREROUTING -d 172.18.0.6/32 ! -i br-b340cfc0bce0 -j DROP\n-A PREROUTING -d 172.20.0.3/32 ! -i br-fefea6f366a1 -j DROP\n-A PREROUTING -d 172.18.0.4/32 ! -i br-b340cfc0bce0 -j DROP\n-A PREROUTING -d 172.18.0.8/32 ! -i br-b340cfc0bce0 -j DROP\n-A PREROUTING -d 172.20.0.6/32 ! -i br-fefea6f366a1 -j DROP\n-A PREROUTING -d 127.0.0.1/32 ! -i lo -p tcp -m tcp --dport 8000 -j DROP\n-A PREROUTING -d 172.20.0.5/32 ! -i br-fefea6f366a1 -j DROP\n-A PREROUTING -d 172.18.0.7/32 ! -i br-b340cfc0bce0 -j DROP\n",
+    "stderr": ""
+  },
+  "filter": {
+    "rc": 0,
+    "stdout": "-P INPUT ACCEPT\n-P FORWARD ACCEPT\n-P OUTPUT ACCEPT\n-N DOCKER\n-N DOCKER-BRIDGE\n-N DOCKER-CT\n-N DOCKER-FORWARD\n-N DOCKER-INTERNAL\n-N DOCKER-USER\n-A FORWARD -j DOCKER-USER\n-A FORWARD -j DOCKER-FORWARD\n-A DOCKER -d 172.20.0.6/32 ! -i br-fefea6f366a1 -o br-fefea6f366a1 -p tcp -m tcp --dport 8000 -j ACCEPT\n-A DOCKER -d 172.20.0.4/32 ! -i br-fefea6f366a1 -o br-fefea6f366a1 -p tcp -m tcp --dport 3000 -j ACCEPT\n-A DOCKER -d 172.18.0.5/32 ! -i br-b340cfc0bce0 -o br-b340cfc0bce0 -p tcp -m tcp --dport 9093 -j ACCEPT\n-A DOCKER -d 172.20.0.2/32 ! -i br-fefea6f366a1 -o br-fefea6f366a1 -p tcp -m tcp --dport 5432 -j ACCEPT\n-A DOCKER -d 172.18.0.2/32 ! -i br-b340cfc0bce0 -o br-b340cfc0bce0 -p tcp -m tcp --dport 9090 -j ACCEPT\n-A DOCKER -d 172.19.0.2/32 ! -i br-b56bbdac49f0 -o br-b56bbdac49f0 -p tcp -m tcp --dport 8080 -j ACCEPT\n-A DOCKER ! -i docker0 -o docker0 -j DROP\n-A DOCKER ! -i br-b340cfc0bce0 -o br-b340cfc0bce0 -j DROP\n-A DOCKER ! -i br-b56bbdac49f0 -o br-b56bbdac49f0 -j DROP\n-A DOCKER ! -i br-fefea6f366a1 -o br-fefea6f366a1 -j DROP\n-A DOCKER-BRIDGE -o docker0 -j DOCKER\n-A DOCKER-BRIDGE -o br-b340cfc0bce0 -j DOCKER\n-A DOCKER-BRIDGE -o br-b56bbdac49f0 -j DOCKER\n-A DOCKER-BRIDGE -o br-fefea6f366a1 -j DOCKER\n-A DOCKER-CT -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\n-A DOCKER-CT -o br-b340cfc0bce0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\n-A DOCKER-CT -o br-b56bbdac49f0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\n-A DOCKER-CT -o br-fefea6f366a1 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\n-A DOCKER-FORWARD -j DOCKER-CT\n-A DOCKER-FORWARD -j DOCKER-INTERNAL\n-A DOCKER-FORWARD -j DOCKER-BRIDGE\n-A DOCKER-FORWARD -i docker0 -j ACCEPT\n-A DOCKER-FORWARD -i br-b340cfc0bce0 -j ACCEPT\n-A DOCKER-FORWARD -i br-b56bbdac49f0 -j ACCEPT\n-A DOCKER-FORWARD -i br-fefea6f366a1 -j ACCEPT\n-A DOCKER-USER ! -i enp6s0f0 -p tcp -m conntrack --ctorigdst 10.10.1.1 --ctorigdstport 5432 --ctdir ORIGINAL -j DROP\n-A DOCKER-USER ! -s 10.10.1.2/32 -p tcp -m conntrack --ctorigdst 10.10.1.1 --ctorigdstport 5432 --ctdir ORIGINAL -j DROP\n",
+    "stderr": ""
+  },
+  "ipv6": {
+    "rc": 0,
+    "stdout": "-P INPUT ACCEPT\n-P FORWARD ACCEPT\n-P OUTPUT ACCEPT\n-N DOCKER\n-N DOCKER-BRIDGE\n-N DOCKER-CT\n-N DOCKER-FORWARD\n-N DOCKER-INTERNAL\n-N DOCKER-USER\n-A FORWARD -j DOCKER-USER\n-A FORWARD -j DOCKER-FORWARD\n-A DOCKER-FORWARD -j DOCKER-CT\n-A DOCKER-FORWARD -j DOCKER-INTERNAL\n-A DOCKER-FORWARD -j DOCKER-BRIDGE\n",
+    "stderr": ""
+  },
+  "fw_unit": {
+    "rc": 0,
+    "stdout": "ActiveState=active\nUnitFileState=enabled\n",
+    "stderr": ""
+  },
+  "usage": {
+    "rc": 0,
+    "stdout": "aiops-m4-aiops-api-1 0.10% 46.88MiB / 512MiB\naiops-m4-incident-worker-1 0.00% 39.97MiB / 256MiB\naiops-m2-s1-etl-1 0.01% 27.16MiB / 125.6GiB\naiops-m4-alertmanager-1 0.00% 11.48MiB / 128MiB\naiops-m4-grafana-1 1.14% 386MiB / 512MiB\naiops-m2-s1-postgres-1 0.05% 44.88MiB / 125.6GiB\naiops-s1-prometheus-1 0.37% 115.2MiB / 6GiB\naiops-s1-blackbox-1 0.06% 11.82MiB / 128MiB\naiops-exporters-cadvisor-1 0.29% 92.1MiB / 512MiB\naiops-exporters-node-exporter-1 0.00% 12.55MiB / 256MiB\n",
+    "stderr": ""
+  },
+  "containers": [
+    {
+      "name": "/aiops-m4-aiops-api-1",
+      "memory": 536870912,
+      "nano_cpus": 1000000000,
+      "cpu_quota": 0,
+      "pids_limit": null,
+      "privileged": false,
+      "network_mode": "aiops-m2-s1_data_network",
+      "ports": {
+        "8000/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "8000"
+          }
+        ]
+      },
+      "networks": {
+        "aiops-m2-s1_data_network": "172.20.0.6",
+        "aiops-s1_default": "172.18.0.8"
+      }
+    },
+    {
+      "name": "/aiops-m4-incident-worker-1",
+      "memory": 268435456,
+      "nano_cpus": 500000000,
+      "cpu_quota": 0,
+      "pids_limit": null,
+      "privileged": false,
+      "network_mode": "aiops-m2-s1_data_network",
+      "ports": {
+        "8000/tcp": null
+      },
+      "networks": {
+        "aiops-m2-s1_data_network": "172.20.0.5",
+        "aiops-s1_default": "172.18.0.7"
+      }
+    },
+    {
+      "name": "/aiops-m2-s1-etl-1",
+      "memory": 0,
+      "nano_cpus": 0,
+      "cpu_quota": 0,
+      "pids_limit": null,
+      "privileged": false,
+      "network_mode": "aiops-m2-s1_data_network",
+      "ports": {
+        "9108/tcp": null
+      },
+      "networks": {
+        "aiops-m2-s1_data_network": "172.20.0.3",
+        "aiops-s1_default": "172.18.0.4"
+      }
+    },
+    {
+      "name": "/aiops-m4-alertmanager-1",
+      "memory": 134217728,
+      "nano_cpus": 250000000,
+      "cpu_quota": 0,
+      "pids_limit": null,
+      "privileged": false,
+      "network_mode": "aiops-s1_default",
+      "ports": {
+        "9093/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "9093"
+          }
+        ]
+      },
+      "networks": {
+        "aiops-s1_default": "172.18.0.5"
+      }
+    },
+    {
+      "name": "/aiops-m4-grafana-1",
+      "memory": 536870912,
+      "nano_cpus": 500000000,
+      "cpu_quota": 0,
+      "pids_limit": null,
+      "privileged": false,
+      "network_mode": "aiops-m2-s1_data_network",
+      "ports": {
+        "3000/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "3000"
+          }
+        ]
+      },
+      "networks": {
+        "aiops-m2-s1_data_network": "172.20.0.4",
+        "aiops-s1_default": "172.18.0.6"
+      }
+    },
+    {
+      "name": "/aiops-m2-s1-postgres-1",
+      "memory": 0,
+      "nano_cpus": 0,
+      "cpu_quota": 0,
+      "pids_limit": null,
+      "privileged": false,
+      "network_mode": "aiops-m2-s1_data_network",
+      "ports": {
+        "5432/tcp": [
+          {
+            "HostIp": "10.10.1.1",
+            "HostPort": "5432"
+          }
+        ]
+      },
+      "networks": {
+        "aiops-m2-s1_data_network": "172.20.0.2"
+      }
+    },
+    {
+      "name": "/aiops-s1-prometheus-1",
+      "memory": 6442450944,
+      "nano_cpus": 2000000000,
+      "cpu_quota": 0,
+      "pids_limit": null,
+      "privileged": false,
+      "network_mode": "aiops-s1_default",
+      "ports": {
+        "9090/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "9090"
+          }
+        ]
+      },
+      "networks": {
+        "aiops-s1_default": "172.18.0.2"
+      }
+    },
+    {
+      "name": "/aiops-s1-blackbox-1",
+      "memory": 134217728,
+      "nano_cpus": 250000000,
+      "cpu_quota": 0,
+      "pids_limit": null,
+      "privileged": false,
+      "network_mode": "aiops-s1_default",
+      "ports": {
+        "9115/tcp": null
+      },
+      "networks": {
+        "aiops-s1_default": "172.18.0.3"
+      }
+    },
+    {
+      "name": "/aiops-exporters-cadvisor-1",
+      "memory": 536870912,
+      "nano_cpus": 500000000,
+      "cpu_quota": 0,
+      "pids_limit": null,
+      "privileged": false,
+      "network_mode": "aiops-exporters_default",
+      "ports": {
+        "8080/tcp": [
+          {
+            "HostIp": "10.10.1.1",
+            "HostPort": "8080"
+          }
+        ]
+      },
+      "networks": {
+        "aiops-exporters_default": "172.19.0.2"
+      }
+    },
+    {
+      "name": "/aiops-exporters-node-exporter-1",
+      "memory": 268435456,
+      "nano_cpus": 500000000,
+      "cpu_quota": 0,
+      "pids_limit": null,
+      "privileged": false,
+      "network_mode": "host",
+      "ports": {},
+      "networks": {
+        "host": ""
+      }
+    }
+  ],
+  "networks": [
+    {
+      "name": "aiops-exporters_default",
+      "internal": false,
+      "ipam": [
+        {
+          "Subnet": "172.19.0.0/16",
+          "Gateway": "172.19.0.1"
+        }
+      ],
+      "options": {}
+    },
+    {
+      "name": "aiops-m2-s1_data_network",
+      "internal": false,
+      "ipam": [
+        {
+          "Subnet": "172.20.0.0/16",
+          "Gateway": "172.20.0.1"
+        }
+      ],
+      "options": {}
+    },
+    {
+      "name": "aiops-s1_default",
+      "internal": false,
+      "ipam": [
+        {
+          "Subnet": "172.18.0.0/16",
+          "Gateway": "172.18.0.1"
+        }
+      ],
+      "options": {}
+    },
+    {
+      "name": "bridge",
+      "internal": false,
+      "ipam": [
+        {
+          "Subnet": "172.17.0.0/16",
+          "Gateway": "172.17.0.1"
+        }
+      ],
+      "options": {
+        "com.docker.network.bridge.default_bridge": "true",
+        "com.docker.network.bridge.enable_icc": "true",
+        "com.docker.network.bridge.enable_ip_masquerade": "true",
+        "com.docker.network.bridge.host_binding_ipv4": "0.0.0.0",
+        "com.docker.network.bridge.name": "docker0",
+        "com.docker.network.driver.mtu": "1500"
+      }
+    },
+    {
+      "name": "host",
+      "internal": false,
+      "ipam": null,
+      "options": {}
+    },
+    {
+      "name": "none",
+      "internal": false,
+      "ipam": null,
+      "options": {}
+    }
+  ],
+  "host_probes": {
+    "10.10.1.1:22": "open",
+    "10.10.1.1:5432": "open",
+    "10.10.1.1:9090": "errno=111",
+    "10.10.1.1:9093": "errno=111",
+    "10.10.1.1:3000": "errno=111",
+    "10.10.1.1:8000": "errno=111",
+    "10.10.1.1:8080": "open",
+    "10.10.1.1:9100": "open",
+    "10.10.1.1:8081": "errno=111",
+    "10.10.1.2:22": "open",
+    "10.10.1.2:5432": "errno=111",
+    "10.10.1.2:9090": "errno=111",
+    "10.10.1.2:9093": "errno=111",
+    "10.10.1.2:3000": "errno=111",
+    "10.10.1.2:8000": "errno=111",
+    "10.10.1.2:8080": "open",
+    "10.10.1.2:9100": "open",
+    "10.10.1.2:8081": "errno=111",
+    "10.10.1.3:22": "open",
+    "10.10.1.3:5432": "errno=111",
+    "10.10.1.3:9090": "errno=111",
+    "10.10.1.3:9093": "errno=111",
+    "10.10.1.3:3000": "errno=111",
+    "10.10.1.3:8000": "errno=111",
+    "10.10.1.3:8080": "open",
+    "10.10.1.3:9100": "open",
+    "10.10.1.3:8081": "open"
+  },
+  "internal_probes": {
+    "aiops-s1-prometheus-1": {
+      "rc": 0,
+      "stdout": "{\"172.18.0.4:9108\": \"open\", \"172.18.0.8:8000\": \"open\", \"172.18.0.5:9093\": \"open\", \"172.18.0.3:9115\": \"open\", \"10.10.1.1:8080\": \"open\", \"10.10.1.1:9100\": \"open\", \"10.10.1.2:8080\": \"open\", \"10.10.1.2:9100\": \"open\", \"10.10.1.3:8080\": \"open\", \"10.10.1.3:9100\": \"open\", \"10.10.1.3:8081\": \"open\"}\n",
+      "stderr": ""
+    },
+    "aiops-m2-s1-etl-1": {
+      "rc": 0,
+      "stdout": "{\"172.20.0.2:5432\": \"open\", \"172.18.0.2:9090\": \"open\"}\n",
+      "stderr": ""
+    },
+    "aiops-m4-aiops-api-1": {
+      "rc": 0,
+      "stdout": "{\"172.20.0.2:5432\": \"open\"}\n",
+      "stderr": ""
+    },
+    "aiops-m4-incident-worker-1": {
+      "rc": 0,
+      "stdout": "{\"172.20.0.2:5432\": \"open\", \"172.18.0.2:9090\": \"open\"}\n",
+      "stderr": ""
+    },
+    "aiops-m4-grafana-1": {
+      "rc": 0,
+      "stdout": "{\"172.20.0.2:5432\": \"open\", \"172.18.0.2:9090\": \"open\"}\n",
+      "stderr": ""
+    },
+    "aiops-m4-alertmanager-1": {
+      "rc": 0,
+      "stdout": "{\"172.18.0.8:8000\": \"open\"}\n",
+      "stderr": ""
+    },
+    "aiops-s1-blackbox-1": {
+      "rc": 0,
+      "stdout": "{\"172.18.0.2:9090\": \"open\", \"10.10.1.3:8081\": \"open\"}\n",
+      "stderr": ""
+    }
+  },
+  "completed_utc": "2026-12-28T00:21:27.045579+00:00"
+}
