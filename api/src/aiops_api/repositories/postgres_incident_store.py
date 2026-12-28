@@ -17,6 +17,7 @@ from aiops_api.repositories.incident_store import (
     StoredEpisode,
     WorkerLockError,
 )
+from aiops_api.repositories.pg_resilience import resilient_conninfo
 
 # Verrou consultatif PostgreSQL (advisory lock) de SESSION : un seul worker d'incidents
 # a la fois. Il survit aux commit/rollback et disparait avec la connexion (crash = libere).
@@ -67,9 +68,13 @@ ON CONFLICT (source) DO UPDATE SET
 """
 
 
+WORKER_STATEMENT_TIMEOUT_MS = 30_000
+
+
 class PostgresIncidentStore:
     def __init__(self, conninfo: str, connect_timeout: int = 5) -> None:
-        self.conninfo = conninfo
+        # Connexion longue (elle tient le verrou du worker) : protegee contre les coupures silencieuses.
+        self.conninfo = resilient_conninfo(conninfo, WORKER_STATEMENT_TIMEOUT_MS)
         self.connect_timeout = connect_timeout
         self._conn: psycopg.Connection | None = None
         self._locked = False
