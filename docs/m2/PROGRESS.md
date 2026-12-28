@@ -1,5 +1,29 @@
 # PFS AIOps M2 — suivi de conformité Niveau 1
 
+## Import autorisé #87 — 2026-12-28 03:07 UTC
+
+- Lot exact préparé dans un snapshot privé. Vérification S3 de 38
+  empreintes et contrôle des 16 fichiers du staging à la lecture.
+  Backup `aiops-20261228T030000Z-2294339` vérifié sur S1
+  et somme de la copie chiffrée sur S2.
+- Dry-run READ ONLY à 03:06:46 UTC : 0/5 UUID présents. Import sous
+  verrou : 5 insertions, 0 mise à jour. Rejeu après commit :
+  5 inchangés, 0 insertion et 0 mise à jour. Contrôle 5/5 done.
+  Totaux S1 : 178 done, 5 aborted.
+  [Reçu](evidence/import-5-pr87-s1-20261228.json).
+- Le contrôle par phase retrouve 0/4 valid et 4 partial sur fault.
+  Le container_failure reste une expérience factuelle, sans
+  approbation ML. Catalogue S1 identique. Aucun changement sur
+  les datasets, les bornes, l’embargo ou le held-out.
+- #77 toujours ouverte et approuvée à `bf03c20`. Les unités
+  sender/worker, timers, relais et inbox restent absents sur S1/S3.
+  #82 à `59195d9` et #88 à `d7c0de3` n’ont pas de nouveau
+  head. Les demandes de corrections restent ouvertes.
+- [Préparation opérationnelle](m1-validation-post-deploiement.md) :
+  fusion coordonnée de #77, installation approuvée, compte et
+  clé restreints, inbox et montage lecteur, génération ponctuelle
+  vérifiée puis activation des timers en accord avec M1.
+
 ## Reprise incrémentale — 2026-12-28 UTC
 
 - #77 bf03c20 APPROVE https://github.com/aliiios/aiops-pfs/pull/77#pullrequestreview-6525404664. Tests transport 11/11, smoke root local 1/1, unités vérifiées, fusion propre et #74/#75 préservées. One-shot réel après accord.

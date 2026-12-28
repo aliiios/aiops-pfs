@@ -53,7 +53,27 @@ demeure exclu et n’appartient pas à ce lot.
    les phases et les totaux. Consigner le reçu sans secret. L’import
    ground truth laisse le catalogue d’approbations intact.
 
-Aucune étape d’écriture n’a été lancée dans cette reprise.
+## Exécution autorisée à 03:07 UTC
+
+Le snapshot privé a été préparé à partir des 38 empreintes source
+et les 16 fichiers de métadonnées ont été revérifiés côté importeur.
+Le backup `aiops-20261228T030000Z-2294339` a passé les vérifications
+S1 et le checksum du chiffré sur S2. La précondition READ ONLY de
+03:06 UTC puis le contrôle sous verrou ont confirmé 0/5 UUID présents.
+
+La transaction a inséré les cinq UUID, sans mise à jour. Le rejeu
+après commit a confirmé cinq inchangés. S1 compte 178 runs done et
+5 aborted. CF6C et les trois fins postérieures au snapshot sont
+restés hors de la transaction et absents lors de la vérification.
+Les fichiers sources et les preuves de staging ont été conservés.
+
+La [lecture par phase après commit](evidence/pr87-post-import-readonly-20261228.csv)
+retrouve les quatre fenêtres fault partielles et aucun chevauchement
+sur les fenêtres entières inspectées, même si deux intervalles se
+touchent sur quelques secondes. Le catalogue S1 conserve ses quatre
+approbations historiques. Le container_failure reste factuel et hors
+ML. Les bornes, l’embargo 660 s et les quatre UUID held-out restent
+inchangés. [Reçu d’import](evidence/import-5-pr87-s1-20261228.json).
 
 ## Fins attestées après le snapshot #87
 
