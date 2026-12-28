@@ -1,5 +1,9 @@
 # M2 — synchronisation et import du ground truth
 
+Pour CloudLab, le sender M1 de #77 est intégré. Suivre les unités,
+chemins et points d’arrêt de la [validation coordonnée](m1-validation-post-deploiement.md#synchronisation-des-runs).
+La section « Sender node-2 » ci-dessous documente le module générique M2.
+
 ## Portée
 
 Ce mécanisme transporte uniquement `config.json`, `run.started.ndjson`,

@@ -12,26 +12,66 @@ des samples ETL après reload.
 
 ## Synchronisation des runs
 
-1. Avant activation du timer, vérifier le compte d’exécution, les chemins
-   de lock et de snapshot effectivement accessibles, la lecture des
-   métadonnées protégées et le transport sous le compte SSH restreint.
-   Identifier le seul sender autorisé et confirmer que les commandes
-   manuelles suivent le même verrou et le même cycle.
-2. M1 exécute un transfert ponctuel coordonné depuis le service réel.
-   Garder une preuve horodatée des états `syncing` puis `complete`, du
-   même `sync_id`, du compte de répertoires UUID et des hashes entre
-   snapshot et inbox. Vérifier l’absence de CF6C dans l’inventaire
-   importable et sa présence dans l’audit s’il est dans la source.
-3. M2 confirme le chemin d’inbox résolu et la lecture depuis le conteneur
-   sans secrets, puis fait un dry-run de réconciliation. Comparer les UUID
-   existants et nouveaux, rejeter tout écart de génération ou inventaire
-   et valider l’idempotence sur les runs déjà présents. Garder les écritures
-   PostgreSQL et l’activation des timers soumises à leur autorisation.
-   Un échec après `syncing` suspend l’import jusqu’à une génération complète.
-4. Après activation autorisée, suivre le succès du transport, son heure et
-   l’état du worker séparément. En cas d’écart, demander à M1 de suspendre
-   le timer, laisser finir le service et conserver le staging et les
-   preuves pour réconciliation.
+1. **M1, préparation approuvée.** Depuis le commit d’intégration retenu,
+   suivre le [playbook #77](../m1/m2-sync.md) avec `--check` puis avec
+   l’autorisation d’installation. Relever hôtes, versions et UTC.
+   Vérifier la clé d’hôte épinglée, le sender `aiops-sync` sur node2, la
+   commande forcée `rrsync` du receveur `aiops-ingest` sur node0, le
+   staging physique `/srv/aiops/m2/incoming` et son lien logique
+   `/srv/aiops/m2/ground-truth/incoming`. Vérifier le lecteur `rssp`
+   et le bind en lecture seule du worker. Garder les deux timers
+   inactifs et utiliser un seul sender. Les unités M2 sont dans
+   [data/deploy/s1](../../data/deploy/s1/).
+2. **M1, transfert ponctuel autorisé sur node2.** Lancer
+   `sudo systemctl start aiops-m2-sync.service`. Relever le résultat
+   de l’unité et les événements UTC. Observer le marqueur
+   `.sync-state.json` sur node0, idéalement aussi pendant le transfert.
+   Consigner `syncing → complete` et le même `sync_id` si les deux
+   états ont été vus. Exiger un état final `complete`, des timestamps
+   compatibles avec l’essai et le nombre exact de répertoires UUID
+   importables. Comparer chaque fichier de la liste autorisée au
+   manifest source de la génération, y compris le hash de config.
+   Vérifier CF6C hors de l’inventaire et sous `.audit/<uuid>/` si
+   présent sur la source. Conserver le premier inventaire et le reçu.
+3. **M2, réconciliation sans écriture.** Maintenir le sender arrêté
+   pendant la lecture. Copier la génération dans un snapshot privé,
+   comparer les empreintes et relire le marqueur avant de valider
+   l’inventaire. Utiliser le venv ETL avec
+   `python -m data.datasets.import_runs "$SNAPSHOT"` pour valider les
+   métadonnées sans connexion SQL. Avec les UUID du snapshot et le
+   compte de lecture existant, comparer dans une transaction
+   `BEGIN READ ONLY` les lignes de `experiment_runs` par UUID, cible,
+   scénario, bornes UTC, statut et hash. Prévoir les insertions,
+   transitions autorisées, inchangés et conflits. Arrêter à l’écart
+   de génération, à un conflit ou si l’autorisation ne couvre pas
+   toute la génération. Le service standard traite l’inventaire entier.
+4. **M2, import et rejeu après autorisation SQL explicite.** Vérifier
+   le backup récent et conserver le même inventaire et les mêmes
+   hashes. Sur node0 lancer
+   `sudo systemctl start aiops-m2-ground-truth-import.service`.
+   Relever le journal et confirmer en lecture seule les comptes
+   attendus. Rejouer exactement la même génération avec la même unité.
+   Exiger 0 insertion, 0 update, tous les UUID valides inchangés et
+   les mêmes lignes/statuts en lecture seule. Un service terminé
+   avec un événement `ground_truth_import_skipped` ne valide pas le rejeu.
+5. **M1/M2, collecte puis planification après accord.** Vérifier le
+   collecteur textfile approuvé sur node0 et node2. Sur node0, lancer
+   `sudo systemctl start aiops-m2-metrics.service` pour contrôler le
+   relais, puis activer `aiops-m2-metrics.path` après autorisation.
+   Comparer les valeurs exposées par node-exporter puis Prometheus :
+   `aiops_metadata_sync_success` et
+   `aiops_metadata_sync_last_attempt_seconds` sur node2,
+   `aiops_ground_truth_sync_complete`,
+   `aiops_ground_truth_sync_last_complete_timestamp_seconds`,
+   `aiops_ground_truth_import_last_success_timestamp_seconds`,
+   `aiops_ground_truth_import_error` et les comptes du lot sur node0.
+   Contrôler que les horodatages avancent. Après accord, lancer
+   `sudo systemctl enable --now aiops-m2-sync.timer` sur node2 et
+   `sudo systemctl enable --now aiops-m2-ground-truth-import.timer`
+   sur node0. Vérifier `systemctl list-timers` et deux cycles
+   successifs, de cadence nominale cinq minutes. Si une génération
+   reste incomplète ou diverge, arrêter les deux timers avec M1 et
+   laisser finir les unités en cours. Conserver l’inbox et les preuves.
 
 ## Scrape ETL
 
@@ -67,3 +107,23 @@ phases, baseline/peak et preuve de récupération. L’évaluation du forecast
 exige six fenêtres consécutives et la valeur cible à +300 s dans le même
 segment éligible et la même partition. Une expérience de capacité sur le
 filesystem partagé ou S1 reste hors périmètre M2.
+
+## Première mesure sur une période saine qualifiée
+
+Les 190 063/190 080 samples de règles de #84 concernent `s3.lab-api`
+et le lot de 161 candidats présélectionnés. Après #87, quatre runs sains
+ont 237/237 fenêtres persistées valides. Ces observations permettent
+de cadrer le dénominateur et le profil du prochain essai. Pour commencer
+une mesure d’acceptation, M1 confirme un intervalle entièrement sain
+fixé avant observation, avec UUID, cible, config hash et charge vérifiée.
+M2 compte les fenêtres attendues en SQL READ ONLY selon le protocole
+et remonte aussi les absences, partial et missing.
+
+Le backend ETL expose déjà la jauge de lag. Après activation de
+#82/#88, échantillonner avec la cadence et les contrôles de fraîcheur
+du [protocole sain](etl-healthy-validation.md). Si le scrape partagé
+attend encore son autorisation, utiliser le chemin interne existant
+en lecture seule avec le même horodatage, la même cadence et une
+preuve indépendante de succès du cycle. Consigner le nombre de slots
+attendus, frais et absents avant le calcul du p95 ≤90 s. Les dossiers
+#91/#92 ne fournissent aucune série de lag corrélée à un run sain.

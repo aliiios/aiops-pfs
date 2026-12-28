@@ -109,3 +109,32 @@ et une revue des bornes avec M1/M3. Le run `container_failure` compte
 comme preuve d’interruption et le garder hors des splits actuels.
 Les cinq UUID restent hors des brouillons. La répartition, l’embargo de
 660 s et les quatre UUID held-out restent ceux de la proposition initiale.
+
+## Reprise après l’intégration du chargeur et du protocole M3
+
+#68 et #70 sont intégrées. #97 à `0873a88` attend un manifest
+approuvé par SHA-256. La préparation M3 ajuste sur train et calibre
+sur validation. M3 doit encore confirmer la non-utilisation des
+quatre UUID réservés pour l’évaluation, puis geler son candidat avant
+l’évaluation held-out.
+
+Le catalogue de main conserve ses quatre approbations historiques.
+Les brouillons restent à 16/3/4 candidats et en attente de revue.
+Les trois fins supplémentaires connues restent hors du lot #87.
+L’inventaire publié ne contient pas de nouveau run disque ou réseau
+qualifié. La capacité mesurée de #96 permet d’évaluer une pente
+sous le seuil sur le papier. Pour qualifier un forecast, il faut
+un filesystem jetable, un mapping validé vers la série de profil
+`host`, ainsi que six fenêtres valides et contiguës et la cible à
++300 s dans le même segment et le même split. Les métadonnées
+`completed`/exit 0 sont importables en `done`, et une fin
+`failed_or_interrupted` en `aborted`. Préserver partial/missing,
+les phases incomplètes et l’exclusion CF6C. Une reprise de nettoyage
+doit conserver tous les fichiers transférables après publication de
+la fin. Cette correction est suivie dans la revue M2 de #96.
+
+La mesure et le gel attendent les décisions par run et les
+répétitions host/réseau/disque/interruption et CPU/RAM. Bornes
+conservées : fin train le 21 décembre à 15:00 UTC et fin validation
+le 26 décembre à 20:30 UTC. L’embargo de 660 s, les quatre UUID
+held-out et les versions publiées sont préservés.

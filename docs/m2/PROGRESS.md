@@ -1,5 +1,99 @@
 # PFS AIOps M2 — suivi de conformité Niveau 1
 
+## Reprise ciblée depuis `43a5f1b` — 2026-12-28 UTC
+
+### Fusion M2
+
+- #90 fusionnée dans main par `e60fc9b`, sur le seul head approuvé
+  `d8bc6ed`. M1 et M3 avaient approuvé ce SHA. GitHub indiquait 5/5
+  checks verts, une fusion propre, main sans protection ni règle active
+  et une stratégie merge autorisée. `gh pr merge --match-head-commit`
+  a fixé le SHA. Le branchage local `docs/m2-j10-demo` conserve
+  `43a5f1b` (trois fichiers documentaires) et son head distant reste
+  `d8bc6ed`. Le suivi opérationnel reprend ce contenu sur main intégrée
+  dans `docs/m2-j10-operational-followup`.
+
+### Revues M1 prioritaires
+
+- [#82 APPROVE](https://github.com/aliiios/aiops-pfs/pull/82#pullrequestreview-6534335276)
+  à `e63518c`. Le runbook décrit désormais reload SIGHUP, TSDB préservée,
+  snapshot et rollback, et bloque le rollout sans le helper de #88.
+- [#88 APPROVE](https://github.com/aliiios/aiops-pfs/pull/88#pullrequestreview-6534335953)
+  à `c23cd3e`. Code et régressions relus. Un ETL configuré DOWN, absent
+  ou non frais fait échouer l’activation. Sur un déploiement existant,
+  les tests restaurent le snapshot et les règles M4. Le premier bootstrap
+  échoue sans rollback faute de baseline. Réutilisation des 47 tests et
+  de promtool sur l’arbre combiné `c6074e5`.
+- [#87 APPROVE](https://github.com/aliiios/aiops-pfs/pull/87#pullrequestreview-6534336635)
+  à `925def2`. Réutilisation du manifest, des deux relevés SQL et du reçu
+  d’import : 5 insérés, 5 inchangés après commit, 237/237 fenêtres saines
+  et 0/4 valid pendant la panne. Approbation de la preuve historique.
+
+### Revues complémentaires et disque
+
+- [#95 APPROVE](https://github.com/aliiios/aiops-pfs/pull/95#pullrequestreview-6534357906)
+  à `abc4648`. `pytest -q tests/ml/test_dataset_validation.py`, 18/18.
+  Train rejette les scénarios de panne même faussement normaux, les
+  scénarios inconnus et les métadonnées absentes. Le chargeur vérifie
+  séparément phases et labels. La liste des scénarios autorisés par ce
+  changement concerne le train.
+- [#93 REQUEST_CHANGES](https://github.com/aliiios/aiops-pfs/pull/93#pullrequestreview-6534358603)
+  à `0d10165`. `unittest discover -s tests/infra -p test_network_acl.py`,
+  15/15. Reproduction ciblée avec `os.replace` simulé en échec :
+  `pending.json` subsiste après arrêt du timer. Préserver le rollback
+  tant que la confirmation ne peut être relue durablement. Le chemin
+  PostgreSQL privé/TLS et les flux ETL internes sont conservés par le
+  périmètre proposé. Les limites effectives restent à vérifier avec M1
+  selon les budgets CPU/RAM/disque de la p. 4 (PG 3/8/40, ETL 1/2/2)
+  et les limites de processus et de stockage à convenir.
+- [#91 APPROVE](https://github.com/aliiios/aiops-pfs/pull/91#pullrequestreview-6534359314)
+  à `b98fe75`. `unittest discover -s tests/infra -p test_monitoring_recovery.py`,
+  12/12, et `sha256sum -c SHA256SUMS`, 6/6. Clone séparé et condition
+  de scrape post-reprise compatibles. Pas de mesure des fenêtres ETL
+  saines ou du lag dans cette PR.
+- [#92 APPROVE](https://github.com/aliiios/aiops-pfs/pull/92#pullrequestreview-6534360114)
+  à `f2b4af2`. Documentation des propriétaires, flux PostgreSQL/TLS,
+  transfert, restauration et distinction des indicateurs relue.
+- [#96 REQUEST_CHANGES](https://github.com/aliiios/aiops-pfs/pull/96#pullrequestreview-6534360961)
+  à `fb4d31c`. `unittest discover -s tests/lab -p test_disk_saturation.py`,
+  14/14. Le fichier de fin n’est publié qu’une fois. Une interruption
+  simulée après publication mais avant retrait du journal pending
+  laisse le rejeu écrire dans `timeline.ndjson`, alors que #77 peut
+  déjà l’avoir copié. Préserver l’ensemble des octets transférables.
+  La preuve de capacité ne couvre que la pente projetée sous le seuil.
+  L’essai de saturation exige un filesystem jetable et un mapping
+  canonique convenu pour `s3.host`. Aucune expérience exécutée.
+
+### Intégration live et J10
+
+- [Séquence conjointe #77](m1-validation-post-deploiement.md) préparée,
+  de la vérification du chemin et du transfert ponctuel aux métriques,
+  au rejeu et à l’activation des timers. La relecture live via les
+  alias node0/node2 a échoué avant exécution distante avec
+  `Permission denied (publickey)`. Aucune opération CloudLab ni
+  écriture SQL durant cette reprise.
+- La couverture historique M1 de règles (#84) et la qualité persistée
+  (#87) fournissent des entrées pour planifier la première mesure.
+  Attendre la qualification d’un intervalle sain fixé à l’avance
+  avec M1, puis comparer SQL valid/attendu à 95 %. Pour le lag,
+  prendre des échantillons frais à cadence fixe par #82/#88 ou
+  collecte interne autorisée et comparer le p95 à 90 s.
+- #68/#70 intégrées et #97 `0873a88` ouverte. Issue #13, catalogue
+  sur main et diff #97 consultés : quatre approbations historiques,
+  aucun nouvel accord par run trouvé. Les trois fins après #87
+  restent les plus récentes attestées dans le dossier M2, sans
+  vérification live supplémentaire. #96 apporte une preuve de
+  capacité et des tests locaux, pas un run disque qualifié.
+- Les brouillons restent à 16/3/4 candidats. Bornes, test réservé,
+  embargo 660 s, exclusion CF6C et artefacts immuables préservés.
+  M1 fournit les preuves et phases ainsi que les répétitions validées
+  et coordonne le one-shot. M2 vérifie qualité et provenance,
+  consigne les approbations après revue et produit le jeu de données
+  après décision de gel. M3 confirme l’intégrité du held-out et
+  valide le protocole et la couverture des scénarios. M4 se coordonne
+  avec M1 pour préserver les alertes et la visibilité lors d’un
+  reload ou d’un rollback autorisé.
+
 ## Reprise M2 — 2026-12-28 17:50 UTC
 
 - GitHub consulté en lecture seule. Main observée à `7c26b5e`. #77
