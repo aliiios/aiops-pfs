@@ -670,7 +670,8 @@
             "spanNulls": false,
             "thresholdsStyle": {
               "mode": "off"
-            }
+            },
+            "axisSoftMax": 1
           },
           "thresholds": {
             "mode": "absolute",
@@ -1289,7 +1290,7 @@
       "id": 16,
       "type": "timeseries",
       "title": "Disponibilite et erreurs HTTP (%)",
-      "description": "Trous dans err_pct = aucune requete (UNKNOWN), pas 0 %.",
+      "description": "Disponibilite = % de sondes HTTP reussies (100 % = l'application repond). Une chute a 0 % = application injoignable (ex. scenario de panne de conteneur). Erreurs = % de reponses HTTP en erreur.",
       "datasource": {
         "type": "prometheus",
         "uid": "aiops-prometheus"
@@ -1311,26 +1312,23 @@
           },
           "color": {
             "mode": "palette-classic"
-          }
+          },
+          "unit": "percent",
+          "max": 100
         },
         "overrides": [
           {
             "matcher": {
               "id": "byName",
-              "options": "disponibilite"
+              "options": "disponibilite %"
             },
             "properties": [
               {
-                "id": "unit",
-                "value": "none"
-              },
-              {
-                "id": "max",
-                "value": 1
-              },
-              {
-                "id": "custom.axisPlacement",
-                "value": "right"
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
               }
             ]
           },
@@ -1341,8 +1339,11 @@
             },
             "properties": [
               {
-                "id": "unit",
-                "value": "percent"
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
               }
             ]
           }
@@ -1365,8 +1366,8 @@
             "uid": "aiops-prometheus"
           },
           "refId": "A",
-          "expr": "aiops:availability{target_id=\"s3.lab-api\"}",
-          "legendFormat": "disponibilite"
+          "expr": "100 * aiops:availability{target_id=\"s3.lab-api\"}",
+          "legendFormat": "disponibilite %"
         },
         {
           "datasource": {

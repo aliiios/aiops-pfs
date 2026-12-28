@@ -489,3 +489,14 @@ def test_curve_legends_never_squeeze_the_curve():
         for p in all_panels(dash):
             if p["type"] == "timeseries":
                 assert p["options"]["legend"].get("placement") == "bottom", f"{name}: {p['title']}"
+
+
+def test_availability_and_errors_share_one_percent_axis():
+    """Retour de l'apercu : deux axes (% a gauche, 0-1 a droite) rendaient le panneau confus."""
+    panel = next(p for p in all_panels(dashboards()["aiops-overview.json"])
+                 if p.get("title") == "Disponibilite et erreurs HTTP (%)")
+    assert panel["targets"][0]["expr"].startswith("100 * aiops:availability")
+    assert panel["fieldConfig"]["defaults"]["unit"] == "percent"
+    for override in panel["fieldConfig"]["overrides"]:
+        for prop in override["properties"]:
+            assert prop["id"] != "custom.axisPlacement"
