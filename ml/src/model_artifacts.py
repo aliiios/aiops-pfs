@@ -8,6 +8,11 @@ from math import isfinite
 from pathlib import Path
 
 import joblib
+from sklearn.ensemble import IsolationForest
+from sklearn.exceptions import NotFittedError
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.utils.validation import check_is_fitted
 
 from ml.src.isolation_forest import IsolationForestModel
 
@@ -99,9 +104,19 @@ def save_frozen_model(
 def load_verified_model(
     artifact_path: Path,
     manifest_path: Path,
+    *,
+    expected_manifest_sha256: str | None = None,
 ) -> FrozenModel:
     """Load only artifacts and manifests from trusted sources."""
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest_bytes = manifest_path.read_bytes()
+
+    if (
+        expected_manifest_sha256 is not None
+        and hashlib.sha256(manifest_bytes).hexdigest() != expected_manifest_sha256
+    ):
+        raise ValueError("Manifest SHA-256 mismatch")
+
+    manifest = json.loads(manifest_bytes)
 
     if manifest["artifact_filename"] != artifact_path.name:
         raise ValueError("Artifact filename mismatch")
@@ -120,6 +135,40 @@ def load_verified_model(
 
     if not isinstance(bundle, FrozenModel):
         raise TypeError("Invalid model bundle")
+
+    if not isinstance(bundle.model, IsolationForestModel):
+        raise TypeError("Invalid Isolation Forest model")
+
+    pipeline = bundle.model.pipeline
+
+    if not isinstance(pipeline, Pipeline):
+        raise TypeError("Invalid Isolation Forest pipeline")
+
+    if list(pipeline.named_steps) != ["scaler", "forest"]:
+        raise ValueError("Unexpected Isolation Forest pipeline steps")
+
+    scaler = pipeline.named_steps["scaler"]
+    forest = pipeline.named_steps["forest"]
+
+    if not isinstance(scaler, StandardScaler):
+        raise TypeError("Invalid model scaler")
+
+    if not isinstance(forest, IsolationForest):
+        raise TypeError("Invalid Isolation Forest estimator")
+
+    try:
+        check_is_fitted(scaler)
+        check_is_fitted(forest)
+    except NotFittedError as exc:
+        raise ValueError("Unfitted Isolation Forest artifact") from exc
+
+    expected_features = len(bundle.model.feature_names)
+
+    if (
+        scaler.n_features_in_ != expected_features
+        or forest.n_features_in_ != expected_features
+    ):
+        raise ValueError("Model feature count mismatch")
 
     if bundle.model_version != manifest["model_version"]:
         raise ValueError("Model version mismatch")

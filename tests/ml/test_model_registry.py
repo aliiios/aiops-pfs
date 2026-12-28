@@ -1,7 +1,12 @@
+import hashlib
 import json
+from dataclasses import replace
 
+import joblib
 import pandas as pd
 import pytest
+from sklearn.ensemble import IsolationForest
+from sklearn.preprocessing import StandardScaler
 
 from ml.src.feature_extraction import FEATURE_NAMES
 from ml.src.isolation_forest import fit_isolation_forest
@@ -46,6 +51,7 @@ def registry_file(tmp_path):
                 "profile": profile,
                 "artifact": artifact.name,
                 "manifest": manifest.name,
+                "manifest_sha256": hashlib.sha256(manifest.read_bytes()).hexdigest(),
             }
         )
 
@@ -70,6 +76,13 @@ def registry_file(tmp_path):
     }
 
     path.write_text(json.dumps(raw))
+
+    tmp_path.chmod(0o700)
+
+    for file in tmp_path.iterdir():
+        if file.is_file():
+            file.chmod(0o600)
+
     return path
 
 
@@ -92,6 +105,9 @@ def test_load_registry(registry_file):
     [
         ("mad", 0),
         ("threshold", float("nan")),
+        ("threshold", 0),
+        ("threshold", -1),
+        ("model_version", ""),
         ("n_samples", True),
         ("target_id", "unknown"),
         ("status", "synthetic_provisional"),
@@ -112,6 +128,7 @@ def test_reject_synthetic_if(registry_file):
     raw = json.loads(manifest.read_text())
     raw["status"] = "synthetic_provisional"
     manifest.write_text(json.dumps(raw))
+    _repin_host_manifest(registry_file)
 
     with pytest.raises(ValueError, match="validated CloudLab"):
         load_model_registry(registry_file)
@@ -163,3 +180,89 @@ def test_runtime_engine_loads_real_test_artifacts(registry_file):
     assert engine.if_models["host"].model_version == "if-host-test-v1"
 
     assert engine.forecast_config.horizon_s == 300
+
+
+def _repin_host_manifest(registry_file):
+    raw = json.loads(registry_file.read_text())
+    manifest = registry_file.parent / "host.json"
+
+    for entry in raw["isolation_forest_models"]:
+        if entry["profile"] == "host":
+            entry["manifest_sha256"] = hashlib.sha256(manifest.read_bytes()).hexdigest()
+
+    registry_file.write_text(json.dumps(raw))
+
+
+def _rewrite_host_model(registry_file, bundle):
+    artifact = registry_file.parent / "host.joblib"
+    manifest = registry_file.parent / "host.json"
+
+    joblib.dump(bundle, artifact, compress=3)
+
+    raw = json.loads(manifest.read_text())
+    raw["sha256"] = hashlib.sha256(artifact.read_bytes()).hexdigest()
+    raw["threshold"] = bundle.threshold
+
+    manifest.write_text(json.dumps(raw))
+    _repin_host_manifest(registry_file)
+
+
+@pytest.mark.parametrize("step", ["forest", "scaler"])
+def test_unfitted_model_rejected_at_startup(registry_file, step):
+    from ml.src.main import CONFIG_DIR, build_runtime_engine
+
+    artifact = registry_file.parent / "host.joblib"
+    bundle = joblib.load(artifact)
+
+    estimator = IsolationForest() if step == "forest" else StandardScaler()
+
+    bundle.model.pipeline.set_params(**{step: estimator})
+
+    _rewrite_host_model(registry_file, bundle)
+
+    with pytest.raises(ValueError, match="Unfitted"):
+        build_runtime_engine(
+            CONFIG_DIR,
+            model_registry=registry_file,
+        )
+
+
+def test_signed_if_threshold_allowed(registry_file):
+    artifact = registry_file.parent / "host.joblib"
+    bundle = joblib.load(artifact)
+
+    bundle = replace(bundle, threshold=-0.05)
+
+    _rewrite_host_model(registry_file, bundle)
+
+    registry = load_model_registry(registry_file)
+
+    assert registry.if_models["host"].threshold == -0.05
+
+
+def test_manifest_substitution_rejected(registry_file):
+    manifest = registry_file.parent / "host.json"
+
+    raw = json.loads(manifest.read_text())
+    raw["provenance"]["dataset_version"] = "substituted"
+    manifest.write_text(json.dumps(raw))
+
+    with pytest.raises(ValueError, match="Manifest SHA-256"):
+        load_model_registry(registry_file)
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["registry.json", "host.json", "host.joblib", "."],
+)
+def test_writable_model_paths_rejected(registry_file, name):
+    path = registry_file.parent / name
+    original = path.stat().st_mode & 0o777
+
+    try:
+        path.chmod(original | 0o020)
+
+        with pytest.raises(ValueError, match="world-writable"):
+            load_model_registry(registry_file)
+    finally:
+        path.chmod(original)

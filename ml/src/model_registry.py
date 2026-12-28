@@ -1,3 +1,4 @@
+import hashlib
 import json
 import re
 from dataclasses import dataclass
@@ -40,6 +41,11 @@ def _number(value):
     return float(value)
 
 
+def _require_protected(path):
+    if path.stat().st_mode & 0o022:
+        raise ValueError("Model registry path is group- or world-writable")
+
+
 def _model_path(root, value):
     path = Path(value)
 
@@ -51,13 +57,25 @@ def _model_path(root, value):
     if not resolved.is_relative_to(root) or not resolved.is_file():
         raise ValueError("Invalid registry file path")
 
+    _require_protected(resolved)
+
+    for parent in resolved.parents:
+        _require_protected(parent)
+        if parent == root:
+            break
+
     return resolved
 
 
 def load_model_registry(path: Path) -> ModelRegistry:
     """Load a registry from a trusted, read-only model directory."""
+    path = path.resolve()
+    root = path.parent
+
+    _require_protected(root)
+    _require_protected(path)
+
     raw = json.loads(path.read_text(encoding="utf-8"))
-    root = path.resolve().parent
 
     if type(raw["schema_version"]) is not int or raw["schema_version"] != 1:
         raise ValueError("Unsupported model registry schema")
@@ -109,7 +127,19 @@ def load_model_registry(path: Path) -> ModelRegistry:
         artifact = _model_path(root, entry["artifact"])
         manifest_path = _model_path(root, entry["manifest"])
 
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        expected_hash = entry["manifest_sha256"]
+
+        if not isinstance(expected_hash, str) or not re.fullmatch(
+            "[a-f0-9]{64}", expected_hash
+        ):
+            raise ValueError("Invalid manifest SHA-256")
+
+        manifest_bytes = manifest_path.read_bytes()
+
+        if hashlib.sha256(manifest_bytes).hexdigest() != expected_hash:
+            raise ValueError("Manifest SHA-256 mismatch")
+
+        manifest = json.loads(manifest_bytes)
 
         _provenance(manifest)
 
@@ -124,7 +154,11 @@ def load_model_registry(path: Path) -> ModelRegistry:
 
         _number(manifest["threshold"])
 
-        bundle = load_verified_model(artifact, manifest_path)
+        bundle = load_verified_model(
+            artifact,
+            manifest_path,
+            expected_manifest_sha256=expected_hash,
+        )
 
         if_models[profile] = IFModelSpec(
             model_version=bundle.model_version,
