@@ -1,0 +1,25 @@
+---
+- name: Fetch one finished passive observation for local M2 handoff preparation
+  hosts: aiops
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Require one host, UUID and an explicit external evidence directory
+      ansible.builtin.assert:
+        that:
+          - ansible_play_hosts_all | length == 1
+          - healthy_run_id is match('^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
+          - healthy_handoff_dir is match('^/[^\n]+$')
+    - name: Read completion state without launching or polling
+      ansible.builtin.stat:
+        path: '/srv/aiops/data/host-runs/{{ healthy_run_id }}/run.finished.ndjson'
+      register: healthy_finished
+    - name: Require published final metadata
+      ansible.builtin.assert:
+        that: healthy_finished.stat.isreg | default(false)
+    - name: Fetch immutable source evidence without importing or approving it
+      ansible.builtin.fetch:
+        src: '/srv/aiops/data/host-runs/{{ healthy_run_id }}/{{ item }}'
+        dest: '{{ healthy_handoff_dir }}/{{ healthy_run_id }}/{{ item }}'
+        flat: true
+      loop: [config.json, profile.json, run.started.ndjson, run.finished.ndjson, evidence.json, conflict-checks.ndjson, source-samples.ndjson]

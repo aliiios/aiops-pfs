@@ -1,0 +1,48 @@
+---
+- name: Stage passive healthy host collection assets without activation
+  hosts: aiops
+  become: true
+  gather_facts: false
+  vars_files: [vars/healthy-host.yml]
+  tasks:
+    - name: Require explicit staging approval and known host
+      ansible.builtin.assert:
+        that:
+          - healthy_stage | default(false) | bool
+          - inventory_hostname in ['node0','node1','node2']
+    - name: Verify persistent mount
+      ansible.builtin.command: mountpoint -q /srv/aiops
+      changed_when: false
+    - name: Inspect new paths before changing any existing ownership
+      ansible.builtin.stat:
+        path: '{{ item }}'
+      loop: [/srv/aiops/data/host-runs, /usr/local/share/aiops-host]
+      register: healthy_paths
+    - name: Refuse conflicting paths or ownership
+      ansible.builtin.assert:
+        that:
+          - not item.stat.exists or (item.stat.isdir and not item.stat.islnk and item.stat.uid == 0 and item.stat.mode == '0700')
+      loop: '{{ healthy_paths.results }}'
+    - name: Create private collection directories
+      ansible.builtin.file:
+        path: '{{ item }}'
+        state: directory
+        owner: root
+        group: root
+        mode: '0700'
+      loop: [/srv/aiops/data/host-runs, /usr/local/share/aiops-host]
+    - name: Stage collector without starting a service
+      ansible.builtin.copy:
+        src: healthy_host.py
+        dest: /usr/local/share/aiops-host/healthy_host.py
+        owner: root
+        group: root
+        mode: '0600'
+        validate: /usr/bin/python3 -IB -c 'import ast,sys; ast.parse(open(sys.argv[1]).read())' %s
+    - name: Stage source contract and producer snapshot
+      ansible.builtin.copy:
+        content: '{{ healthy_profile_json }}'
+        dest: /usr/local/share/aiops-host/host-profile.json
+        owner: root
+        group: root
+        mode: '0600'
