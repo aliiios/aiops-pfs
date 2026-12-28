@@ -78,7 +78,7 @@
         "x": 0,
         "y": 3,
         "w": 12,
-        "h": 5
+        "h": 6
       },
       "fieldConfig": {
         "defaults": {
@@ -162,7 +162,7 @@
         "x": 12,
         "y": 3,
         "w": 6,
-        "h": 5
+        "h": 6
       },
       "fieldConfig": {
         "defaults": {
@@ -187,7 +187,11 @@
         "colorMode": "value",
         "graphMode": "none",
         "textMode": "value_and_name",
-        "orientation": "vertical"
+        "orientation": "horizontal",
+        "text": {
+          "titleSize": 14,
+          "valueSize": 22
+        }
       },
       "targets": [
         {
@@ -215,7 +219,7 @@
         "x": 18,
         "y": 3,
         "w": 6,
-        "h": 5
+        "h": 6
       },
       "fieldConfig": {
         "defaults": {
@@ -287,16 +291,16 @@
     {
       "id": 4,
       "type": "timeseries",
-      "title": "CPU %",
+      "title": "CPU % par serveur (echelle automatique)",
       "datasource": {
         "type": "prometheus",
         "uid": "aiops-prometheus"
       },
       "gridPos": {
         "x": 0,
-        "y": 8,
+        "y": 9,
         "w": 12,
-        "h": 8
+        "h": 9
       },
       "fieldConfig": {
         "defaults": {
@@ -326,18 +330,18 @@
           "color": {
             "mode": "palette-classic"
           },
-          "min": 0,
-          "max": 100
+          "min": 0
         },
         "overrides": []
       },
       "options": {
         "legend": {
           "displayMode": "table",
-          "placement": "right",
+          "placement": "bottom",
           "calcs": [
-            "lastNotNull",
-            "max"
+            "mean",
+            "max",
+            "lastNotNull"
           ]
         },
         "tooltip": {
@@ -355,21 +359,22 @@
           "expr": "aiops:cpu_pct{kind=\"host\", hostname=~\"$hostname\"}",
           "legendFormat": "{{hostname}}"
         }
-      ]
+      ],
+      "description": "CPU du serveur entier en % de sa capacite (32 coeurs / ~125 Go). L'echelle s'adapte aux valeurs : lire l'axe. Les jauges du tableau Detail restent sur 0-100 %."
     },
     {
       "id": 5,
       "type": "timeseries",
-      "title": "RAM %",
+      "title": "RAM % par serveur (echelle automatique)",
       "datasource": {
         "type": "prometheus",
         "uid": "aiops-prometheus"
       },
       "gridPos": {
         "x": 12,
-        "y": 8,
+        "y": 9,
         "w": 12,
-        "h": 8
+        "h": 9
       },
       "fieldConfig": {
         "defaults": {
@@ -399,18 +404,18 @@
           "color": {
             "mode": "palette-classic"
           },
-          "min": 0,
-          "max": 100
+          "min": 0
         },
         "overrides": []
       },
       "options": {
         "legend": {
           "displayMode": "table",
-          "placement": "right",
+          "placement": "bottom",
           "calcs": [
-            "lastNotNull",
-            "max"
+            "mean",
+            "max",
+            "lastNotNull"
           ]
         },
         "tooltip": {
@@ -428,7 +433,8 @@
           "expr": "aiops:ram_pct{kind=\"host\", hostname=~\"$hostname\"}",
           "legendFormat": "{{hostname}}"
         }
-      ]
+      ],
+      "description": "RAM du serveur entier en % de sa capacite (32 coeurs / ~125 Go). L'echelle s'adapte aux valeurs : lire l'axe. Les jauges du tableau Detail restent sur 0-100 %."
     },
     {
       "id": 6,
@@ -440,9 +446,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 16,
+        "y": 18,
         "w": 24,
-        "h": 8
+        "h": 9
       },
       "fieldConfig": {
         "defaults": {
@@ -480,10 +486,11 @@
       "options": {
         "legend": {
           "displayMode": "table",
-          "placement": "right",
+          "placement": "bottom",
           "calcs": [
-            "lastNotNull",
-            "max"
+            "mean",
+            "max",
+            "lastNotNull"
           ]
         },
         "tooltip": {
@@ -513,9 +520,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 24,
+        "y": 27,
         "w": 12,
-        "h": 8
+        "h": 9
       },
       "fieldConfig": {
         "defaults": {
@@ -547,10 +554,11 @@
       "options": {
         "legend": {
           "displayMode": "table",
-          "placement": "right",
+          "placement": "bottom",
           "calcs": [
-            "lastNotNull",
-            "max"
+            "mean",
+            "max",
+            "lastNotNull"
           ]
         },
         "tooltip": {
@@ -580,9 +588,9 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 24,
+        "y": 27,
         "w": 12,
-        "h": 8
+        "h": 9
       },
       "fieldConfig": {
         "defaults": {
@@ -614,10 +622,11 @@
       "options": {
         "legend": {
           "displayMode": "table",
-          "placement": "right",
+          "placement": "bottom",
           "calcs": [
-            "lastNotNull",
-            "max"
+            "mean",
+            "max",
+            "lastNotNull"
           ]
         },
         "tooltip": {
@@ -647,9 +656,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 32,
+        "y": 36,
         "w": 24,
-        "h": 6
+        "h": 7
       },
       "fieldConfig": {
         "defaults": {
@@ -682,10 +691,11 @@
       "options": {
         "legend": {
           "displayMode": "table",
-          "placement": "right",
+          "placement": "bottom",
           "calcs": [
-            "lastNotNull",
-            "max"
+            "mean",
+            "max",
+            "lastNotNull"
           ]
         },
         "tooltip": {
@@ -716,7 +726,7 @@
       "description": "Les 10 derniers incidents, toutes periodes. Detail et historique complet : tableau Incidents et ML.",
       "gridPos": {
         "x": 0,
-        "y": 38,
+        "y": 43,
         "w": 24,
         "h": 7
       },
@@ -875,7 +885,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 45,
+        "y": 50,
         "w": 24,
         "h": 1
       },
@@ -891,7 +901,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 46,
+        "y": 51,
         "w": 6,
         "h": 5
       },
@@ -969,7 +979,7 @@
       },
       "gridPos": {
         "x": 6,
-        "y": 46,
+        "y": 51,
         "w": 6,
         "h": 5
       },
@@ -1036,7 +1046,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 46,
+        "y": 51,
         "w": 6,
         "h": 5
       },
@@ -1103,7 +1113,7 @@
       },
       "gridPos": {
         "x": 18,
-        "y": 46,
+        "y": 51,
         "w": 6,
         "h": 5
       },
@@ -1165,9 +1175,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 51,
+        "y": 56,
         "w": 24,
-        "h": 8
+        "h": 9
       },
       "fieldConfig": {
         "defaults": {
@@ -1188,8 +1198,13 @@
       },
       "options": {
         "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
         },
         "tooltip": {
           "mode": "multi",
@@ -1228,7 +1243,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 59,
+        "y": 65,
         "w": 12,
         "h": 8
       },
@@ -1281,7 +1296,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 59,
+        "y": 65,
         "w": 12,
         "h": 8
       },

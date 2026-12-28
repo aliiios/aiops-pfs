@@ -466,7 +466,7 @@
     {
       "id": 8,
       "type": "timeseries",
-      "title": "CPU %",
+      "title": "CPU % (echelle automatique)",
       "datasource": {
         "type": "prometheus",
         "uid": "aiops-prometheus"
@@ -505,15 +505,19 @@
           "color": {
             "mode": "palette-classic"
           },
-          "min": 0,
-          "max": 100
+          "min": 0
         },
         "overrides": []
       },
       "options": {
         "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
         },
         "tooltip": {
           "mode": "multi",
@@ -535,7 +539,7 @@
     {
       "id": 9,
       "type": "timeseries",
-      "title": "RAM %",
+      "title": "RAM % (echelle automatique)",
       "datasource": {
         "type": "prometheus",
         "uid": "aiops-prometheus"
@@ -574,15 +578,19 @@
           "color": {
             "mode": "palette-classic"
           },
-          "min": 0,
-          "max": 100
+          "min": 0
         },
         "overrides": []
       },
       "options": {
         "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
         },
         "tooltip": {
           "mode": "multi",

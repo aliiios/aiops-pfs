@@ -481,3 +481,11 @@ def test_grafana_check_is_read_only():
     assert "/api/ds/query" in body and "-K -" in body
     for forbidden in ("/api/dashboards", "-X DELETE", "-X PUT", "/api/datasources", "/api/folders"):
         assert forbidden not in body, forbidden
+
+
+def test_curve_legends_never_squeeze_the_curve():
+    """Retour de l'apercu sur node0 : une legende a droite ecrasait la courbe. Toujours en dessous."""
+    for name, dash in dashboards().items():
+        for p in all_panels(dash):
+            if p["type"] == "timeseries":
+                assert p["options"]["legend"].get("placement") == "bottom", f"{name}: {p['title']}"
