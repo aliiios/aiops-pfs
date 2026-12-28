@@ -1,0 +1,78 @@
+---
+- name: Launch an approved bounded disk experiment without waiting
+  hosts: lab:&node2
+  become: true
+  gather_facts: false
+  vars:
+    disk_launch: false
+    disk_max_mib: 6144
+    disk_growth_s: 1800
+    disk_recovery_s: 600
+    disk_worker: /srv/aiops/project/lab/scenarios/disk_saturation.py
+  tasks:
+    - name: Require explicit lab execution and bounded parameters
+      ansible.builtin.assert:
+        that:
+          - inventory_hostname == 'node2'
+          - disk_launch | bool
+          - disk_max_mib | int >= 1 and disk_max_mib | int <= 8192
+          - disk_growth_s | int >= 900 and disk_growth_s | int <= 1800
+          - disk_recovery_s | int >= 600 and disk_recovery_s | int <= 900
+
+    - name: Allocate canonical UUID locally
+      ansible.builtin.set_fact:
+        disk_run_id: "{{ lookup('pipe', 'python3 -c \"import uuid; print(uuid.uuid4())\"') }}"
+
+    - name: Validate canonical metric and freshness before admission
+      ansible.builtin.uri:
+        url: 'http://127.0.0.1:9090/api/v1/query?query={{ query | urlencode }}'
+        return_content: true
+      vars:
+        query: '(aiops:disk_pct{target_id="s3.host"} and (time() - timestamp(aiops:disk_pct{target_id="s3.host"}) < 60))'
+      delegate_to: node0
+      register: disk_metric
+
+    - name: Require a finite canonical series
+      ansible.builtin.assert:
+        that:
+          - disk_metric.json.status == 'success'
+          - disk_metric.json.data.result | length == 1
+          - disk_metric.json.data.result[0].value[1] | float >= 0
+          - disk_metric.json.data.result[0].value[1] | float < 82
+
+    - name: Assemble strictly separated worker arguments
+      ansible.builtin.set_fact:
+        disk_args: >-
+          {{ ['--run-id',disk_run_id,'--max-mib',disk_max_mib | string,
+              '--growth-s',disk_growth_s | string,'--recovery-s',disk_recovery_s | string,
+              '--canonical-preflight',disk_metric.json.data.result[0] | to_json]
+             + (['--target-pct',disk_target_pct | string] if disk_target_pct is defined else []) }}
+
+    - name: Capacity-only preflight without payload writes
+      ansible.builtin.command:
+        argv: "{{ ['/usr/bin/python3','-IB',disk_worker,'plan'] + disk_args }}"
+      changed_when: false
+      register: disk_plan
+
+    - name: Launch with timeout and out-of-process abnormal cleanup
+      ansible.builtin.command:
+        argv: >-
+          {{ ['/usr/bin/systemd-run','--no-block','--collect',
+              '--unit=aiops-disk-' + disk_run_id,
+              '--property=RuntimeMaxSec=3900','--property=TimeoutStopSec=90',
+              '--property=KillMode=control-group','--property=CPUQuota=20%',
+              '--property=MemoryMax=128M','--property=IOWeight=10',
+              '--property=ExecStopPost=/usr/bin/python3 -IB ' + disk_worker + ' cleanup --run-id ' + disk_run_id,
+              '/usr/bin/python3','-IB',disk_worker,'run'] + disk_args }}
+      when: not ansible_check_mode
+
+    - name: Report asynchronous run and result checks
+      ansible.builtin.debug:
+        msg:
+          run_id: '{{ disk_run_id }}'
+          capacity_plan: '{{ disk_plan.stdout }}'
+          canonical_preflight: '{{ disk_metric.json.data.result }}'
+          expected_phase_seconds: '{{ 900 + disk_growth_s | int + disk_recovery_s | int }}'
+          hard_runtime_seconds: 3900
+          result_path: '/srv/aiops/data/runs/{{ disk_run_id }}'
+          verification: 'journalctl -u aiops-disk-{{ disk_run_id }} --utc --no-pager'

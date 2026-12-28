@@ -1,0 +1,19 @@
+{
+  "node2_checked_utc": "2026-12-28T16:01:35.091810+00:00",
+  "mount": "/srv/aiops",
+  "source": "/dev/sdc1",
+  "filesystem": "ext4",
+  "size_bytes": 471415693312,
+  "available_bytes": 445587951616,
+  "statvfs_disk_pct": 5.478761539426791,
+  "exporter_size_bytes": 471415693312,
+  "exporter_available_bytes": 445587951616,
+  "exporter_readonly": 0,
+  "required_write_bytes_to_80_pct": 351304812953,
+  "prometheus_checked_utc": "2026-12-28T16:01:38.321972+00:00",
+  "query": "aiops:disk_pct{target_id=\"s3.host\"}",
+  "value": 5.478758063937905,
+  "labels": {"target_id":"s3.host","host_id":"s3","hostname":"node2","kind":"host","env":"lab"},
+  "method": "Read-only SSH: findmnt/statvfs and local exporter gauges on node2; Prometheus instant query on node0. No payload, mount or service mutation.",
+  "scope": "Point-in-time admission evidence only; refresh before any approved execution. No threshold crossing or forecasting result."
+}
