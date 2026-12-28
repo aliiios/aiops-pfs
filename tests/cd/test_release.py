@@ -9,13 +9,15 @@ import re
 import subprocess
 import sys
 import unittest
+import textwrap
+import copy
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "deploy/cd"))
 import release
 
-WORKFLOW = (ROOT / ".github/workflows/cd-images.yml").read_text()
+WORKFLOW = (ROOT / ".github/workflows/ci.yml").read_text()
 COMMIT = "b83b00f5a61660fa338c580a4ff209a0e51c402b"
 
 
@@ -155,26 +157,31 @@ class WorkflowTests(unittest.TestCase):
 
     def test_gate_and_scope(self):
         scan, publish = WORKFLOW.split("\n  publish:")
-        self.assertIn("workflow_run:", scan)
-        for guard in ["event == 'push'", "head_branch == 'main'", "conclusion == 'success'",
-                      "head_repository.full_name == github.repository", "path == '.github/workflows/ci.yml'"]:
-            self.assertIn(guard, scan)
+        self.assertFalse((ROOT / '.github/workflows/cd-images.yml').exists())
+        self.assertNotIn('workflow_run:', WORKFLOW)
+        self.assertIn('needs: [infrastructure, ml, api, data, postgres]', scan)
+        for job in (scan.split('\n  scan:')[1], publish):
+            for guard in ("github.event_name == 'push'", "github.ref == 'refs/heads/main'",
+                          "github.repository == 'aliiios/aiops-pfs'"):
+                self.assertIn(guard, job)
         self.assertNotIn("packages: write", scan)
-        self.assertIn("needs: scan", publish)
+        self.assertIn("needs: [infrastructure, ml, api, data, postgres, scan]", publish)
         self.assertIn("packages: write", publish)
         self.assertIn("--severity CRITICAL", scan)
         self.assertIn("--exit-code 1", scan)
         self.assertLess(scan.index("trivy image"), scan.index("actions/upload-artifact"))
-        self.assertLess(publish.index("check-ci"), publish.index("docker login"))
+        self.assertLess(publish.index("check-pipeline"), publish.index("docker login"))
         self.assertIn("--password-stdin", publish)
         self.assertNotIn("docker build ", publish)
-        self.assertEqual(WORKFLOW.count("persist-credentials: false"), 2)
+        self.assertEqual(WORKFLOW.count("persist-credentials: false"), 7)
+        self.assertIn("permissions: {}", WORKFLOW)
+        self.assertIn("cancel-in-progress: ${{ github.event_name == 'pull_request' }}", WORKFLOW)
 
     def test_shell_syntax(self):
-        scripts = re.findall(r"^        run: \|\n((?:          .*\n)+)", WORKFLOW, re.M)
-        self.assertEqual(len(scripts), 6)
+        scripts = re.findall(r"^        run: \|\n((?:          .*\n|\n)+)", WORKFLOW, re.M)
+        self.assertGreaterEqual(len(scripts), 6)
         for script in scripts:
-            subprocess.run(["bash", "-n"], input=script, text=True, check=True)
+            subprocess.run(["bash", "-n"], input=textwrap.dedent(script), text=True, check=True)
 
     def test_scanner_failure_blocks_job(self):
         script = next(s for s in WORKFLOW.split("        run: |\n") if "trivy image" in s)
@@ -192,3 +199,57 @@ class WorkflowTests(unittest.TestCase):
                 env=ENV, cwd=ROOT, input=json.dumps(dict(RUN, event=event)),
                 text=True, capture_output=True)
             self.assertEqual(result.returncode, expected)
+
+
+class PipelineTrustTests(unittest.TestCase):
+    def setUp(self):
+        self.env=dict(ENV,CI_ID='52',CI_ATTEMPT='1')
+        self.run=dict(RUN,id=52,run_attempt=1,status='in_progress',conclusion=None)
+        self.jobs=[dict(name=name,run_id=52,head_sha=COMMIT,status='completed',conclusion='success')
+                   for name in release.CI_CHECKS]
+        self.payload={'run':self.run,'jobs':{'total_count':len(self.jobs),'jobs':self.jobs}}
+
+    def test_current_pipeline_checks_all_successful_dependencies(self):
+        release.check_pipeline(self.payload,self.env)
+        for name in release.CI_CHECKS:
+            for bad in ('failure','skipped','cancelled','timed_out',None):
+                payload=copy.deepcopy(self.payload)
+                next(j for j in payload['jobs']['jobs'] if j['name']==name)['conclusion']=bad
+                with self.subTest(name=name,bad=bad),self.assertRaises(ValueError):
+                    release.check_pipeline(payload,self.env)
+
+    def test_rejects_missing_duplicate_foreign_and_incomplete_jobs(self):
+        for change in ('missing','duplicate','foreign_run','foreign_sha','in_progress','pagination'):
+            payload=copy.deepcopy(self.payload);jobs=payload['jobs']['jobs']
+            if change=='missing':jobs.pop();payload['jobs']['total_count']-=1
+            elif change=='duplicate':jobs.append(jobs[0].copy());payload['jobs']['total_count']+=1
+            elif change=='foreign_run':jobs[0]['run_id']=99
+            elif change=='foreign_sha':jobs[0]['head_sha']=COMMIT[::-1]
+            elif change=='in_progress':jobs[0]['status']='in_progress'
+            else:payload['jobs']['total_count']+=1
+            with self.subTest(change=change),self.assertRaises(ValueError):
+                release.check_pipeline(payload,self.env)
+
+    def test_rejects_pr_fork_wrong_ref_attempt_and_finished_workflow(self):
+        for key,value in dict(event='pull_request',head_branch='topic',run_attempt=2,
+                              status='completed',conclusion='success',head_sha=COMMIT[::-1],
+                              head_repository={'full_name':'fork/repo'},path='other.yml').items():
+            payload=copy.deepcopy(self.payload);payload['run'][key]=value
+            with self.subTest(key=key),self.assertRaises(ValueError):
+                release.check_pipeline(payload,self.env)
+        with self.assertRaises(ValueError):release.check_pipeline(self.payload,dict(self.env,GITHUB_RUN_ID='other'))
+
+    def test_workflow_names_permissions_and_no_server_deployment(self):
+        expected=['Infrastructure validation','ML validation','API validation','Data validation',
+                  'PostgreSQL integration tests']
+        self.assertEqual(release.CI_CHECKS,set(expected)|{'scan'})
+        for name in expected:self.assertIn('name: '+name,WORKFLOW)
+        self.assertNotIn('ansible-playbook',WORKFLOW)
+        self.assertNotIn('pull_request_target:',WORKFLOW)
+        self.assertNotIn('workflow_dispatch:',WORKFLOW)
+        self.assertEqual(WORKFLOW.count('packages: write'),1)
+        self.assertEqual(WORKFLOW.count('actions: read'),1)
+        publish=WORKFLOW.split('\n  publish:')[1]
+        self.assertIn('attempts/$CI_ATTEMPT/jobs?per_page=100',publish)
+        self.assertLess(publish.index('check-pipeline'),publish.index('docker login'))
+        self.assertLess(publish.index('git/ref/heads/main'),publish.index('docker login'))

@@ -2,7 +2,8 @@
 
 ## Scope and trust boundary
 
-`.github/workflows/cd-images.yml` prepares a lab-api release for linux/amd64.
+`.github/workflows/ci.yml` runs CI, then a security scan, then lab-api
+publication for linux/amd64. The former `cd-images.yml` workflow is removed.
 It never connects to a node. Deployment remains a separate operator decision.
 
 The default branch must be `main` in `aliiios/aiops-pfs`. Protect it with review,
@@ -14,18 +15,45 @@ Docker with Buildx and support for `docker push --platform`, Python 3,
 GitHub CLI, Docker Hub, GHCR, Trivy releases and vulnerability databases.
 No personal access token or server secret is required.
 
-The workflow accepts only completed successful same-repository `push` runs
-of `CI` from `.github/workflows/ci.yml` on main. Both jobs check out
-`workflow_run.head_sha` and verify HEAD. The publisher rechecks the exact
-run ID, attempt, source, event, status and SHA through GitHub's API and
-requires that commit to still be the main tip immediately before login.
-A newer push can supersede a queued release. A failed or skipped job
-produces no approved release. There is no manual ref input or PR publication.
+The single workflow runs five unchanged required checks: `Infrastructure
+validation`, `ML validation`, `API validation`, `Data validation` and
+`PostgreSQL integration tests`. Their display names and the workflow name
+`CI` remain stable for branch protection; existing test/build/validation steps
+are retained. Only `pull_request` and `push` to main trigger this workflow:
+there is no second workflow_run release, branch push duplicate for an open PR,
+manual publication trigger or pull_request_target execution. Superseded PR
+runs are cancelled by PR number. Main runs serialize without cancelling an
+in-progress publisher; stale commits fail the current-main check before login.
+
+`scan` needs all five CI jobs to succeed, and `publish` needs all five plus
+`scan`. Both jobs independently require a same-repository push to main and
+check out `github.sha`, never a caller-provided ref. PR/fork CI runs no release
+jobs and receives no package-write token. All jobs have only contents:read;
+the publisher alone additionally gets actions:read and packages:write. Global
+permissions are empty. Existing check names `scan` and `publish` are retained.
+
+Before GHCR login the publisher verifies its exact active workflow run ID,
+attempt, repository/head repository, event, workflow path, main branch and SHA
+through GitHub's API. It reads jobs from the exact-attempt endpoint and requires
+one completed successful result for every CI check and scan, matching run ID
+and commit. Missing, duplicate, skipped, cancelled, failing, foreign or truncated
+job responses fail closed. The workflow itself is still in progress while its
+publisher executes, so whole-workflow success cannot be the pre-publication
+gate. The old strict `check-ci` validator remains available for completed
+historical CI evidence; the new `check-pipeline` validator checks active-run
+dependencies. Neither bypasses the current-main-tip check.
+
+Release manifests keep schema v1, immutable image references and version
+format unchanged. For unified runs `ci_run == release_run` and
+`ci_attempt == release_attempt`; historical two-workflow manifests remain valid.
+Image scan/archive/config/registry/promotion digest checks and artifact retention
+remain unchanged. No existing registry image or release manifest is rewritten.
 
 ## Release procedure
 
-1. After review and merge, locate the successful main push in **CI**.
-   Follow **Lab image release** for the same upstream commit. No Git tag is required.
+1. After review and merge, follow the trusted main push in **CI**: all five
+   validation jobs, then **scan**, then **publish**. No Git tag is required.
+   The completed run must succeed before its release artifact is accepted.
 2. Confirm the read-only job passed. It builds once from `lab/app`, scans
    the saved image with Trivy including unfixed CRITICAL vulnerabilities
    and fails on scanner errors. The job transfers only the image tar for
