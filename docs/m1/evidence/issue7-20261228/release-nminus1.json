@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "service": "lab-api",
+  "source": "aliiios/aiops-pfs",
+  "commit": "cf91aae8dd8d3d50486cd3201ea97ad6b4bb7969",
+  "ci_run": 52190366530,
+  "ci_attempt": 1,
+  "release_run": 52190442256,
+  "release_attempt": 1,
+  "version": "v0.52190442256.1",
+  "image": "ghcr.io/aliiios/aiops-lab-api@sha256:708275074be661576f566bc40b2a518acd2aef0a7d4b589fd4d8c3d3d091d056",
+  "scan": "trivy-critical-passed"
+}

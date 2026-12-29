@@ -63,7 +63,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "## AIOps \u2014 Vue globale de l'infrastructure\nDonnees **reelles** des 3 serveurs CloudLab (Prometheus, scrape 15 s). Une absence de donnees s'affiche **UNKNOWN**, jamais comme un etat sain."
+        "content": "## AIOps \u2014 Vue globale de l'infrastructure\nDonnees **reelles** (Prometheus, une mesure toutes les 15 s, historique 7 jours). Absence de donnees = **UNKNOWN**, jamais un etat sain. Serveurs de 32 coeurs / ~125 Go : au repos, CPU et RAM restent bas (1 coeur = 3 %). L'application de lab est mesuree **par rapport a sa propre limite** (1 CPU, 256 Mo)."
       }
     },
     {
@@ -77,8 +77,8 @@
       "gridPos": {
         "x": 0,
         "y": 3,
-        "w": 16,
-        "h": 5
+        "w": 12,
+        "h": 6
       },
       "fieldConfig": {
         "defaults": {
@@ -159,10 +159,10 @@
         "uid": "aiops-prometheus"
       },
       "gridPos": {
-        "x": 16,
+        "x": 12,
         "y": 3,
-        "w": 8,
-        "h": 5
+        "w": 6,
+        "h": 6
       },
       "fieldConfig": {
         "defaults": {
@@ -187,7 +187,11 @@
         "colorMode": "value",
         "graphMode": "none",
         "textMode": "value_and_name",
-        "orientation": "vertical"
+        "orientation": "horizontal",
+        "text": {
+          "titleSize": 14,
+          "valueSize": 22
+        }
       },
       "targets": [
         {
@@ -203,18 +207,100 @@
       ]
     },
     {
+      "id": 18,
+      "type": "stat",
+      "title": "Incidents ouverts",
+      "description": "Incidents ouverts (PostgreSQL). UNKNOWN si les donnees ML ne sont pas fraiches : un 0 n'est jamais affiche sans preuve. Detail : tableau Incidents et ML.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "aiops-postgres"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 3,
+        "w": 6,
+        "h": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "UNKNOWN (ML arrete ou en retard)",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "0",
+                  "color": "green",
+                  "index": 0
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "aiops-postgres"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT CASE WHEN (SELECT max(window_end) FROM v_results) >= now() - interval '180 seconds' THEN (SELECT count(*) FROM v_incidents WHERE status = 'open') END AS \"Ouverts\""
+        }
+      ],
+      "links": [
+        {
+          "title": "Incidents et ML",
+          "url": "/d/aiops-incidents"
+        }
+      ]
+    },
+    {
       "id": 4,
       "type": "timeseries",
-      "title": "CPU %",
+      "title": "CPU % par serveur (echelle automatique)",
       "datasource": {
         "type": "prometheus",
         "uid": "aiops-prometheus"
       },
       "gridPos": {
         "x": 0,
-        "y": 8,
+        "y": 9,
         "w": 12,
-        "h": 8
+        "h": 9
       },
       "fieldConfig": {
         "defaults": {
@@ -244,18 +330,18 @@
           "color": {
             "mode": "palette-classic"
           },
-          "min": 0,
-          "max": 100
+          "min": 0
         },
         "overrides": []
       },
       "options": {
         "legend": {
           "displayMode": "table",
-          "placement": "right",
+          "placement": "bottom",
           "calcs": [
-            "lastNotNull",
-            "max"
+            "mean",
+            "max",
+            "lastNotNull"
           ]
         },
         "tooltip": {
@@ -273,21 +359,22 @@
           "expr": "aiops:cpu_pct{kind=\"host\", hostname=~\"$hostname\"}",
           "legendFormat": "{{hostname}}"
         }
-      ]
+      ],
+      "description": "CPU du serveur entier en % de sa capacite (32 coeurs / ~125 Go). L'echelle s'adapte aux valeurs : lire l'axe. Les jauges du tableau Detail restent sur 0-100 %."
     },
     {
       "id": 5,
       "type": "timeseries",
-      "title": "RAM %",
+      "title": "RAM % par serveur (echelle automatique)",
       "datasource": {
         "type": "prometheus",
         "uid": "aiops-prometheus"
       },
       "gridPos": {
         "x": 12,
-        "y": 8,
+        "y": 9,
         "w": 12,
-        "h": 8
+        "h": 9
       },
       "fieldConfig": {
         "defaults": {
@@ -317,18 +404,18 @@
           "color": {
             "mode": "palette-classic"
           },
-          "min": 0,
-          "max": 100
+          "min": 0
         },
         "overrides": []
       },
       "options": {
         "legend": {
           "displayMode": "table",
-          "placement": "right",
+          "placement": "bottom",
           "calcs": [
-            "lastNotNull",
-            "max"
+            "mean",
+            "max",
+            "lastNotNull"
           ]
         },
         "tooltip": {
@@ -346,7 +433,8 @@
           "expr": "aiops:ram_pct{kind=\"host\", hostname=~\"$hostname\"}",
           "legendFormat": "{{hostname}}"
         }
-      ]
+      ],
+      "description": "RAM du serveur entier en % de sa capacite (32 coeurs / ~125 Go). L'echelle s'adapte aux valeurs : lire l'axe. Les jauges du tableau Detail restent sur 0-100 %."
     },
     {
       "id": 6,
@@ -358,9 +446,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 16,
+        "y": 18,
         "w": 24,
-        "h": 8
+        "h": 9
       },
       "fieldConfig": {
         "defaults": {
@@ -398,10 +486,11 @@
       "options": {
         "legend": {
           "displayMode": "table",
-          "placement": "right",
+          "placement": "bottom",
           "calcs": [
-            "lastNotNull",
-            "max"
+            "mean",
+            "max",
+            "lastNotNull"
           ]
         },
         "tooltip": {
@@ -431,9 +520,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 24,
+        "y": 27,
         "w": 12,
-        "h": 8
+        "h": 9
       },
       "fieldConfig": {
         "defaults": {
@@ -465,10 +554,11 @@
       "options": {
         "legend": {
           "displayMode": "table",
-          "placement": "right",
+          "placement": "bottom",
           "calcs": [
-            "lastNotNull",
-            "max"
+            "mean",
+            "max",
+            "lastNotNull"
           ]
         },
         "tooltip": {
@@ -498,9 +588,9 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 24,
+        "y": 27,
         "w": 12,
-        "h": 8
+        "h": 9
       },
       "fieldConfig": {
         "defaults": {
@@ -532,10 +622,11 @@
       "options": {
         "legend": {
           "displayMode": "table",
-          "placement": "right",
+          "placement": "bottom",
           "calcs": [
-            "lastNotNull",
-            "max"
+            "mean",
+            "max",
+            "lastNotNull"
           ]
         },
         "tooltip": {
@@ -565,9 +656,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 32,
+        "y": 36,
         "w": 24,
-        "h": 6
+        "h": 7
       },
       "fieldConfig": {
         "defaults": {
@@ -579,7 +670,8 @@
             "spanNulls": false,
             "thresholdsStyle": {
               "mode": "off"
-            }
+            },
+            "axisSoftMax": 1
           },
           "thresholds": {
             "mode": "absolute",
@@ -600,10 +692,11 @@
       "options": {
         "legend": {
           "displayMode": "table",
-          "placement": "right",
+          "placement": "bottom",
           "calcs": [
-            "lastNotNull",
-            "max"
+            "mean",
+            "max",
+            "lastNotNull"
           ]
         },
         "tooltip": {
@@ -624,13 +717,176 @@
       ]
     },
     {
+      "id": 19,
+      "type": "table",
+      "title": "Derniers incidents (10 plus recents)",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "aiops-postgres"
+      },
+      "description": "Les 10 derniers incidents, toutes periodes. Detail et historique complet : tableau Incidents et ML.",
+      "gridPos": {
+        "x": 0,
+        "y": 43,
+        "w": 24,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Aucun incident enregistre"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Statut"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "open": {
+                        "text": "OPEN",
+                        "color": "red",
+                        "index": 0
+                      },
+                      "unknown": {
+                        "text": "UNKNOWN",
+                        "color": "orange",
+                        "index": 1
+                      },
+                      "resolved": {
+                        "text": "RESOLVED",
+                        "color": "green",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Instable"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "true": {
+                        "text": "OUI",
+                        "color": "orange"
+                      },
+                      "false": {
+                        "text": "non",
+                        "color": "transparent"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Duree (s)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Gravite"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "warning": {
+                        "text": "WARNING",
+                        "color": "orange",
+                        "index": 0
+                      },
+                      "critical": {
+                        "text": "CRITICAL",
+                        "color": "red",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "links": [
+        {
+          "title": "Incidents et ML",
+          "url": "/d/aiops-incidents"
+        }
+      ],
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "aiops-postgres"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT i.hostname AS \"Serveur\", i.target_id AS \"Cible\", i.type AS \"Type\", i.severity AS \"Gravite\", i.status AS \"Statut\", i.opened_at AS \"Ouvert a\", i.resolved_at AS \"Resolu a\", EXTRACT(EPOCH FROM (COALESCE(i.resolved_at, now()) - i.opened_at)) AS \"Duree (s)\" FROM v_incidents i ORDER BY i.opened_at DESC LIMIT 10"
+        }
+      ]
+    },
+    {
       "id": 10,
       "type": "row",
       "title": "Application de lab (s3.lab-api sur node2)",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 38,
+        "y": 50,
         "w": 24,
         "h": 1
       },
@@ -646,7 +902,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 39,
+        "y": 51,
         "w": 6,
         "h": 5
       },
@@ -724,7 +980,7 @@
       },
       "gridPos": {
         "x": 6,
-        "y": 39,
+        "y": 51,
         "w": 6,
         "h": 5
       },
@@ -791,7 +1047,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 39,
+        "y": 51,
         "w": 6,
         "h": 5
       },
@@ -851,14 +1107,14 @@
     {
       "id": 14,
       "type": "stat",
-      "title": "Conteneur : CPU / RAM",
+      "title": "Conteneur : CPU / RAM (maintenant, % de sa limite)",
       "datasource": {
         "type": "prometheus",
         "uid": "aiops-prometheus"
       },
       "gridPos": {
         "x": 18,
-        "y": 39,
+        "y": 51,
         "w": 6,
         "h": 5
       },
@@ -911,6 +1167,74 @@
       ]
     },
     {
+      "id": 17,
+      "type": "timeseries",
+      "title": "Application de lab : CPU et RAM (% de sa limite : 1 CPU, 256 Mo)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "aiops-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 56,
+        "w": 24,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "aiops-prometheus"
+          },
+          "refId": "A",
+          "expr": "aiops:cpu_pct{target_id=\"s3.lab-api\"}",
+          "legendFormat": "CPU (% de 1 CPU)"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "aiops-prometheus"
+          },
+          "refId": "B",
+          "expr": "aiops:ram_pct{target_id=\"s3.lab-api\"}",
+          "legendFormat": "RAM (% de 256 Mo)"
+        }
+      ],
+      "description": "Les scenarios de pression CPU font monter cette courbe a 100 % de la limite ; le serveur node2 ne monte alors que d'environ 3 % (1 coeur sur 32)."
+    },
+    {
       "id": 15,
       "type": "timeseries",
       "title": "Latence de l'application (ms)",
@@ -920,7 +1244,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 44,
+        "y": 65,
         "w": 12,
         "h": 8
       },
@@ -966,14 +1290,14 @@
       "id": 16,
       "type": "timeseries",
       "title": "Disponibilite et erreurs HTTP (%)",
-      "description": "Trous dans err_pct = aucune requete (UNKNOWN), pas 0 %.",
+      "description": "Disponibilite = % de sondes HTTP reussies (100 % = l'application repond). Une chute a 0 % = application injoignable (ex. scenario de panne de conteneur). Erreurs = % de reponses HTTP en erreur.",
       "datasource": {
         "type": "prometheus",
         "uid": "aiops-prometheus"
       },
       "gridPos": {
         "x": 12,
-        "y": 44,
+        "y": 65,
         "w": 12,
         "h": 8
       },
@@ -988,26 +1312,23 @@
           },
           "color": {
             "mode": "palette-classic"
-          }
+          },
+          "unit": "percent",
+          "max": 100
         },
         "overrides": [
           {
             "matcher": {
               "id": "byName",
-              "options": "disponibilite"
+              "options": "disponibilite %"
             },
             "properties": [
               {
-                "id": "unit",
-                "value": "none"
-              },
-              {
-                "id": "max",
-                "value": 1
-              },
-              {
-                "id": "custom.axisPlacement",
-                "value": "right"
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
               }
             ]
           },
@@ -1018,8 +1339,11 @@
             },
             "properties": [
               {
-                "id": "unit",
-                "value": "percent"
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
               }
             ]
           }
@@ -1042,8 +1366,8 @@
             "uid": "aiops-prometheus"
           },
           "refId": "A",
-          "expr": "aiops:availability{target_id=\"s3.lab-api\"}",
-          "legendFormat": "disponibilite"
+          "expr": "100 * aiops:availability{target_id=\"s3.lab-api\"}",
+          "legendFormat": "disponibilite %"
         },
         {
           "datasource": {

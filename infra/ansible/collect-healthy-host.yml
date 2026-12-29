@@ -1,0 +1,77 @@
+---
+- name: Submit passive collection asynchronously with independent interruption finalizer
+  hosts: aiops
+  become: true
+  gather_facts: false
+  any_errors_fatal: true
+  vars_files: [vars/healthy-host.yml]
+  vars:
+    healthy_duration_s: 3600
+    healthy_targets: {node0: s1.host, node1: s2.host, node2: s3.host}
+    healthy_worker: /usr/local/share/aiops-host/healthy_host.py
+  tasks:
+    - name: Require execution and a coordinated maintenance-free window
+      ansible.builtin.assert:
+        that:
+          - healthy_collect | default(false) | bool
+          - healthy_window_confirmed | default(false) | bool
+          - healthy_coordination_ref | default('') | length > 0
+          - healthy_duration_s | int >= 900 and healthy_duration_s | int <= 21600
+          - inventory_hostname in healthy_targets
+    - name: Verify known fault and maintenance conflicts on every host before submission
+      ansible.builtin.script:
+        cmd: files/healthy_host.py probe
+        executable: /usr/bin/python3
+      delegate_to: '{{ item }}'
+      loop: "{{ groups['aiops'] }}"
+      run_once: true
+      register: healthy_global_probe
+      changed_when: false
+      when: not ansible_check_mode
+    - name: Allocate a distinct UUID per target without assigning any partition
+      ansible.builtin.set_fact:
+        healthy_run_id: "{{ lookup('pipe', 'python3 -c \"import uuid; print(uuid.uuid4())\"') }}"
+    - name: Submit bounded observation with no artificial load
+      ansible.builtin.command:
+        argv:
+          - /usr/bin/systemd-run
+          - --no-block
+          - --collect
+          - '--unit=aiops-healthy-host-{{ healthy_run_id }}'
+          - '--property=RuntimeMaxSec={{ healthy_duration_s | int + 120 }}'
+          - --property=TimeoutStopSec=30
+          - --property=KillMode=control-group
+          - --property=CPUQuota=10%
+          - --property=MemoryMax=128M
+          - --property=ProtectSystem=strict
+          - --property=ProtectHome=true
+          - --property=NoNewPrivileges=true
+          - '--property=ReadWritePaths=/srv/aiops/data/host-runs /run/lock'
+          - '--property=ExecStopPost=/usr/bin/python3 -IB {{ healthy_worker }} interrupt --run-id {{ healthy_run_id }}'
+          - /usr/bin/python3
+          - -IB
+          - '{{ healthy_worker }}'
+          - collect
+          - --run-id
+          - '{{ healthy_run_id }}'
+          - --target
+          - '{{ healthy_targets[inventory_hostname] }}'
+          - --duration-s
+          - '{{ healthy_duration_s | string }}'
+          - --profile-sha
+          - "{{ healthy_profile_json | hash('sha256') }}"
+          - --coordination-ref
+          - '{{ healthy_coordination_ref }}'
+          - --global-preflight
+          - "{{ healthy_global_probe.results | map(attribute='stdout') | map('from_json') | list | to_json }}"
+      when: not ansible_check_mode
+    - name: Report submission without waiting for completion
+      ansible.builtin.debug:
+        msg:
+          run_id: '{{ healthy_run_id }}'
+          target: '{{ healthy_targets[inventory_hostname] }}'
+          expected_duration_s: '{{ healthy_duration_s }}'
+          evidence_path: '/srv/aiops/data/host-runs/{{ healthy_run_id }}'
+          verification: 'journalctl -u aiops-healthy-host-{{ healthy_run_id }} --utc --no-pager'
+          status: "{{ 'not_submitted_check_mode' if ansible_check_mode else 'submitted' }}"
+          acceptance: 'submission only; M2/M3 qualification and partitions remain pending'

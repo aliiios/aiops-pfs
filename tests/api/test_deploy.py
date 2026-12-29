@@ -165,20 +165,24 @@ def test_ci_workflow_really_runs_docker():
     assert steps[-1]["if"] == "always()"                                       # nettoyage garanti
 
 
-def test_runbook_rollback_restores_m1_prometheus_config():
-    """Review M1 sur #55 : le retour arriere passe par le script verifie (tests dans
-    test_m1_integration.py), jamais par des commandes manuelles qui continuent apres une erreur."""
+def test_runbook_delegates_prometheus_changes_to_m1():
+    """Depuis #72, la configuration Prometheus appartient a M1 et se deploie par sa procedure
+    verifiee (docs/m1/prometheus-alerting.md). Le guide M4 ne modifie ni ne restaure aucun
+    fichier de M1 : il renvoie a cette procedure et verifie seulement le resultat."""
     text = (DEPLOY / "README.md").read_text(encoding="utf-8")
-    rollback = text[text.index("## 7. Retour arrière"):]
-    for needed in ("compose.yml down", "m1-integration.sh rollback", "sha256sum -c",
-                   "-/ready", "count(up == 1)", 'up{job="aiops-api"}', "alertmanagers",
-                   "alerts-created-by-m4.sha256", "rien n'est écrasé"):
-        assert needed in rollback, needed
+    assert not (DEPLOY / "m1-integration.sh").exists()
+    assert "m1-integration" not in text
     section3 = text[text.index("## 3."):text.index("## 4.")]
-    for needed in ("m1-integration.sh install", "m1-integration.sh apply", "up-before.json"):
+    rollback = text[text.index("## 7. Retour arrière"):]
+    for section in (section3, rollback):
+        assert "docs/m1/prometheus-alerting.md" in section
+    assert (DEPLOY.parent.parent / "docs" / "m1" / "prometheus-alerting.md").is_file()
+    for needed in ('up{job="aiops-api"}', "api/v1/rules", "alertmanager:9093"):
         assert needed in section3, needed
-    # plus aucune suppression ni copie manuelle du dossier alerts/
-    assert "rm -rf" not in text and "cp -r " not in text
+    assert "compose.yml down" in rollback
+    # aucune modification manuelle des fichiers de M1 dans le guide M4
+    for forbidden in ("prometheus.yml.bak", "rule_files:", "rm -rf", "cp -r "):
+        assert forbidden not in text, forbidden
 
 
 def test_runbook_uses_real_node0_paths():
@@ -190,14 +194,6 @@ def test_runbook_uses_real_node0_paths():
     assert "/srv/aiops/m4/project/deploy/m4" in text
     # l'image promtool = celle qui tourne chez M1, jamais une version ecrite a la main
     assert "prom/prometheus:v" not in text
-    script = (DEPLOY / "m1-integration.sh").read_text(encoding="utf-8")
-    assert 'M1_DIR="${M1_DIR:-$AIOPS_ROOT/project}"' in script
-    assert 'AIOPS_ROOT="${AIOPS_ROOT:-/srv/aiops}"' in script
-    assert script.startswith("#!/usr/bin/env bash\n") and "set -euo pipefail" in script
-    # Git sous Windows ignore le bit executable : le guide lance toujours le script via bash.
-    for line in text.splitlines():
-        if "m1-integration.sh " in line and line.lstrip().startswith("/"):
-            raise AssertionError(f"lancer via 'bash ...' : {line}")
 
 
 def test_ci_workflow_job_env_uses_only_allowed_contexts():

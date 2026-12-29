@@ -1,0 +1,148 @@
+# Issue #7: publication, controlled deployment and N-1 recovery
+
+Baseline: `0be7f5f5ab1671727e44864e370054b7ee2bd853`. This extends the
+existing [CD2/CD3 workflow](continuous-delivery.md), without rebuilding or
+republishing its successful releases. No deployment, production reload or
+live rollback was performed. Issue #7 remains open for review and live proof.
+
+The publication pipeline is now consolidated in the [CI → scan → publish
+workflow](continuous-delivery.md). The historical release evidence below remains
+unchanged and retains its original workflow/run identities. The controlled
+Ansible deployment, smoke gates, volume preservation and deployed N-1 state
+implemented in PR #89 are unchanged; no automatic server deployment is added.
+
+## Verified publication evidence
+
+Two successful trusted **Lab image release** runs retain valid release.json
+artifacts. Exact upstream CI run/attempt identities were checked with the
+existing `release.check_ci` policy. Both scan and publish jobs succeeded,
+including the real Trivy CRITICAL gate. Direct authenticated read-only GHCR
+requests verified that version tag, full commit tag and digest reference all
+return identical manifest hashes. The config blob hash and OCI revision
+label match the release commit. Anonymous pull-scoped registry tokens were
+kept in process memory and are absent from evidence and logs.
+
+| Publication | Commit | Version | Manifest digest |
+|---|---|---|---|
+| [Latest successful release](https://github.com/aliiios/aiops-pfs/actions/runs/52192623619) | `0be7f5f5ab1671727e44864e370054b7ee2bd853` | `v0.52192623619.1` | `sha256:fe4887db016353b3621754baddd674c29b6180280f441b3996bd20a3017c13fb` |
+| [Previous successful release](https://github.com/aliiios/aiops-pfs/actions/runs/52190442256) | `cf91aae8dd8d3d50486cd3201ea97ad6b4bb7969` | `v0.52190442256.1` | `sha256:708275074be661576f566bc40b2a518acd2aef0a7d4b589fd4d8c3d3d091d056` |
+
+Repository: `ghcr.io/aliiios/aiops-lab-api`. Full immutable image references,
+upstream CI identifiers, config digests and step conclusions are retained in
+[evidence/issue7-20261228](evidence/issue7-20261228/). Published N/N-1 and
+deployed N/N-1 are different inventories: deployment rollback uses the
+previous successfully deployed release, not simply the previous registry tag.
+
+## Implemented controls
+
+`infra/ansible/release-lab.yml` stages the approved manifest, existing release
+policy/schema and new `deploy/cd/deploy_lab.py` in a private temporary
+directory. It targets `lab:&node2` only. The helper refuses other hosts,
+missing SSD mounts, pending scenario recovery and conflicting k6 experiment
+containers. The shared nonblocking scenario lock spans preflight, pull,
+traffic coordination, activation, smoke and recovery; symlink locks are
+rejected. This protects against CPU/RAM/container-failure runners using the
+same lock. Existing recurring traffic is stopped and resumed only if it was
+active before the transaction. Inactive traffic remains inactive.
+
+The helper accepts only the existing exact release schema and approved GHCR
+digest references. It verifies local RepoDigests, linux/amd64 and revision
+labels after pull, before stopping traffic. It preserves the base Compose
+file, validates its service count, CPU/memory limits and private port binding,
+and rejects planned mount changes against the actual container. Anonymous
+or unsupported mount specifications require separate review. It scopes
+`docker compose up` to `lab-api`, with `--no-build --pull never --no-deps`.
+It never runs Compose down, deletes volumes, prunes images, or touches the
+PostgreSQL/ETL/API/ML services. A named-volume or bind-mount identity change
+after recreation fails verification and triggers restoration.
+
+Smoke checks retry within fixed bounds: `/health` must return 200/`Healthy`,
+`/` must return 200/`AIOps Lab Application`, and `/metrics` must expose finite,
+nonnegative request/error counters. The running local image ID must match
+inspection of the requested immutable reference. All subprocess calls have
+timeouts and failures expose generic messages rather than daemon/auth output.
+
+## Persistent state and failure behavior
+
+Root-owned mode-0700 `/var/lib/aiops-lab-release` retains mode-0600 atomic
+records and a tiny `active.json` Compose image override. `state.json` holds
+current and previous image/release descriptors, mount identities and the
+base Compose checksum. Do not edit these records or discard N/N-1 cached
+images. A changed base Compose file requires a separate infrastructure review.
+
+The first apply captures the existing immutable local image ID as a
+**bootstrap fallback**. That local `:dev` image has no release provenance and
+must not be described as a verified GHCR N-1. After two distinct successful
+approved release applies, `previous` identifies a verified deployed release.
+Reapplying the current digest runs verification without recreating the
+container or rotating previous state. Rollback consumes the retained previous
+slot; a later roll-forward must use an approved release manifest.
+
+Before mutation, `pending.json` saves the prior state and traffic intent. A
+smoke, image or mount verification failure restores the previous cached image
+and verifies it before resuming traffic. If restoration fails, pending remains
+and future applies are blocked. Rerun the playbook with `release_action=rollback`
+to recover an interrupted transaction, including when the new application is
+stopped/missing. SIGTERM/SIGINT during activation attempt the same restoration.
+SIGKILL, power loss and daemon failure require explicit pending recovery;
+there is no claim of automatic recovery from an uncatchable termination.
+
+The old `infra/ansible/deploy-lab.yml` is the historical source-build bootstrap
+path. It is not the release/rollback path and must not be run during managed
+release operations. Future control-plane deployment must use the shared lock;
+an unrelated administrator command can bypass application-level locks.
+
+## Proposed operator procedure after separate approval
+
+Use only a retained release.json downloaded from the trusted successful
+Actions run. Schema validation alone does not authenticate an arbitrary file.
+Before requesting execution, review the exact run, manifest checksum and
+digest, preserve local rollback images, confirm no active/queued experiments,
+and coordinate a lab maintenance window with data collection owners. Keep
+registry credentials in existing protected Docker configuration; never put
+credentials in inventory, extra variables, manifests or Git. Public package
+pulls need no new personal token.
+
+```sh
+python3 deploy/cd/release.py validate /approved/release.json
+ansible-playbook -i infra/ansible/inventory.ini infra/ansible/release-lab.yml \
+  --limit node2 -e release_manifest=/approved/release.json
+```
+
+For a separately authorized N-1 rollback or pending recovery:
+
+```sh
+ansible-playbook -i infra/ansible/inventory.ini infra/ansible/release-lab.yml \
+  --limit node2 -e release_action=rollback
+```
+
+Check mode stages no deployment transaction and cannot prove runtime behavior.
+No command above was executed against node2 for this PR. After each approved
+operation, retain UTC observations of running image, release/version, smoke
+results, volume names/mounts and recurring traffic recovery. Record the exact
+N→N+1→N sequence; a mock rollback is not live acceptance evidence.
+
+## Validation and remaining live acceptance
+
+Thirty-two existing/new offline CD tests pass, covering prior publication policy,
+immutable identity, N-1 selection, idempotence, smoke failure, failed recovery,
+pending recovery, mount preservation, resource/port drift, overlapping locks,
+stopped traffic and unsafe references. Infrastructure/lab regressions, Ruff
+lint/format checks, Ansible syntax and node2-only host listing also pass.
+CI runs all CD tests and checks formatting/lint of the new transaction code.
+
+Read-only node2 snapshot at **2026-12-28 00:54:51.973796 UTC** confirms the
+application still uses `aiops-lab-api:dev`, local image ID
+`sha256:8dfab663c73e14b54854f80b47f92f1a0e4dc7f51ca1aa36b1efa9ce960e5237`.
+It is running with 1 CPU/256 MiB, private port 8081 and no application mounts.
+No managed release state or pending container-failure recovery exists.
+Consequently, live GHCR deployment and N-1 rollback remain **unmeasured**.
+The existing lab Dockerfile uses a nonroot numeric user and its production
+release was covered by the verified scan; no Dockerfile rebuild was repeated.
+
+Remaining acceptance: reviewed PR, separately approved first deployment,
+second distinct release and N-1 rollback, retained volume comparisons,
+endpoint/metric and traffic-recovery evidence, and interrupted recovery
+validation in an authorized lab window. This workflow covers the existing
+lab-api release scope; it does not expand ownership into M2/M3/M4 releases.
+Verify retained evidence with `sha256sum -c SHA256SUMS` in its directory.

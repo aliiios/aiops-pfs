@@ -25,6 +25,13 @@
       "url": "/d/aiops-overview",
       "icon": "dashboard",
       "keepTime": true
+    },
+    {
+      "title": "Detail d'un serveur",
+      "type": "link",
+      "url": "/d/aiops-host-detail",
+      "icon": "dashboard",
+      "keepTime": true
     }
   ],
   "templating": {
@@ -463,6 +470,86 @@
       ]
     },
     {
+      "id": 15,
+      "type": "state-timeline",
+      "title": "Frise des incidents (une ligne par cible et type)",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "aiops-postgres"
+      },
+      "description": "Rouge = incident actif (de son ouverture a sa resolution, ou jusqu'a maintenant). Un incident rouvert pendant le delai de 10 min reste le meme incident.",
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Aucun incident sur la periode",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "-",
+                  "color": "transparent",
+                  "index": 0
+                },
+                "1": {
+                  "text": "incident actif",
+                  "color": "red",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "never",
+        "alignValue": "left",
+        "rowHeight": 0.8,
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "aiops-postgres"
+          },
+          "refId": "A",
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "WITH win AS (SELECT date_trunc('minute', $__timeFrom()::timestamptz) AS t0, $__timeTo()::timestamptz AS t1, GREATEST(interval '1 minute', ($__interval_ms || ' milliseconds')::interval) AS step), inc AS (SELECT i.target_id || ' / ' || i.type AS k, date_trunc('minute', i.opened_at) AS a, COALESCE(i.resolved_at, now()) AS b FROM v_incidents i, win WHERE i.opened_at <= win.t1 AND COALESCE(i.resolved_at, now()) >= win.t0), keys AS (SELECT DISTINCT k FROM inc) SELECT gs AS time, keys.k AS metric, CASE WHEN EXISTS (SELECT 1 FROM inc WHERE inc.k = keys.k AND inc.a < gs + win.step AND inc.b >= gs) THEN 1 ELSE 0 END AS value FROM win, keys, generate_series(win.t0, win.t1, win.step) AS gs ORDER BY 1, 2"
+        }
+      ]
+    },
+    {
       "id": 7,
       "type": "table",
       "title": "Incidents actifs",
@@ -473,7 +560,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 5,
+        "y": 12,
         "w": 24,
         "h": 7
       },
@@ -564,6 +651,40 @@
                 "value": "s"
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Gravite"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "warning": {
+                        "text": "WARNING",
+                        "color": "orange",
+                        "index": 0
+                      },
+                      "critical": {
+                        "text": "CRITICAL",
+                        "color": "red",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
           }
         ]
       },
@@ -584,7 +705,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT i.hostname AS \"Serveur\", i.target_id AS \"Cible\", i.type AS \"Type\", i.status AS \"Statut\", i.reason AS \"Raison\", i.opened_at AS \"Ouvert a\", i.updated_at AS \"Mis a jour\", i.resolved_at AS \"Resolu a\", EXTRACT(EPOCH FROM (COALESCE(i.resolved_at, now()) - i.opened_at)) AS \"Duree (s)\", i.reopen_count AS \"Reouvertures\", i.flapping AS \"Instable\" FROM v_incidents i WHERE i.status IN ('open','unknown') ORDER BY i.opened_at DESC"
+          "rawSql": "SELECT i.hostname AS \"Serveur\", i.target_id AS \"Cible\", i.type AS \"Type\", i.severity AS \"Gravite\", i.status AS \"Statut\", i.reason AS \"Raison\", i.opened_at AS \"Ouvert a\", i.updated_at AS \"Mis a jour\", i.resolved_at AS \"Resolu a\", EXTRACT(EPOCH FROM (COALESCE(i.resolved_at, now()) - i.opened_at)) AS \"Duree (s)\", i.reopen_count AS \"Reouvertures\", i.flapping AS \"Instable\" FROM v_incidents i WHERE i.status IN ('open','unknown') ORDER BY i.opened_at DESC"
         }
       ]
     },
@@ -599,7 +720,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 12,
+        "y": 19,
         "w": 24,
         "h": 8
       },
@@ -690,6 +811,40 @@
                 "value": "s"
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Gravite"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "warning": {
+                        "text": "WARNING",
+                        "color": "orange",
+                        "index": 0
+                      },
+                      "critical": {
+                        "text": "CRITICAL",
+                        "color": "red",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
           }
         ]
       },
@@ -710,7 +865,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT i.hostname AS \"Serveur\", i.target_id AS \"Cible\", i.type AS \"Type\", i.status AS \"Statut\", i.reason AS \"Raison\", i.opened_at AS \"Ouvert a\", i.updated_at AS \"Mis a jour\", i.resolved_at AS \"Resolu a\", EXTRACT(EPOCH FROM (COALESCE(i.resolved_at, now()) - i.opened_at)) AS \"Duree (s)\", i.reopen_count AS \"Reouvertures\", i.flapping AS \"Instable\" FROM v_incidents i WHERE $__timeFilter(i.opened_at) OR $__timeFilter(i.updated_at) ORDER BY i.opened_at DESC LIMIT 200"
+          "rawSql": "SELECT i.hostname AS \"Serveur\", i.target_id AS \"Cible\", i.type AS \"Type\", i.severity AS \"Gravite\", i.status AS \"Statut\", i.reason AS \"Raison\", i.opened_at AS \"Ouvert a\", i.updated_at AS \"Mis a jour\", i.resolved_at AS \"Resolu a\", EXTRACT(EPOCH FROM (COALESCE(i.resolved_at, now()) - i.opened_at)) AS \"Duree (s)\", i.reopen_count AS \"Reouvertures\", i.flapping AS \"Instable\" FROM v_incidents i WHERE $__timeFilter(i.opened_at) OR $__timeFilter(i.updated_at) ORDER BY i.opened_at DESC LIMIT 200"
         }
       ]
     },
@@ -721,7 +876,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 20,
+        "y": 27,
         "w": 24,
         "h": 1
       },
@@ -738,7 +893,7 @@
       "description": "Methode static : score = valeur - limite (points de %), seuil stocke = 0 ; au-dessus de 0 = anormal.",
       "gridPos": {
         "x": 0,
-        "y": 21,
+        "y": 28,
         "w": 8,
         "h": 9
       },
@@ -824,7 +979,7 @@
       "description": "Methodes apprises : score propre a chaque methode, compare a son seuil (pointilles).",
       "gridPos": {
         "x": 8,
-        "y": 21,
+        "y": 28,
         "w": 8,
         "h": 9
       },
@@ -910,7 +1065,7 @@
       "description": "Courbe pleine = utilisation reelle ; courbes de prevision placees a l'instant predit (future_ts) ; ligne rouge = seuil.",
       "gridPos": {
         "x": 16,
-        "y": 21,
+        "y": 28,
         "w": 8,
         "h": 9
       },
@@ -1020,7 +1175,7 @@
       "description": "Part des resultats valid / partial / missing pour la cible. Partial et missing ne comptent jamais comme normaux.",
       "gridPos": {
         "x": 0,
-        "y": 30,
+        "y": 37,
         "w": 8,
         "h": 8
       },
@@ -1118,7 +1273,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 30,
+        "y": 37,
         "w": 16,
         "h": 8
       },

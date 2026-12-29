@@ -1,0 +1,44 @@
+# Operational series only: never add these to the v1 ML feature profiles.
+groups:
+  - name: aiops-health
+    interval: 15s
+    rules:
+      - record: aiops:target_expected
+        expr: |
+          label_replace(vector(1), "target_id", "s1.host", "", "")
+          or label_replace(vector(1), "target_id", "s2.host", "", "")
+          or label_replace(vector(1), "target_id", "s3.host", "", "")
+          or label_replace(vector(1), "target_id", "s3.lab-api", "", "")
+          or label_replace(vector(1), "target_id", "s1.aiops-api", "", "")
+          or label_replace(vector(1), "target_id", "s1.etl", "", "")
+
+      - record: aiops:target_health
+        expr: max by (target_id) (up{job=~"node|app|aiops-api|etl",target_id!=""})
+
+      # Missing discovery and failed scrapes are different states.
+      - record: aiops:target_absent
+        expr: |
+          (aiops:target_expected unless on(target_id) aiops:target_health)
+          or on(target_id) (0 * aiops:target_expected)
+
+      - record: aiops:etl_dependencies_healthy
+        expr: |
+          max by (target_id) (
+            ((aiops_etl_postgresql_up{job="etl"} >= 0) == bool 1)
+            * ((aiops_etl_prometheus_up{job="etl"} >= 0) == bool 1)
+          ) and on(target_id) (up{job="etl"} == 1)
+
+      - record: aiops:etl_lag_s
+        expr: |
+          max by (target_id) (aiops_etl_ingestion_lag_seconds{job="etl"} >= 0)
+          and on(target_id) (up{job="etl"} == 1)
+
+      - record: aiops:etl_cursor_age_s
+        expr: |
+          max by (target_id) (aiops_etl_cursor_freshness_seconds{job="etl"} >= 0)
+          and on(target_id) (up{job="etl"} == 1)
+
+      - record: aiops:etl_stale
+        expr: |
+          max by (target_id) (aiops_etl_stale{job="etl"} >= 0)
+          and on(target_id) (up{job="etl"} == 1)

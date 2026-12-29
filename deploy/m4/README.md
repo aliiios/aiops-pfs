@@ -23,7 +23,7 @@ Prometheus (M1) ──règles──> Alertmanager ──webhook + jeton──> A
 | Comptes `aiops_api_svc` (API + worker) et `aiops_grafana_svc` (Grafana) (✅ faits par M2) | M2 | `\du` |
 | Réseau de la base `aiops-m2-s1_data_network` | M2 | `sudo docker network ls \| grep aiops-m2-s1_data_network` |
 | Worker ML (#49) déployé | M3 | `analysis_results` se remplit chaque minute |
-| PR M4 fusionnées : #48, #51, #52, #53 | M4 | `git log origin/main` |
+| Kit M4 copié depuis `origin/main` (section 1 bis) | M4 | `ls /srv/aiops/m4/project` |
 
 **Emplacements sur node0** (vérifiés avec `docker inspect`, label `com.docker.compose.project.working_dir`) :
 `/srv/aiops/project` = copie de M1 (`infra/`, `monitoring/`, **pas un dépôt Git**) ;
@@ -73,68 +73,28 @@ nano .env        # AIOPS_PG_GRAFANA_PASSWORD (mot de passe de aiops_grafana_svc,
 sudo docker compose --env-file .env -f compose.yml config --quiet && echo "CONFIG OK"
 ```
 
-## 3. Modifications côté Prometheus (fichiers de M1 — proposition à valider par M1)
+## 3. Intégration avec Prometheus (fichiers de M1 — faite et déployée par M1)
 
-Tout passe par **`deploy/m4/m1-integration.sh`** : il s'arrête à la première erreur, garde une preuve
-de ce qui appartient à M4 et rend le retour arrière (section 7) sûr. État et sauvegardes :
-`/srv/aiops/backup/m4-integration/` (dossier privé, `rssp` seulement).
+Le branchement de Prometheus sur M4 est **dans `main`** (PR #72 de M1) et se déploie **par M1**,
+avec sa procédure vérifiée (sauvegarde, `promtool`, rechargement contrôlé, retour arrière) :
+**`docs/m1/prometheus-alerting.md`**. M4 ne modifie aucun fichier de M1.
 
-**3.1 Sauvegarde + copie des règles M4** :
+Ce que cette intégration apporte (pour comprendre, rien à taper ici) :
 
-```bash
-curl -sG http://127.0.0.1:9090/api/v1/query --data-urlencode 'query=count(up == 1)' > /srv/aiops/backup/up-before.json
-bash /srv/aiops/m4/project/deploy/m4/m1-integration.sh install
-```
+| Élément dans `monitoring/prometheus/prometheus.yml` | Rôle |
+|---|---|
+| `alerting` → `alertmanager:9093` | Prometheus envoie ses alertes à l'Alertmanager de M4 |
+| règles `alerts/rules/incidents.yml` (copiées par M1 dans `rules/`) | les 3 alertes M4 : `AIOpsIncidentActive`, `AIOpsIncidentSourceDown`, `AIOpsApiDown` |
+| job `aiops-api` (`aiops-api:8000/metrics`, `honor_labels: true`) | lit l'état des incidents ; garde le `target_id` de la cible touchée |
 
-`install` refuse de continuer si `/srv/aiops/project/alerts` existe déjà (dossier qui n'est pas à M4 :
-il n'est jamais modifié). Il sauvegarde `prometheus.yml` et `compose.s1.yml` avec leurs empreintes,
-copie `alerts/` à côté de `infra/` (lisible par Prometheus) et note **chaque fichier copié avec son
-empreinte** (`alerts-created-by-m4.sha256`).
-
-**3.2 Modifier les deux fichiers de M1** (à la main, avec M1) :
-
-`monitoring/prometheus/prometheus.yml` :
-
-```yaml
-rule_files:
-  - /etc/prometheus/rules/*.yml
-  - /etc/aiops-alerts/rules/*.yml        # règles d'incidents M4 (alerts/rules/incidents.yml)
-
-alerting:
-  alertmanagers:
-    - static_configs:
-        - targets: ["alertmanager:9093"]
-
-scrape_configs:
-  # ... jobs existants ...
-  - job_name: aiops-api                   # nom attendu par l'alerte AIOpsApiDown
-    metrics_path: /metrics
-    static_configs:
-      - targets: ["aiops-api:8000"]
-        labels:
-          target_id: s1.aiops-api
-          host_id: s1
-          service_id: aiops-api
-          kind: service
-          env: stable
-```
-
-`infra/compose.s1.yml`, service `prometheus`, ajouter un volume :
-
-```yaml
-      - ../alerts:/etc/aiops-alerts:ro
-```
-
-**3.3 Vérifier et redémarrer Prometheus** :
+Ordre : M1 déploie après le démarrage de M4 (section 4), sinon sa vérification signale l'API
+absente. Contrôle côté M4 une fois les deux en place :
 
 ```bash
-bash /srv/aiops/m4/project/deploy/m4/m1-integration.sh apply
+curl -sG http://127.0.0.1:9090/api/v1/query --data-urlencode 'query=up{job="aiops-api"}'   # valeur "1"
+curl -s http://127.0.0.1:9090/api/v1/rules | grep -o 'AIOps[A-Za-z]*' | sort -u           # 3 règles M4
+curl -s http://127.0.0.1:9090/api/v1/alertmanagers | grep -o 'alertmanager:9093'          # destination active
 ```
-
-`apply` refuse si les deux fichiers n'ont pas été modifiés, vérifie la configuration avec `promtool`
-(image exacte du Prometheus de M1), note l'état « après M4 », redémarre Prometheus **dans le projet
-compose de M1** (lu sur le conteneur `aiops-s1-prometheus-1`, jamais un 2e Prometheus), puis vérifie
-qu'il est prêt et que les règles AIOps sont chargées.
 
 ## 4. Démarrage
 
@@ -189,37 +149,48 @@ sudo docker compose -f compose.yml down
 sudo docker ps --filter label=com.docker.compose.project=aiops-m4 --format '{{.Names}}'   # doit être vide
 ```
 
-**2. Restaurer Prometheus de M1 et retirer les règles M4** :
+**2. Côté Prometheus** : à faire **par M1**, avec la restauration d'un instantané décrite dans
+`docs/m1/prometheus-alerting.md` (section « Rollback »). Tant que M1 ne l'a pas fait, Prometheus
+déclenche `AIOpsApiDown` (API arrêtée) : c'est attendu, et Alertmanager étant arrêté, rien n'est
+envoyé.
+
+**3. Vérifier** :
 
 ```bash
-bash /srv/aiops/m4/project/deploy/m4/m1-integration.sh rollback
-```
-
-Le script **vérifie tout avant de modifier quoi que ce soit**, et s'arrête sinon :
-
-| Vérification | Si elle échoue |
-|---|---|
-| plus aucun service M4 ne tourne | arrêt : faire l'étape 1 |
-| `prometheus.yml` / `compose.s1.yml` sont dans l'état laissé par M4 (`apply`) | arrêt : M1 les a modifiés depuis, **rien n'est écrasé** (fusion manuelle) |
-| les sauvegardes ont l'empreinte enregistrée avant M4 | arrêt : sauvegarde altérée, rien n'est restauré |
-| les fichiers de règles M4 n'ont pas été modifiés | arrêt : rien n'est supprimé |
-
-Puis il restaure les deux fichiers (contrôle `sha256sum -c` : identiques à l'état d'avant M4), vérifie
-avec `promtool`, redémarre Prometheus, attend `/-/ready` et contrôle qu'**aucune règle AIOps** n'est
-chargée. **Seulement ensuite**, il retire les fichiers listés dans `alerts-created-by-m4.sha256` et les
-dossiers devenus vides : un fichier ajouté par quelqu'un d'autre dans `alerts/` est **conservé**
-(et affiché). Un 2e lancement ne fait rien. Un seul lancement à la fois (verrou `flock`).
-
-**3. Vérifier que M1 est revenu à l'état sain** :
-
-```bash
-curl -fsS http://127.0.0.1:9090/-/ready                                            # Prometheus prêt
-curl -sG http://127.0.0.1:9090/api/v1/query --data-urlencode 'query=count(up == 1)'  # comparer à /srv/aiops/backup/up-before.json
-curl -sG http://127.0.0.1:9090/api/v1/query --data-urlencode 'query=up{job="aiops-api"}'   # résultat vide
-curl -s http://127.0.0.1:9090/api/v1/alertmanagers                                  # activeAlertmanagers vide
+sudo docker ps --filter label=com.docker.compose.project=aiops-m4 --format '{{.Names}}'   # vide
+curl -fsS http://127.0.0.1:9090/-/ready                                                   # Prometheus (M1) toujours prêt
 curl -sG http://127.0.0.1:9090/api/v1/query --data-urlencode 'query=probe_success{target_id="s3.lab-api"}'   # sonde de M1 toujours là
 ```
 
 **4. Données** : les incidents et notifications restent dans PostgreSQL (M2) ; rien n'est perdu.
-L'état de l'intégration est archivé dans `/srv/aiops/backup/m4-integration.rolled-back-<date>`.
-Pour redéployer plus tard : sections 3 → 5.
+Pour redéployer plus tard : sections 4 → 5 (puis section 3 avec M1 si elle a été retirée).
+
+## 8. Scripts node0 (`deploy/m4/node0/`, testés en réel)
+
+Les sections 1 → 6 sont automatisées par des scripts **testés sur node0**. Aucun ne modifie les
+services de M1 ou de M2, aucun n'affiche de secret. Depuis le PC (PowerShell), une fois :
+
+```powershell
+& {
+  $Node = "rssp@c220g1-031119.wisc.cloudlab.us"
+  $Key  = "C:\Users\hp\Downloads\project1"
+  Set-Location C:\Users\hp\Desktop\aiops-pfs
+  git fetch origin
+  if ($LASTEXITCODE -ne 0) { Write-Host "fetch échoué" -ForegroundColor Red; return }
+  $c = git rev-parse origin/main
+  $kit = "$env:USERPROFILE\Downloads\m4-kit.tar.gz"
+  git -c core.autocrlf=false archive --format=tar.gz -o $kit origin/main api alerts dashboards deploy
+  if ($LASTEXITCODE -ne 0) { Write-Host "archive échouée" -ForegroundColor Red; return }
+  scp -i $Key $kit "${Node}:/tmp/"
+  if ($LASTEXITCODE -ne 0) { Write-Host "scp échoué" -ForegroundColor Red; return }
+  # le script de déploiement est pris DANS le kit (même version, fins de ligne Unix)
+  ssh -t -i $Key $Node "tar -xzOf /tmp/m4-kit.tar.gz deploy/m4/node0/deploy.sh > /tmp/deploy.sh && bash /tmp/deploy.sh $c"
+}
+```
+
+| Script (sur node0, dans `/srv/aiops/m4/project/deploy/m4/node0/`) | Rôle | Modifie quelque chose ? |
+|---|---|---|
+| `deploy.sh <commit>` | installe le kit, crée les secrets manquants (mots de passe PostgreSQL saisis masqués), construit l'image, démarre et vérifie (`/ready`, Grafana, 401 sans jeton) | oui : services M4 uniquement ; l'ancienne version du kit est gardée à côté |
+| `live-check.sh` | vérifie toute la chaîne de notification, incident par incident (guide opérateur §4.2) | non (lecture seule) |
+| `scenarios.sh` | rejoue les pannes : base coupée pour l'API (20 s) et le worker (150 s), redémarrage, secrets dans les journaux (~5 min) | coupe **temporairement** le lien réseau des conteneurs M4 vers la base, toujours rétabli |
+| `collect-evidence.sh` | archive de preuves `/tmp/m4-evidence-<date>.tar.gz`, contrôlée sans secret | non (lecture seule) |

@@ -1,0 +1,124 @@
+{
+  "evidence_type": "reused controlled PR #72 deployment; not a new operation",
+  "result": {
+    "result": "PASS",
+    "snapshot_id": "snapshot-0l32wu2a",
+    "container_id": "92659853abc091dcdedd68b36faed5a1a13e2dba75dd5383ca9172526bdca9e8",
+    "started_at": "2026-12-19T18:26:46.506344792Z",
+    "volume": "aiops-s1_prometheus_data",
+    "targets_up": 11,
+    "healthy_m4_rules": 3,
+    "reload_before": {
+      "prometheus_config_last_reload_success_timestamp_seconds": 1797704807.5680666,
+      "prometheus_config_last_reload_successful": 1.0
+    },
+    "reload_after": {
+      "prometheus_config_last_reload_success_timestamp_seconds": 1798420520.2819138,
+      "prometheus_config_last_reload_successful": 1.0
+    },
+    "collected_utc": "2026-12-28T01:15:57.064044+00:00"
+  },
+  "before_container": {
+    "id": "92659853abc091dcdedd68b36faed5a1a13e2dba75dd5383ca9172526bdca9e8",
+    "started_at": "2026-12-19T18:26:46.506344792Z",
+    "running": true,
+    "image": "prom/prometheus:v3.17.0",
+    "mounts": [
+      {
+        "Type": "volume",
+        "Name": "aiops-s1_prometheus_data",
+        "Source": "/srv/aiops/docker/volumes/aiops-s1_prometheus_data/_data",
+        "Destination": "/prometheus",
+        "Driver": "local",
+        "Mode": "rw",
+        "RW": true,
+        "Propagation": ""
+      },
+      {
+        "Type": "bind",
+        "Source": "/srv/aiops/project/monitoring/prometheus",
+        "Destination": "/etc/prometheus",
+        "Mode": "ro",
+        "RW": false,
+        "Propagation": "rprivate"
+      }
+    ]
+  },
+  "after_container": {
+    "id": "92659853abc091dcdedd68b36faed5a1a13e2dba75dd5383ca9172526bdca9e8",
+    "started_at": "2026-12-19T18:26:46.506344792Z",
+    "running": true,
+    "image": "prom/prometheus:v3.17.0",
+    "mounts": [
+      {
+        "Type": "volume",
+        "Name": "aiops-s1_prometheus_data",
+        "Source": "/srv/aiops/docker/volumes/aiops-s1_prometheus_data/_data",
+        "Destination": "/prometheus",
+        "Driver": "local",
+        "Mode": "rw",
+        "RW": true,
+        "Propagation": ""
+      },
+      {
+        "Type": "bind",
+        "Source": "/srv/aiops/project/monitoring/prometheus",
+        "Destination": "/etc/prometheus",
+        "Mode": "ro",
+        "RW": false,
+        "Propagation": "rprivate"
+      }
+    ]
+  },
+  "snapshot_checks": [
+    {
+      "name": "snapshot-0l32wu2a",
+      "hashes_ok": true
+    }
+  ],
+  "pending_after": null,
+  "active_alertmanagers": [
+    {
+      "url": "http://alertmanager:9093/api/v2/alerts"
+    }
+  ],
+  "source_verification": {
+    "api_up": [
+      {
+        "metric": {
+          "__name__": "up",
+          "env": "stable",
+          "host_id": "s1",
+          "instance": "aiops-api:8000",
+          "job": "aiops-api",
+          "kind": "service",
+          "service_id": "aiops-api",
+          "target_id": "s1.aiops-api"
+        },
+        "value": [
+          1798420579.203,
+          "1"
+        ]
+      }
+    ],
+    "source_up": [
+      {
+        "metric": {
+          "__name__": "aiops_source_up",
+          "env": "stable",
+          "host_id": "s1",
+          "instance": "aiops-api:8000",
+          "job": "aiops-api",
+          "kind": "service",
+          "service_id": "aiops-api",
+          "target_id": "s1.aiops-api"
+        },
+        "value": [
+          1798420579.204,
+          "1"
+        ]
+      }
+    ],
+    "ready_http": 200
+  }
+}

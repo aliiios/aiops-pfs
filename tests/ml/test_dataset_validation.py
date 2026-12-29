@@ -128,6 +128,9 @@ def dataset(tmp_path):
                 "run_id": run_id,
                 "target_id": "s3.lab-api",
                 "partition": partition,
+                "scenario": (
+                    "cpu_pressure" if partition == "test" else "healthy_variable"
+                ),
                 "start_utc": (
                     base + timedelta(minutes=offsets[partition][0] - 1)
                 ).isoformat(),
@@ -297,3 +300,34 @@ def test_runs_are_never_combined(dataset):
 
 def test_empty_history():
     assert contiguous_segments(()) == ()
+
+
+@pytest.mark.parametrize(
+    "scenario",
+    ["cpu_pressure", "ram_pressure", "unknown", "", None],
+)
+def test_non_healthy_scenario_rejected_from_training(dataset, scenario):
+    root, manifest = dataset
+    manifest["runs"][0]["scenario"] = scenario
+    publish_manifest(root, manifest)
+
+    with pytest.raises(ValueError, match="scenario"):
+        load_verified_dataset(root)
+
+
+def test_missing_scenario_rejected_from_training(dataset):
+    root, manifest = dataset
+    del manifest["runs"][0]["scenario"]
+    publish_manifest(root, manifest)
+
+    with pytest.raises(ValueError, match="scenario"):
+        load_verified_dataset(root)
+
+
+def test_healthy_scenario_cannot_contain_fault_labels(dataset):
+    root, manifest = dataset
+    manifest["runs"][-1]["scenario"] = "healthy_variable"
+    publish_manifest(root, manifest)
+
+    with pytest.raises(ValueError, match="Healthy scenario"):
+        load_verified_dataset(root)

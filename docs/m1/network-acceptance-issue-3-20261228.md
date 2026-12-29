@@ -168,3 +168,11 @@ coordinate numeric quotas with M2; and rerun denial tests after a separately
 authorized implementation. External/IPv6 controls, DB authentication and
 reboot persistence remain unverified. This PR provides reviewable evidence
 and a proposed matrix, not operational acceptance.
+
+## Follow-up implementation
+
+[Scoped lab segmentation tooling](network-segmentation.md) implements reusable
+host and Docker-forwarding controls for the confirmed private IPv4 paths,
+with offline tests and bounded rollback. Unresolved source scopes, IPv6,
+sender-exception/persistence decisions and live acceptance remain explicit;
+this follow-up does not alter the retained audit or approve resource quotas.

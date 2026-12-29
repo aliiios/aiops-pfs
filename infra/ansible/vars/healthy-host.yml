@@ -1,0 +1,8 @@
+---
+healthy_contract_text: "{{ lookup('file', playbook_dir + '/../../contracts/metric.yml', rstrip=False) }}"
+healthy_rules_text: "{{ lookup('file', playbook_dir + '/../../monitoring/prometheus/rules/host.yml', rstrip=False) }}"
+healthy_profile_json: >-
+  {{ {'contract': healthy_contract_text | from_yaml,
+      'rules': healthy_rules_text | from_yaml,
+      'source_sha256': {'contracts/metric.yml': healthy_contract_text | hash('sha256'),
+                       'monitoring/prometheus/rules/host.yml': healthy_rules_text | hash('sha256')}} | to_json }}

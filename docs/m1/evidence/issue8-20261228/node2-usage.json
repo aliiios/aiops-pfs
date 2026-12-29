@@ -1,0 +1,86 @@
+{
+  "start_utc": "2026-12-28T01:30:11.582496+00:00",
+  "end_utc": "2026-12-28T01:30:41.994550+00:00",
+  "host": "node2",
+  "elapsed_s": 30.21303057903424,
+  "logical_cpus": 32,
+  "host_memory_bytes": 134883999744,
+  "before": {
+    "aiops-s1-prometheus-1": null,
+    "aiops-s1-blackbox-1": null,
+    "aiops-exporters-node-exporter-1": {
+      "container_id": "38cbe3323a42fdb9e87a15be197c52f6850042ab20bb8980f1933d1470273aca",
+      "started_at": "2026-12-19T14:08:12.97481554Z",
+      "usage_usec": 4540413205,
+      "sample_monotonic_s": 843991.708989856,
+      "working_set_bytes": 12460032
+    },
+    "aiops-exporters-cadvisor-1": {
+      "container_id": "aab8e6972e6ce03c679261a4ab3af63cc437422dc93f683e89c78f1ec23bc15e",
+      "started_at": "2026-12-19T16:44:05.18216532Z",
+      "usage_usec": 7710948527,
+      "sample_monotonic_s": 843991.741779576,
+      "working_set_bytes": 40660992
+    },
+    "aiops-m2-s1-etl-1": null
+  },
+  "after": {
+    "aiops-s1-prometheus-1": null,
+    "aiops-s1-blackbox-1": null,
+    "aiops-exporters-node-exporter-1": {
+      "container_id": "38cbe3323a42fdb9e87a15be197c52f6850042ab20bb8980f1933d1470273aca",
+      "started_at": "2026-12-19T14:08:12.97481554Z",
+      "usage_usec": 4540606413,
+      "sample_monotonic_s": 844021.919587531,
+      "working_set_bytes": 13094912
+    },
+    "aiops-exporters-cadvisor-1": {
+      "container_id": "aab8e6972e6ce03c679261a4ab3af63cc437422dc93f683e89c78f1ec23bc15e",
+      "started_at": "2026-12-19T16:44:05.18216532Z",
+      "usage_usec": 7711234379,
+      "sample_monotonic_s": 844021.952245167,
+      "working_set_bytes": 43036672
+    },
+    "aiops-m2-s1-etl-1": null
+  },
+  "observations": {
+    "aiops-s1-prometheus-1": {
+      "valid": false,
+      "reason": "missing_or_stopped_container"
+    },
+    "aiops-s1-blackbox-1": {
+      "valid": false,
+      "reason": "missing_or_stopped_container"
+    },
+    "aiops-exporters-node-exporter-1": {
+      "valid": true,
+      "elapsed_s": 30.210597675060853,
+      "cpu_cores": 0.006395371653288909,
+      "host_cpu_capacity_pct": 0.019985536416527838,
+      "working_set_bytes": 13094912,
+      "host_memory_pct": 0.009708276759921999
+    },
+    "aiops-exporters-cadvisor-1": {
+      "valid": true,
+      "elapsed_s": 30.2104655909352,
+      "cpu_cores": 0.00946201901918954,
+      "host_cpu_capacity_pct": 0.02956880943496731,
+      "working_set_bytes": 43036672,
+      "host_memory_pct": 0.03190643225414465
+    },
+    "aiops-m2-s1-etl-1": {
+      "valid": false,
+      "reason": "missing_or_stopped_container"
+    }
+  },
+  "monitoring_observed_cpu_capacity_pct": 0.04955434585149515,
+  "monitoring_observed_memory_pct": 0.04161470901406665,
+  "observed_monitoring_components": [
+    "aiops-exporters-node-exporter-1",
+    "aiops-exporters-cadvisor-1"
+  ],
+  "missing_or_invalid_monitoring_components": [],
+  "scope": "Present monitoring containers only; ETL reported separately. Missing containers are not zero.",
+  "limitation": "One bounded observation under current workload; no unmonitored baseline or causal overhead estimate.",
+  "collector_sha256": "d64037f43567ec0a0f7f249cc509f060e71bc29559de074f0d74d8e3996e6d39"
+}

@@ -1,0 +1,61 @@
+{
+  "synthetic": true,
+  "tested_utc": "2026-12-27T20:59:39Z",
+  "source_revision": "c47b17afcfa9124c6589c2232a303037f7a730c1",
+  "etl": {
+    "synthetic": true,
+    "http_requests": 20,
+    "feature_rows": 240,
+    "distinct_feature_keys": 240,
+    "quality": {
+      "valid": 238,
+      "partial": 1,
+      "missing": 1
+    },
+    "checkpoint_utc": "2000-01-02T01:00:00+00:00",
+    "idle_affected_rows": 0,
+    "forced_replay_affected_rows": 0,
+    "fixture_cpu_pct_and_counts": [
+      [
+        "valid",
+        38.5,
+        "4"
+      ],
+      [
+        "partial",
+        38.5,
+        "2"
+      ],
+      [
+        "missing",
+        null,
+        "0"
+      ]
+    ]
+  },
+  "dataset": {
+    "dataset_version": "synthetic-m2-rehearsal-v1",
+    "verified_checksums": 8,
+    "manifest_sha256": "7c18134b46e35641cd0e41524c0a8b6264a994aeffa2e96c515b7df6ff31a6bd",
+    "embargo_s": 660,
+    "rows": {
+      "train": 7,
+      "validation": 8,
+      "test": 8
+    },
+    "excluded": 37
+  },
+  "immutable_version_rejected": true,
+  "restore": {
+    "features": 240,
+    "runs": 3,
+    "cursors": 1,
+    "prometheus_cursor_utc": "2000-01-02T01:00:00+00:00",
+    "verified_table_fingerprints": 8,
+    "verified_archive_checksums": 3,
+    "roles_and_grants": true,
+    "source_stopped": true,
+    "network": "none",
+    "published_ports": 0
+  }
+}
