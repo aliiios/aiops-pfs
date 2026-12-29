@@ -1,0 +1,247 @@
+{
+  "host": "node1",
+  "collected_utc": "2026-12-29T17:24:55.089028+00:00",
+  "history_scope": {
+    "start": "2026-12-21T12:39:25Z",
+    "end": "2026-12-27T18:48:22Z"
+  },
+  "boot_id": "50b5ed5f-5951-45f9-a52a-07eca676a5ee",
+  "boot_time_s": "1797577478",
+  "containers": [
+    {
+      "name": "aiops-exporters-node-exporter-1",
+      "id": "9061d3ee7b8625a6b3ae4bb13fedbdc9dc8adee783ad87cb7c38f66459f0b3e0",
+      "created": "2026-12-19T14:08:12.870854583Z",
+      "started": "2026-12-19T14:08:12.985961538Z",
+      "running": true,
+      "restarts": 0,
+      "image_ref": "prom/node-exporter:v1.13.1",
+      "image_id": "sha256:7296504d4ada44b7d7ab4431e27e9f9900d8488f8d55842f4b12ae2704e16dfe",
+      "mounts": [
+        {
+          "Type": "bind",
+          "Source": "/",
+          "Destination": "/host",
+          "Mode": "",
+          "RW": false,
+          "Propagation": "rslave"
+        }
+      ],
+      "network_mode": "host",
+      "command": [
+        "--path.rootfs=/host",
+        "--web.listen-address=10.10.1.2:9100"
+      ]
+    },
+    {
+      "name": "aiops-exporters-cadvisor-1",
+      "id": "637a0789b40e88f24be55f70ab73a2633d609e32a32cfdac19b18b8590cb47e8",
+      "created": "2026-12-19T16:44:05.531806742Z",
+      "started": "2026-12-19T16:44:05.789055105Z",
+      "running": true,
+      "restarts": 0,
+      "image_ref": "ghcr.io/google/cadvisor:v0.61.1",
+      "image_id": "sha256:4929b70e82079d001d0028b85d6a4dd25ad4666b719455c9542b983489963916",
+      "mounts": [
+        {
+          "Type": "bind",
+          "Source": "/",
+          "Destination": "/rootfs",
+          "Mode": "ro",
+          "RW": false,
+          "Propagation": "rslave"
+        },
+        {
+          "Type": "bind",
+          "Source": "/sys",
+          "Destination": "/sys",
+          "Mode": "ro",
+          "RW": false,
+          "Propagation": "rprivate"
+        },
+        {
+          "Type": "bind",
+          "Source": "/run/containerd/containerd.sock",
+          "Destination": "/run/containerd/containerd.sock",
+          "Mode": "ro",
+          "RW": false,
+          "Propagation": "rprivate"
+        },
+        {
+          "Type": "bind",
+          "Source": "/srv/aiops/containerd",
+          "Destination": "/srv/aiops/containerd",
+          "Mode": "ro",
+          "RW": false,
+          "Propagation": "rprivate"
+        },
+        {
+          "Type": "bind",
+          "Source": "/srv/aiops/docker",
+          "Destination": "/srv/aiops/docker",
+          "Mode": "ro",
+          "RW": false,
+          "Propagation": "rslave"
+        },
+        {
+          "Type": "bind",
+          "Source": "/var/run/docker.sock",
+          "Destination": "/var/run/docker.sock",
+          "Mode": "ro",
+          "RW": false,
+          "Propagation": "rprivate"
+        }
+      ],
+      "network_mode": "aiops-exporters_default",
+      "command": [
+        "--docker_only=true",
+        "--housekeeping_interval=15s",
+        "--store_container_labels=false",
+        "--whitelisted_container_labels=com.docker.compose.project,com.docker.compose.service"
+      ]
+    }
+  ],
+  "files": [
+    {
+      "path": "/srv/aiops/project/infra/compose.exporters.yml",
+      "present": true,
+      "sha256": "22118d7301ce1f6b36e7818b4c45de781dc72eccd39c5d6a8c2d4d45f9b767d1",
+      "mtime_utc": "2026-12-19T16:43:47.586207+00:00"
+    },
+    {
+      "path": "/srv/aiops/project/monitoring/prometheus/rules/host.yml",
+      "present": false
+    },
+    {
+      "path": "/srv/aiops/m2/project/contracts/metric.yml",
+      "present": false
+    },
+    {
+      "path": "/srv/aiops/project/contracts/metric.yml",
+      "present": false
+    },
+    {
+      "path": "/etc/systemd/system/aiops-traffic.service",
+      "present": false
+    },
+    {
+      "path": "/srv/aiops/project/lab/k6/run-cycle.sh",
+      "present": false
+    }
+  ],
+  "errors": [],
+  "filesystem": "{\n   \"filesystems\": [\n      {\n         \"source\": \"/dev/sdc1\",\n         \"target\": \"/srv/aiops\",\n         \"fstype\": \"ext4\",\n         \"uuid\": \"6c772cc9-836b-4fa7-a4be-b89253b99f77\"\n      }\n   ]\n}\n",
+  "interfaces": [
+    {
+      "ifname": "enp129s0f0",
+      "address": "90:e2:ba:1f:90:e4",
+      "operstate": "UP",
+      "ipv4": [
+        "10.10.1.2"
+      ]
+    }
+  ],
+  "journal_boots": "IDX BOOT ID                          FIRST ENTRY                 LAST ENTRY\n  0 50b5ed5f595145f9a52a07eca676a5ee Fri 2026-12-18 01:04:54 CST Tue 2026-12-29 11:24:54 CST\n",
+  "systemd_history_records": 30686,
+  "sudo_history_records": 27,
+  "current_schedules": [
+    {
+      "path": "/etc/cron.d/sysstat",
+      "mtime_utc": "2024-04-23T09:45:14+00:00",
+      "fault_keyword_present": false
+    },
+    {
+      "path": "/etc/cron.d/.placeholder",
+      "mtime_utc": "2024-04-23T09:45:14+00:00",
+      "fault_keyword_present": false
+    },
+    {
+      "path": "/etc/cron.d/e2scrub_all",
+      "mtime_utc": "2024-04-08T14:38:40+00:00",
+      "fault_keyword_present": false
+    }
+  ],
+  "limitations": [
+    "Current configuration fingerprints do not establish a complete historical configuration chain.",
+    "Retained journal entries and current schedules cannot rule out deleted logs, unscheduled activity, external faults or direct Docker/process operations.",
+    "No host labels, UUIDs, approvals or partitions are generated."
+  ],
+  "service_event_counts": {
+    "package_timer_activity": 57,
+    "other_retained_service_activity": 10
+  },
+  "sudo_activity_counts": {
+    "recognized_read_command": 1,
+    "other_command": 3,
+    "opaque_python_or_shell": 5
+  },
+  "package_maintenance": {
+    "timezone_file": "Etc/UTC",
+    "tzname": [
+      "CST",
+      "CDT"
+    ],
+    "apt_transactions": [],
+    "dpkg_changes": [],
+    "files": [
+      {
+        "path": "/var/log/apt/history.log",
+        "size": 1002
+      },
+      {
+        "path": "/var/log/apt/history.log.1.gz",
+        "size": 722
+      },
+      {
+        "path": "/var/log/apt/history.log.10.gz",
+        "size": 1086
+      },
+      {
+        "path": "/var/log/apt/history.log.11.gz",
+        "size": 16349
+      },
+      {
+        "path": "/var/log/apt/history.log.2.gz",
+        "size": 2749
+      },
+      {
+        "path": "/var/log/apt/history.log.3.gz",
+        "size": 2359
+      },
+      {
+        "path": "/var/log/apt/history.log.4.gz",
+        "size": 2135
+      },
+      {
+        "path": "/var/log/apt/history.log.5.gz",
+        "size": 2760
+      },
+      {
+        "path": "/var/log/apt/history.log.6.gz",
+        "size": 2255
+      },
+      {
+        "path": "/var/log/apt/history.log.7.gz",
+        "size": 2209
+      },
+      {
+        "path": "/var/log/apt/history.log.8.gz",
+        "size": 3430
+      },
+      {
+        "path": "/var/log/apt/history.log.9.gz",
+        "size": 2427
+      },
+      {
+        "path": "/var/log/dpkg.log",
+        "size": 0
+      },
+      {
+        "path": "/var/log/dpkg.log.1",
+        "size": 8045
+      }
+    ]
+  },
+  "target_id": "s2.host",
+  "qualified": false
+}

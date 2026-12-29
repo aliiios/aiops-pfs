@@ -1,0 +1,3187 @@
+[
+  {
+    "reference_id": "d87586a2-ca09-4e4d-9f2f-5873f96a104a",
+    "target_id": "s3.lab-api",
+    "start_utc": "2026-12-28T23:34:43Z",
+    "end_utc": "2026-12-29T00:34:44Z",
+    "cohort": "new17"
+  },
+  {
+    "reference_id": "641886f2-775b-443c-a339-4492e83cfd79",
+    "target_id": "s3.lab-api",
+    "start_utc": "2026-12-29T00:34:49Z",
+    "end_utc": "2026-12-29T01:34:50Z",
+    "cohort": "new17"
+  },
+  {
+    "reference_id": "56ea9e15-7b9e-4974-b1ad-8f011dd63666",
+    "target_id": "s3.lab-api",
+    "start_utc": "2026-12-29T01:34:55Z",
+    "end_utc": "2026-12-29T02:34:56Z",
+    "cohort": "new17"
+  },
+  {
+    "reference_id": "ca07ba6c-b62f-4153-85d9-92a8f95c573a",
+    "target_id": "s3.lab-api",
+    "start_utc": "2026-12-29T02:35:02Z",
+    "end_utc": "2026-12-29T03:35:02Z",
+    "cohort": "new17"
+  },
+  {
+    "reference_id": "5e0d87db-6449-4334-87d2-8b845cd25474",
+    "target_id": "s3.lab-api",
+    "start_utc": "2026-12-29T03:35:08Z",
+    "end_utc": "2026-12-29T04:35:09Z",
+    "cohort": "new17"
+  },
+  {
+    "reference_id": "3fec9372-16c2-465e-b9f5-a236d222a451",
+    "target_id": "s3.lab-api",
+    "start_utc": "2026-12-29T04:35:14Z",
+    "end_utc": "2026-12-29T05:35:15Z",
+    "cohort": "new17"
+  },
+  {
+    "reference_id": "8170b206-38fa-4d5c-8bfb-08cc59e0c499",
+    "target_id": "s3.lab-api",
+    "start_utc": "2026-12-29T05:35:20Z",
+    "end_utc": "2026-12-29T06:35:21Z",
+    "cohort": "new17"
+  },
+  {
+    "reference_id": "ac2ff84d-6ba4-44ef-a4ae-987a0e9ea3a1",
+    "target_id": "s3.lab-api",
+    "start_utc": "2026-12-29T06:35:27Z",
+    "end_utc": "2026-12-29T07:35:28Z",
+    "cohort": "new17"
+  },
+  {
+    "reference_id": "bd827279-e257-49c9-ac4b-d2d7c865d1c9",
+    "target_id": "s3.lab-api",
+    "start_utc": "2026-12-29T07:35:33Z",
+    "end_utc": "2026-12-29T08:35:34Z",
+    "cohort": "new17"
+  },
+  {
+    "reference_id": "f0eb2d6e-7544-4ce1-afcd-57f90eae285f",
+    "target_id": "s3.lab-api",
+    "start_utc": "2026-12-29T08:35:39Z",
+    "end_utc": "2026-12-29T09:35:40Z",
+    "cohort": "new17"
+  },
+  {
+    "reference_id": "18347870-4627-4202-b27d-618635ca1eca",
+    "target_id": "s3.lab-api",
+    "start_utc": "2026-12-29T09:35:45Z",
+    "end_utc": "2026-12-29T10:35:46Z",
+    "cohort": "new17"
+  },
+  {
+    "reference_id": "f8630529-9c49-45c4-af18-5ba01ae98145",
+    "target_id": "s3.lab-api",
+    "start_utc": "2026-12-29T10:35:52Z",
+    "end_utc": "2026-12-29T11:35:53Z",
+    "cohort": "new17"
+  },
+  {
+    "reference_id": "ebdb9b3e-0eed-4be9-b5f3-31f23255f780",
+    "target_id": "s3.lab-api",
+    "start_utc": "2026-12-29T11:35:58Z",
+    "end_utc": "2026-12-29T12:35:59Z",
+    "cohort": "new17"
+  },
+  {
+    "reference_id": "6d1fe8c9-8464-472a-a78a-c42a191e430f",
+    "target_id": "s3.lab-api",
+    "start_utc": "2026-12-29T12:36:05Z",
+    "end_utc": "2026-12-29T13:36:06Z",
+    "cohort": "new17"
+  },
+  {
+    "reference_id": "06ec48de-a81c-4bd5-8464-ffc66880b0ac",
+    "target_id": "s3.lab-api",
+    "start_utc": "2026-12-29T13:36:11Z",
+    "end_utc": "2026-12-29T14:36:12Z",
+    "cohort": "new17"
+  },
+  {
+    "reference_id": "d0c946bf-21ff-4507-9c58-cf4a737eeaa4",
+    "target_id": "s3.lab-api",
+    "start_utc": "2026-12-29T14:36:18Z",
+    "end_utc": "2026-12-29T15:36:19Z",
+    "cohort": "new17"
+  },
+  {
+    "reference_id": "fb1d2c4b-6d78-4b01-af2f-9eb537a70e93",
+    "target_id": "s3.lab-api",
+    "start_utc": "2026-12-29T15:36:24Z",
+    "end_utc": "2026-12-29T16:36:25Z",
+    "cohort": "new17"
+  },
+  {
+    "reference_id": "2c2ccbf5-a12a-4944-9ce7-57ee6e400f6d",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-21T12:39:25Z",
+    "end_utc": "2026-12-21T13:39:26Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "2c2ccbf5-a12a-4944-9ce7-57ee6e400f6d",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-21T12:39:25Z",
+    "end_utc": "2026-12-21T13:39:26Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "2c2ccbf5-a12a-4944-9ce7-57ee6e400f6d",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-21T12:39:25Z",
+    "end_utc": "2026-12-21T13:39:26Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "e95df34f-6d76-4414-a49a-403bdf6c10f4",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-21T13:39:31Z",
+    "end_utc": "2026-12-21T14:39:32Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "e95df34f-6d76-4414-a49a-403bdf6c10f4",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-21T13:39:31Z",
+    "end_utc": "2026-12-21T14:39:32Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "e95df34f-6d76-4414-a49a-403bdf6c10f4",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-21T13:39:31Z",
+    "end_utc": "2026-12-21T14:39:32Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "a8251438-2368-42d6-b202-65b63eb5f2ce",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-21T14:39:37Z",
+    "end_utc": "2026-12-21T15:39:38Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "a8251438-2368-42d6-b202-65b63eb5f2ce",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-21T14:39:37Z",
+    "end_utc": "2026-12-21T15:39:38Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "a8251438-2368-42d6-b202-65b63eb5f2ce",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-21T14:39:37Z",
+    "end_utc": "2026-12-21T15:39:38Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "aa927bd6-27c9-4839-aa6f-eac1e80984cf",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-21T15:39:43Z",
+    "end_utc": "2026-12-21T16:39:44Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "aa927bd6-27c9-4839-aa6f-eac1e80984cf",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-21T15:39:43Z",
+    "end_utc": "2026-12-21T16:39:44Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "aa927bd6-27c9-4839-aa6f-eac1e80984cf",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-21T15:39:43Z",
+    "end_utc": "2026-12-21T16:39:44Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "66e10333-0a9c-431c-b7b8-82175b25da5d",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-21T16:57:09Z",
+    "end_utc": "2026-12-21T17:57:10Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "66e10333-0a9c-431c-b7b8-82175b25da5d",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-21T16:57:09Z",
+    "end_utc": "2026-12-21T17:57:10Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "66e10333-0a9c-431c-b7b8-82175b25da5d",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-21T16:57:09Z",
+    "end_utc": "2026-12-21T17:57:10Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "8a53fd5c-d036-4b7b-bdbc-d2846bc36649",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-21T17:57:15Z",
+    "end_utc": "2026-12-21T18:57:16Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "8a53fd5c-d036-4b7b-bdbc-d2846bc36649",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-21T17:57:15Z",
+    "end_utc": "2026-12-21T18:57:16Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "8a53fd5c-d036-4b7b-bdbc-d2846bc36649",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-21T17:57:15Z",
+    "end_utc": "2026-12-21T18:57:16Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "c99f4007-a17b-49ef-b13c-1fe3abac6d39",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-21T18:57:21Z",
+    "end_utc": "2026-12-21T19:57:22Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "c99f4007-a17b-49ef-b13c-1fe3abac6d39",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-21T18:57:21Z",
+    "end_utc": "2026-12-21T19:57:22Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "c99f4007-a17b-49ef-b13c-1fe3abac6d39",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-21T18:57:21Z",
+    "end_utc": "2026-12-21T19:57:22Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "40b2ac72-cfcb-4795-9442-6756d476395e",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-21T19:57:28Z",
+    "end_utc": "2026-12-21T20:57:28Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "40b2ac72-cfcb-4795-9442-6756d476395e",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-21T19:57:28Z",
+    "end_utc": "2026-12-21T20:57:28Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "40b2ac72-cfcb-4795-9442-6756d476395e",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-21T19:57:28Z",
+    "end_utc": "2026-12-21T20:57:28Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "836458b0-c5bd-45a3-ba48-6466b399b545",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-21T20:57:34Z",
+    "end_utc": "2026-12-21T21:57:35Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "836458b0-c5bd-45a3-ba48-6466b399b545",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-21T20:57:34Z",
+    "end_utc": "2026-12-21T21:57:35Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "836458b0-c5bd-45a3-ba48-6466b399b545",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-21T20:57:34Z",
+    "end_utc": "2026-12-21T21:57:35Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "6682fc3c-581d-4736-9f1a-3e714caae167",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-21T21:57:40Z",
+    "end_utc": "2026-12-21T22:57:41Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "6682fc3c-581d-4736-9f1a-3e714caae167",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-21T21:57:40Z",
+    "end_utc": "2026-12-21T22:57:41Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "6682fc3c-581d-4736-9f1a-3e714caae167",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-21T21:57:40Z",
+    "end_utc": "2026-12-21T22:57:41Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "3687ac9b-1c8d-4fc7-af10-77a9c30f53f1",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-21T22:57:46Z",
+    "end_utc": "2026-12-21T23:57:47Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "3687ac9b-1c8d-4fc7-af10-77a9c30f53f1",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-21T22:57:46Z",
+    "end_utc": "2026-12-21T23:57:47Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "3687ac9b-1c8d-4fc7-af10-77a9c30f53f1",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-21T22:57:46Z",
+    "end_utc": "2026-12-21T23:57:47Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "0ea1b100-6ee1-44c0-beb2-44e9ef333f09",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-21T23:57:53Z",
+    "end_utc": "2026-12-22T00:57:54Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "0ea1b100-6ee1-44c0-beb2-44e9ef333f09",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-21T23:57:53Z",
+    "end_utc": "2026-12-22T00:57:54Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "0ea1b100-6ee1-44c0-beb2-44e9ef333f09",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-21T23:57:53Z",
+    "end_utc": "2026-12-22T00:57:54Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "f0da0909-07dc-4d98-95b5-e2b211e4ffee",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-22T00:57:59Z",
+    "end_utc": "2026-12-22T01:58:00Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "f0da0909-07dc-4d98-95b5-e2b211e4ffee",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-22T00:57:59Z",
+    "end_utc": "2026-12-22T01:58:00Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "f0da0909-07dc-4d98-95b5-e2b211e4ffee",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-22T00:57:59Z",
+    "end_utc": "2026-12-22T01:58:00Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "22a49d18-2058-45d1-bced-5852fd7d898e",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-22T01:58:05Z",
+    "end_utc": "2026-12-22T02:58:06Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "22a49d18-2058-45d1-bced-5852fd7d898e",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-22T01:58:05Z",
+    "end_utc": "2026-12-22T02:58:06Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "22a49d18-2058-45d1-bced-5852fd7d898e",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-22T01:58:05Z",
+    "end_utc": "2026-12-22T02:58:06Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "5c3d2703-8c65-44b2-8c9c-5a17c365f270",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-22T02:58:12Z",
+    "end_utc": "2026-12-22T03:58:13Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "5c3d2703-8c65-44b2-8c9c-5a17c365f270",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-22T02:58:12Z",
+    "end_utc": "2026-12-22T03:58:13Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "5c3d2703-8c65-44b2-8c9c-5a17c365f270",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-22T02:58:12Z",
+    "end_utc": "2026-12-22T03:58:13Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "0b47209a-1e4c-4223-aaef-3a0527e1627f",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-22T03:58:18Z",
+    "end_utc": "2026-12-22T04:58:19Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "0b47209a-1e4c-4223-aaef-3a0527e1627f",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-22T03:58:18Z",
+    "end_utc": "2026-12-22T04:58:19Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "0b47209a-1e4c-4223-aaef-3a0527e1627f",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-22T03:58:18Z",
+    "end_utc": "2026-12-22T04:58:19Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "623d7902-2c8f-4437-aab9-640f6110020c",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-22T04:58:24Z",
+    "end_utc": "2026-12-22T05:58:25Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "623d7902-2c8f-4437-aab9-640f6110020c",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-22T04:58:24Z",
+    "end_utc": "2026-12-22T05:58:25Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "623d7902-2c8f-4437-aab9-640f6110020c",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-22T04:58:24Z",
+    "end_utc": "2026-12-22T05:58:25Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "f49accd1-7851-4fda-b800-a277a5de10dd",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-22T05:58:31Z",
+    "end_utc": "2026-12-22T06:58:31Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "f49accd1-7851-4fda-b800-a277a5de10dd",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-22T05:58:31Z",
+    "end_utc": "2026-12-22T06:58:31Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "f49accd1-7851-4fda-b800-a277a5de10dd",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-22T05:58:31Z",
+    "end_utc": "2026-12-22T06:58:31Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "80426f13-21eb-446e-bf19-e9ae68372564",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-22T06:58:37Z",
+    "end_utc": "2026-12-22T07:58:38Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "80426f13-21eb-446e-bf19-e9ae68372564",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-22T06:58:37Z",
+    "end_utc": "2026-12-22T07:58:38Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "80426f13-21eb-446e-bf19-e9ae68372564",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-22T06:58:37Z",
+    "end_utc": "2026-12-22T07:58:38Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "6a3f8ab3-edb3-4c5a-8e91-43838a438c85",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-22T07:58:43Z",
+    "end_utc": "2026-12-22T08:58:44Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "6a3f8ab3-edb3-4c5a-8e91-43838a438c85",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-22T07:58:43Z",
+    "end_utc": "2026-12-22T08:58:44Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "6a3f8ab3-edb3-4c5a-8e91-43838a438c85",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-22T07:58:43Z",
+    "end_utc": "2026-12-22T08:58:44Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "a8f19a5a-f71b-44f9-a684-8e7d85218e46",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-22T08:58:49Z",
+    "end_utc": "2026-12-22T09:58:50Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "a8f19a5a-f71b-44f9-a684-8e7d85218e46",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-22T08:58:49Z",
+    "end_utc": "2026-12-22T09:58:50Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "a8f19a5a-f71b-44f9-a684-8e7d85218e46",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-22T08:58:49Z",
+    "end_utc": "2026-12-22T09:58:50Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "74ddd0cd-10f4-4a1f-98c7-cf401549905a",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-22T09:58:56Z",
+    "end_utc": "2026-12-22T10:58:57Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "74ddd0cd-10f4-4a1f-98c7-cf401549905a",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-22T09:58:56Z",
+    "end_utc": "2026-12-22T10:58:57Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "74ddd0cd-10f4-4a1f-98c7-cf401549905a",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-22T09:58:56Z",
+    "end_utc": "2026-12-22T10:58:57Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "7b238f12-5db9-43a1-ac5c-3f492a81f3c6",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-22T10:59:02Z",
+    "end_utc": "2026-12-22T11:59:03Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "7b238f12-5db9-43a1-ac5c-3f492a81f3c6",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-22T10:59:02Z",
+    "end_utc": "2026-12-22T11:59:03Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "7b238f12-5db9-43a1-ac5c-3f492a81f3c6",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-22T10:59:02Z",
+    "end_utc": "2026-12-22T11:59:03Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "99ead606-37b9-4578-8e66-da2a61018fc5",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-22T11:59:08Z",
+    "end_utc": "2026-12-22T12:59:09Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "99ead606-37b9-4578-8e66-da2a61018fc5",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-22T11:59:08Z",
+    "end_utc": "2026-12-22T12:59:09Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "99ead606-37b9-4578-8e66-da2a61018fc5",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-22T11:59:08Z",
+    "end_utc": "2026-12-22T12:59:09Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "e1839ae0-2d25-477b-aca0-5d7a5ee411e1",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-22T12:59:14Z",
+    "end_utc": "2026-12-22T13:59:15Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "e1839ae0-2d25-477b-aca0-5d7a5ee411e1",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-22T12:59:14Z",
+    "end_utc": "2026-12-22T13:59:15Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "e1839ae0-2d25-477b-aca0-5d7a5ee411e1",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-22T12:59:14Z",
+    "end_utc": "2026-12-22T13:59:15Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "b9205604-f55c-4491-b31e-0ccb31ec3fd9",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-22T13:59:21Z",
+    "end_utc": "2026-12-22T14:59:21Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "b9205604-f55c-4491-b31e-0ccb31ec3fd9",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-22T13:59:21Z",
+    "end_utc": "2026-12-22T14:59:21Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "b9205604-f55c-4491-b31e-0ccb31ec3fd9",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-22T13:59:21Z",
+    "end_utc": "2026-12-22T14:59:21Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "2b83eab8-92f0-4fa2-92b4-94e1618c61a1",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-22T14:59:27Z",
+    "end_utc": "2026-12-22T15:59:28Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "2b83eab8-92f0-4fa2-92b4-94e1618c61a1",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-22T14:59:27Z",
+    "end_utc": "2026-12-22T15:59:28Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "2b83eab8-92f0-4fa2-92b4-94e1618c61a1",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-22T14:59:27Z",
+    "end_utc": "2026-12-22T15:59:28Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "555ccb9c-7b16-492a-8c22-4d3bfb97c655",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-22T15:59:33Z",
+    "end_utc": "2026-12-22T16:59:34Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "555ccb9c-7b16-492a-8c22-4d3bfb97c655",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-22T15:59:33Z",
+    "end_utc": "2026-12-22T16:59:34Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "555ccb9c-7b16-492a-8c22-4d3bfb97c655",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-22T15:59:33Z",
+    "end_utc": "2026-12-22T16:59:34Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "0550656f-a72b-4463-b967-ed2cbb68cc34",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-22T16:59:39Z",
+    "end_utc": "2026-12-22T17:59:40Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "0550656f-a72b-4463-b967-ed2cbb68cc34",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-22T16:59:39Z",
+    "end_utc": "2026-12-22T17:59:40Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "0550656f-a72b-4463-b967-ed2cbb68cc34",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-22T16:59:39Z",
+    "end_utc": "2026-12-22T17:59:40Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "6843c49f-ae36-43ff-8749-41ad01592a60",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-22T17:59:46Z",
+    "end_utc": "2026-12-22T18:59:47Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "6843c49f-ae36-43ff-8749-41ad01592a60",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-22T17:59:46Z",
+    "end_utc": "2026-12-22T18:59:47Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "6843c49f-ae36-43ff-8749-41ad01592a60",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-22T17:59:46Z",
+    "end_utc": "2026-12-22T18:59:47Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "40766920-9fab-49c8-b452-96c9fadbc8c9",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-22T18:59:52Z",
+    "end_utc": "2026-12-22T19:59:53Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "40766920-9fab-49c8-b452-96c9fadbc8c9",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-22T18:59:52Z",
+    "end_utc": "2026-12-22T19:59:53Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "40766920-9fab-49c8-b452-96c9fadbc8c9",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-22T18:59:52Z",
+    "end_utc": "2026-12-22T19:59:53Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "1980f356-ff11-4202-b145-ba61b9cf3346",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-22T19:59:58Z",
+    "end_utc": "2026-12-22T20:59:59Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "1980f356-ff11-4202-b145-ba61b9cf3346",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-22T19:59:58Z",
+    "end_utc": "2026-12-22T20:59:59Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "1980f356-ff11-4202-b145-ba61b9cf3346",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-22T19:59:58Z",
+    "end_utc": "2026-12-22T20:59:59Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "00fdf26a-e5f4-4f4a-9719-39aaaee98e2f",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-22T21:00:04Z",
+    "end_utc": "2026-12-22T22:00:05Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "00fdf26a-e5f4-4f4a-9719-39aaaee98e2f",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-22T21:00:04Z",
+    "end_utc": "2026-12-22T22:00:05Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "00fdf26a-e5f4-4f4a-9719-39aaaee98e2f",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-22T21:00:04Z",
+    "end_utc": "2026-12-22T22:00:05Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "b3f0f480-72eb-47ab-b2a3-1d21152a7f94",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-22T22:00:11Z",
+    "end_utc": "2026-12-22T23:00:11Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "b3f0f480-72eb-47ab-b2a3-1d21152a7f94",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-22T22:00:11Z",
+    "end_utc": "2026-12-22T23:00:11Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "b3f0f480-72eb-47ab-b2a3-1d21152a7f94",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-22T22:00:11Z",
+    "end_utc": "2026-12-22T23:00:11Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "2e06849e-6459-4e68-93ba-0e6a6ba9eff9",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-22T23:00:17Z",
+    "end_utc": "2026-12-23T00:00:18Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "2e06849e-6459-4e68-93ba-0e6a6ba9eff9",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-22T23:00:17Z",
+    "end_utc": "2026-12-23T00:00:18Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "2e06849e-6459-4e68-93ba-0e6a6ba9eff9",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-22T23:00:17Z",
+    "end_utc": "2026-12-23T00:00:18Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "fcdc06d7-188f-46d5-a37e-9a6d71c9d4d6",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-23T00:00:23Z",
+    "end_utc": "2026-12-23T01:00:24Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "fcdc06d7-188f-46d5-a37e-9a6d71c9d4d6",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-23T00:00:23Z",
+    "end_utc": "2026-12-23T01:00:24Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "fcdc06d7-188f-46d5-a37e-9a6d71c9d4d6",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-23T00:00:23Z",
+    "end_utc": "2026-12-23T01:00:24Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "27a3f1e5-c4b4-47d6-8e1b-2f68f466caee",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-23T01:00:29Z",
+    "end_utc": "2026-12-23T02:00:30Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "27a3f1e5-c4b4-47d6-8e1b-2f68f466caee",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-23T01:00:29Z",
+    "end_utc": "2026-12-23T02:00:30Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "27a3f1e5-c4b4-47d6-8e1b-2f68f466caee",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-23T01:00:29Z",
+    "end_utc": "2026-12-23T02:00:30Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "361dc19b-0385-43e9-8e3c-9adc8671d931",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-23T02:00:36Z",
+    "end_utc": "2026-12-23T03:00:37Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "361dc19b-0385-43e9-8e3c-9adc8671d931",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-23T02:00:36Z",
+    "end_utc": "2026-12-23T03:00:37Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "361dc19b-0385-43e9-8e3c-9adc8671d931",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-23T02:00:36Z",
+    "end_utc": "2026-12-23T03:00:37Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "00201801-bad2-4d6e-9d24-78c808fbb34c",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-23T03:00:42Z",
+    "end_utc": "2026-12-23T04:00:43Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "00201801-bad2-4d6e-9d24-78c808fbb34c",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-23T03:00:42Z",
+    "end_utc": "2026-12-23T04:00:43Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "00201801-bad2-4d6e-9d24-78c808fbb34c",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-23T03:00:42Z",
+    "end_utc": "2026-12-23T04:00:43Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "74cd2359-5fc6-497a-8838-0442008aba1c",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-23T04:00:48Z",
+    "end_utc": "2026-12-23T05:00:49Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "74cd2359-5fc6-497a-8838-0442008aba1c",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-23T04:00:48Z",
+    "end_utc": "2026-12-23T05:00:49Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "74cd2359-5fc6-497a-8838-0442008aba1c",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-23T04:00:48Z",
+    "end_utc": "2026-12-23T05:00:49Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "373cdcf0-75b4-4c8b-8688-0774e422c98e",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-23T05:00:55Z",
+    "end_utc": "2026-12-23T06:00:55Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "373cdcf0-75b4-4c8b-8688-0774e422c98e",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-23T05:00:55Z",
+    "end_utc": "2026-12-23T06:00:55Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "373cdcf0-75b4-4c8b-8688-0774e422c98e",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-23T05:00:55Z",
+    "end_utc": "2026-12-23T06:00:55Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "f606ac0b-b318-43d3-b51f-d0b728ea647e",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-23T06:01:01Z",
+    "end_utc": "2026-12-23T07:01:02Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "f606ac0b-b318-43d3-b51f-d0b728ea647e",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-23T06:01:01Z",
+    "end_utc": "2026-12-23T07:01:02Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "f606ac0b-b318-43d3-b51f-d0b728ea647e",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-23T06:01:01Z",
+    "end_utc": "2026-12-23T07:01:02Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "f1501f78-935c-422e-ba8a-86c254344a77",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-23T07:01:07Z",
+    "end_utc": "2026-12-23T08:01:08Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "f1501f78-935c-422e-ba8a-86c254344a77",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-23T07:01:07Z",
+    "end_utc": "2026-12-23T08:01:08Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "f1501f78-935c-422e-ba8a-86c254344a77",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-23T07:01:07Z",
+    "end_utc": "2026-12-23T08:01:08Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "49461f33-b0b8-41a6-8c10-48bae6669085",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-23T08:01:13Z",
+    "end_utc": "2026-12-23T09:01:14Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "49461f33-b0b8-41a6-8c10-48bae6669085",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-23T08:01:13Z",
+    "end_utc": "2026-12-23T09:01:14Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "49461f33-b0b8-41a6-8c10-48bae6669085",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-23T08:01:13Z",
+    "end_utc": "2026-12-23T09:01:14Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "cb23812d-06f3-46f1-99da-e19b2414fddf",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-23T09:01:20Z",
+    "end_utc": "2026-12-23T10:01:21Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "cb23812d-06f3-46f1-99da-e19b2414fddf",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-23T09:01:20Z",
+    "end_utc": "2026-12-23T10:01:21Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "cb23812d-06f3-46f1-99da-e19b2414fddf",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-23T09:01:20Z",
+    "end_utc": "2026-12-23T10:01:21Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "56564f0f-2a5d-4dd1-89b9-25a847780351",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-23T10:01:26Z",
+    "end_utc": "2026-12-23T11:01:27Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "56564f0f-2a5d-4dd1-89b9-25a847780351",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-23T10:01:26Z",
+    "end_utc": "2026-12-23T11:01:27Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "56564f0f-2a5d-4dd1-89b9-25a847780351",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-23T10:01:26Z",
+    "end_utc": "2026-12-23T11:01:27Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "1d24ff0f-87ab-4f67-999a-0da5f6ae1e56",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-23T11:01:32Z",
+    "end_utc": "2026-12-23T12:01:33Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "1d24ff0f-87ab-4f67-999a-0da5f6ae1e56",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-23T11:01:32Z",
+    "end_utc": "2026-12-23T12:01:33Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "1d24ff0f-87ab-4f67-999a-0da5f6ae1e56",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-23T11:01:32Z",
+    "end_utc": "2026-12-23T12:01:33Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "e96c7120-50f6-44c8-b65a-e1c469ab1ab6",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-23T12:01:38Z",
+    "end_utc": "2026-12-23T13:01:39Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "e96c7120-50f6-44c8-b65a-e1c469ab1ab6",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-23T12:01:38Z",
+    "end_utc": "2026-12-23T13:01:39Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "e96c7120-50f6-44c8-b65a-e1c469ab1ab6",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-23T12:01:38Z",
+    "end_utc": "2026-12-23T13:01:39Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "bdd451ff-76be-459d-9217-80a83a71208c",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-23T13:01:45Z",
+    "end_utc": "2026-12-23T14:01:45Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "bdd451ff-76be-459d-9217-80a83a71208c",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-23T13:01:45Z",
+    "end_utc": "2026-12-23T14:01:45Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "bdd451ff-76be-459d-9217-80a83a71208c",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-23T13:01:45Z",
+    "end_utc": "2026-12-23T14:01:45Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "b7ccab24-d9d3-409f-b96d-63ebe6753a26",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-23T14:01:51Z",
+    "end_utc": "2026-12-23T15:01:52Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "b7ccab24-d9d3-409f-b96d-63ebe6753a26",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-23T14:01:51Z",
+    "end_utc": "2026-12-23T15:01:52Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "b7ccab24-d9d3-409f-b96d-63ebe6753a26",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-23T14:01:51Z",
+    "end_utc": "2026-12-23T15:01:52Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "e1f6f80a-8e10-4cd9-9e08-43a61c1510fc",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-23T15:01:57Z",
+    "end_utc": "2026-12-23T16:01:58Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "e1f6f80a-8e10-4cd9-9e08-43a61c1510fc",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-23T15:01:57Z",
+    "end_utc": "2026-12-23T16:01:58Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "e1f6f80a-8e10-4cd9-9e08-43a61c1510fc",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-23T15:01:57Z",
+    "end_utc": "2026-12-23T16:01:58Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "0419f3de-e1e7-4a1b-ba54-26668b8f8383",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-23T16:02:03Z",
+    "end_utc": "2026-12-23T17:02:04Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "0419f3de-e1e7-4a1b-ba54-26668b8f8383",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-23T16:02:03Z",
+    "end_utc": "2026-12-23T17:02:04Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "0419f3de-e1e7-4a1b-ba54-26668b8f8383",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-23T16:02:03Z",
+    "end_utc": "2026-12-23T17:02:04Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "5f8bc534-d723-4a21-b6ba-0680bf71fec6",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-23T17:02:10Z",
+    "end_utc": "2026-12-23T18:02:10Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "5f8bc534-d723-4a21-b6ba-0680bf71fec6",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-23T17:02:10Z",
+    "end_utc": "2026-12-23T18:02:10Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "5f8bc534-d723-4a21-b6ba-0680bf71fec6",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-23T17:02:10Z",
+    "end_utc": "2026-12-23T18:02:10Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "39ca450a-63ce-4f2b-a7a3-0f2c6d6a9b27",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-23T18:02:16Z",
+    "end_utc": "2026-12-23T19:02:17Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "39ca450a-63ce-4f2b-a7a3-0f2c6d6a9b27",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-23T18:02:16Z",
+    "end_utc": "2026-12-23T19:02:17Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "39ca450a-63ce-4f2b-a7a3-0f2c6d6a9b27",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-23T18:02:16Z",
+    "end_utc": "2026-12-23T19:02:17Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "e399561f-3993-4d54-a349-b0c91579f422",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-23T19:02:22Z",
+    "end_utc": "2026-12-23T20:02:23Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "e399561f-3993-4d54-a349-b0c91579f422",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-23T19:02:22Z",
+    "end_utc": "2026-12-23T20:02:23Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "e399561f-3993-4d54-a349-b0c91579f422",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-23T19:02:22Z",
+    "end_utc": "2026-12-23T20:02:23Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "37db5cc9-592b-46b9-92ab-b2c43b435788",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-23T20:02:28Z",
+    "end_utc": "2026-12-23T21:02:29Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "37db5cc9-592b-46b9-92ab-b2c43b435788",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-23T20:02:28Z",
+    "end_utc": "2026-12-23T21:02:29Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "37db5cc9-592b-46b9-92ab-b2c43b435788",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-23T20:02:28Z",
+    "end_utc": "2026-12-23T21:02:29Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "5267e242-87f7-4fde-a5d0-d63d3953457b",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-23T21:02:35Z",
+    "end_utc": "2026-12-23T22:02:36Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "5267e242-87f7-4fde-a5d0-d63d3953457b",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-23T21:02:35Z",
+    "end_utc": "2026-12-23T22:02:36Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "5267e242-87f7-4fde-a5d0-d63d3953457b",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-23T21:02:35Z",
+    "end_utc": "2026-12-23T22:02:36Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "fbbbf382-296a-4088-92e6-1cb93e20aade",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-23T22:02:41Z",
+    "end_utc": "2026-12-23T23:02:42Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "fbbbf382-296a-4088-92e6-1cb93e20aade",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-23T22:02:41Z",
+    "end_utc": "2026-12-23T23:02:42Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "fbbbf382-296a-4088-92e6-1cb93e20aade",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-23T22:02:41Z",
+    "end_utc": "2026-12-23T23:02:42Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "924c4f6f-1eb5-4e01-bf75-ec47b6704755",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-23T23:02:47Z",
+    "end_utc": "2026-12-24T00:02:48Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "924c4f6f-1eb5-4e01-bf75-ec47b6704755",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-23T23:02:47Z",
+    "end_utc": "2026-12-24T00:02:48Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "924c4f6f-1eb5-4e01-bf75-ec47b6704755",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-23T23:02:47Z",
+    "end_utc": "2026-12-24T00:02:48Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "dc61e0f2-6580-4340-91b0-d589c629f8c6",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-24T00:02:53Z",
+    "end_utc": "2026-12-24T01:02:54Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "dc61e0f2-6580-4340-91b0-d589c629f8c6",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-24T00:02:53Z",
+    "end_utc": "2026-12-24T01:02:54Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "dc61e0f2-6580-4340-91b0-d589c629f8c6",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-24T00:02:53Z",
+    "end_utc": "2026-12-24T01:02:54Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "5c949535-6867-4575-9aef-2f1a9bbf8195",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-24T01:03:00Z",
+    "end_utc": "2026-12-24T02:03:01Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "5c949535-6867-4575-9aef-2f1a9bbf8195",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-24T01:03:00Z",
+    "end_utc": "2026-12-24T02:03:01Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "5c949535-6867-4575-9aef-2f1a9bbf8195",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-24T01:03:00Z",
+    "end_utc": "2026-12-24T02:03:01Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "27c1f4a3-7d97-424a-b9ec-b97619dd3c80",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-24T02:03:06Z",
+    "end_utc": "2026-12-24T03:03:07Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "27c1f4a3-7d97-424a-b9ec-b97619dd3c80",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-24T02:03:06Z",
+    "end_utc": "2026-12-24T03:03:07Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "27c1f4a3-7d97-424a-b9ec-b97619dd3c80",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-24T02:03:06Z",
+    "end_utc": "2026-12-24T03:03:07Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "7f5f00c7-0de4-4b1d-b65f-9be674537c85",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-24T03:03:12Z",
+    "end_utc": "2026-12-24T04:03:13Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "7f5f00c7-0de4-4b1d-b65f-9be674537c85",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-24T03:03:12Z",
+    "end_utc": "2026-12-24T04:03:13Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "7f5f00c7-0de4-4b1d-b65f-9be674537c85",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-24T03:03:12Z",
+    "end_utc": "2026-12-24T04:03:13Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "d6aa8e3d-0a8f-4061-a61f-f22f00a3aa42",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-24T04:03:18Z",
+    "end_utc": "2026-12-24T05:03:19Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "d6aa8e3d-0a8f-4061-a61f-f22f00a3aa42",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-24T04:03:18Z",
+    "end_utc": "2026-12-24T05:03:19Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "d6aa8e3d-0a8f-4061-a61f-f22f00a3aa42",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-24T04:03:18Z",
+    "end_utc": "2026-12-24T05:03:19Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "2098da99-9a78-4df6-812f-7e5aa5fd5541",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-24T05:03:25Z",
+    "end_utc": "2026-12-24T06:03:25Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "2098da99-9a78-4df6-812f-7e5aa5fd5541",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-24T05:03:25Z",
+    "end_utc": "2026-12-24T06:03:25Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "2098da99-9a78-4df6-812f-7e5aa5fd5541",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-24T05:03:25Z",
+    "end_utc": "2026-12-24T06:03:25Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "0e04a477-6bbc-4738-9772-772a55cba490",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-24T06:03:31Z",
+    "end_utc": "2026-12-24T07:03:32Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "0e04a477-6bbc-4738-9772-772a55cba490",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-24T06:03:31Z",
+    "end_utc": "2026-12-24T07:03:32Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "0e04a477-6bbc-4738-9772-772a55cba490",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-24T06:03:31Z",
+    "end_utc": "2026-12-24T07:03:32Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "cc903879-5426-4502-ad92-7022b3099414",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-24T07:03:37Z",
+    "end_utc": "2026-12-24T08:03:38Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "cc903879-5426-4502-ad92-7022b3099414",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-24T07:03:37Z",
+    "end_utc": "2026-12-24T08:03:38Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "cc903879-5426-4502-ad92-7022b3099414",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-24T07:03:37Z",
+    "end_utc": "2026-12-24T08:03:38Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "c59f4b19-e310-42a3-8d0f-081b9decbb8d",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-24T08:03:44Z",
+    "end_utc": "2026-12-24T09:03:44Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "c59f4b19-e310-42a3-8d0f-081b9decbb8d",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-24T08:03:44Z",
+    "end_utc": "2026-12-24T09:03:44Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "c59f4b19-e310-42a3-8d0f-081b9decbb8d",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-24T08:03:44Z",
+    "end_utc": "2026-12-24T09:03:44Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "ea776bc5-1e43-4c3b-98f4-cd8c0c055826",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-24T09:03:50Z",
+    "end_utc": "2026-12-24T10:03:51Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "ea776bc5-1e43-4c3b-98f4-cd8c0c055826",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-24T09:03:50Z",
+    "end_utc": "2026-12-24T10:03:51Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "ea776bc5-1e43-4c3b-98f4-cd8c0c055826",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-24T09:03:50Z",
+    "end_utc": "2026-12-24T10:03:51Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "5fd510eb-c5c4-44f5-b436-4746834c9778",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-24T10:03:56Z",
+    "end_utc": "2026-12-24T11:03:57Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "5fd510eb-c5c4-44f5-b436-4746834c9778",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-24T10:03:56Z",
+    "end_utc": "2026-12-24T11:03:57Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "5fd510eb-c5c4-44f5-b436-4746834c9778",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-24T10:03:56Z",
+    "end_utc": "2026-12-24T11:03:57Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "ea3b407c-6052-434c-9828-577b8308908a",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-24T11:04:03Z",
+    "end_utc": "2026-12-24T12:04:04Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "ea3b407c-6052-434c-9828-577b8308908a",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-24T11:04:03Z",
+    "end_utc": "2026-12-24T12:04:04Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "ea3b407c-6052-434c-9828-577b8308908a",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-24T11:04:03Z",
+    "end_utc": "2026-12-24T12:04:04Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "f3e112f4-748b-4521-8477-d965f6bd99aa",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-24T12:04:10Z",
+    "end_utc": "2026-12-24T13:04:11Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "f3e112f4-748b-4521-8477-d965f6bd99aa",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-24T12:04:10Z",
+    "end_utc": "2026-12-24T13:04:11Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "f3e112f4-748b-4521-8477-d965f6bd99aa",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-24T12:04:10Z",
+    "end_utc": "2026-12-24T13:04:11Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "41fdd9d6-6ea1-4392-a9ed-377df5f9de4a",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-24T13:04:16Z",
+    "end_utc": "2026-12-24T14:04:17Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "41fdd9d6-6ea1-4392-a9ed-377df5f9de4a",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-24T13:04:16Z",
+    "end_utc": "2026-12-24T14:04:17Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "41fdd9d6-6ea1-4392-a9ed-377df5f9de4a",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-24T13:04:16Z",
+    "end_utc": "2026-12-24T14:04:17Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "440da70e-4914-48d1-89f0-d288abc83d40",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-24T14:04:22Z",
+    "end_utc": "2026-12-24T15:04:23Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "440da70e-4914-48d1-89f0-d288abc83d40",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-24T14:04:22Z",
+    "end_utc": "2026-12-24T15:04:23Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "440da70e-4914-48d1-89f0-d288abc83d40",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-24T14:04:22Z",
+    "end_utc": "2026-12-24T15:04:23Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "38d2931a-1760-4674-b427-08aa5de9d880",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-24T15:04:28Z",
+    "end_utc": "2026-12-24T16:04:29Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "38d2931a-1760-4674-b427-08aa5de9d880",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-24T15:04:28Z",
+    "end_utc": "2026-12-24T16:04:29Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "38d2931a-1760-4674-b427-08aa5de9d880",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-24T15:04:28Z",
+    "end_utc": "2026-12-24T16:04:29Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "fb86c48d-9f54-4287-bc74-2616abe450e2",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-24T16:04:35Z",
+    "end_utc": "2026-12-24T17:04:36Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "fb86c48d-9f54-4287-bc74-2616abe450e2",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-24T16:04:35Z",
+    "end_utc": "2026-12-24T17:04:36Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "fb86c48d-9f54-4287-bc74-2616abe450e2",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-24T16:04:35Z",
+    "end_utc": "2026-12-24T17:04:36Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "cb848c84-ac62-4e5d-a933-398eee327e1c",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-24T17:04:41Z",
+    "end_utc": "2026-12-24T18:04:42Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "cb848c84-ac62-4e5d-a933-398eee327e1c",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-24T17:04:41Z",
+    "end_utc": "2026-12-24T18:04:42Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "cb848c84-ac62-4e5d-a933-398eee327e1c",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-24T17:04:41Z",
+    "end_utc": "2026-12-24T18:04:42Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "4e841c90-3128-40ca-8b11-7c3cf0092fa0",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-24T18:04:47Z",
+    "end_utc": "2026-12-24T19:04:48Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "4e841c90-3128-40ca-8b11-7c3cf0092fa0",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-24T18:04:47Z",
+    "end_utc": "2026-12-24T19:04:48Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "4e841c90-3128-40ca-8b11-7c3cf0092fa0",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-24T18:04:47Z",
+    "end_utc": "2026-12-24T19:04:48Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "5306c61d-d6cf-45e7-b538-ba55fc54c289",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-24T19:49:11Z",
+    "end_utc": "2026-12-24T20:49:12Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "5306c61d-d6cf-45e7-b538-ba55fc54c289",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-24T19:49:11Z",
+    "end_utc": "2026-12-24T20:49:12Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "5306c61d-d6cf-45e7-b538-ba55fc54c289",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-24T19:49:11Z",
+    "end_utc": "2026-12-24T20:49:12Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "63905072-444e-46cc-8e33-6c2262e3ab37",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-24T20:49:17Z",
+    "end_utc": "2026-12-24T21:49:18Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "63905072-444e-46cc-8e33-6c2262e3ab37",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-24T20:49:17Z",
+    "end_utc": "2026-12-24T21:49:18Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "63905072-444e-46cc-8e33-6c2262e3ab37",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-24T20:49:17Z",
+    "end_utc": "2026-12-24T21:49:18Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "69ad60be-e297-4df4-84ea-1cdf15b656e1",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-24T21:49:23Z",
+    "end_utc": "2026-12-24T22:49:24Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "69ad60be-e297-4df4-84ea-1cdf15b656e1",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-24T21:49:23Z",
+    "end_utc": "2026-12-24T22:49:24Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "69ad60be-e297-4df4-84ea-1cdf15b656e1",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-24T21:49:23Z",
+    "end_utc": "2026-12-24T22:49:24Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "b7ed5085-e1fb-4ae8-bef3-19c1d615ff83",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-24T22:49:30Z",
+    "end_utc": "2026-12-24T23:49:31Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "b7ed5085-e1fb-4ae8-bef3-19c1d615ff83",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-24T22:49:30Z",
+    "end_utc": "2026-12-24T23:49:31Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "b7ed5085-e1fb-4ae8-bef3-19c1d615ff83",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-24T22:49:30Z",
+    "end_utc": "2026-12-24T23:49:31Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "daf09d9c-fb41-4a98-855f-c23f634aac4f",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-24T23:49:36Z",
+    "end_utc": "2026-12-25T00:49:37Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "daf09d9c-fb41-4a98-855f-c23f634aac4f",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-24T23:49:36Z",
+    "end_utc": "2026-12-25T00:49:37Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "daf09d9c-fb41-4a98-855f-c23f634aac4f",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-24T23:49:36Z",
+    "end_utc": "2026-12-25T00:49:37Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "6f8422ae-583b-49ed-a3d3-4d1afba219cc",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-25T00:49:42Z",
+    "end_utc": "2026-12-25T01:49:43Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "6f8422ae-583b-49ed-a3d3-4d1afba219cc",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-25T00:49:42Z",
+    "end_utc": "2026-12-25T01:49:43Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "6f8422ae-583b-49ed-a3d3-4d1afba219cc",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-25T00:49:42Z",
+    "end_utc": "2026-12-25T01:49:43Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "46e20cc9-fec7-435c-a51b-7d552e13c17f",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-25T01:49:48Z",
+    "end_utc": "2026-12-25T02:49:49Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "46e20cc9-fec7-435c-a51b-7d552e13c17f",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-25T01:49:48Z",
+    "end_utc": "2026-12-25T02:49:49Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "46e20cc9-fec7-435c-a51b-7d552e13c17f",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-25T01:49:48Z",
+    "end_utc": "2026-12-25T02:49:49Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "2dd02179-21e4-4877-a15a-871ea7313881",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-25T02:49:55Z",
+    "end_utc": "2026-12-25T03:49:56Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "2dd02179-21e4-4877-a15a-871ea7313881",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-25T02:49:55Z",
+    "end_utc": "2026-12-25T03:49:56Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "2dd02179-21e4-4877-a15a-871ea7313881",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-25T02:49:55Z",
+    "end_utc": "2026-12-25T03:49:56Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "fd01051e-cf35-4b36-ad1f-f46dbf7480b0",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-25T03:50:01Z",
+    "end_utc": "2026-12-25T04:50:02Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "fd01051e-cf35-4b36-ad1f-f46dbf7480b0",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-25T03:50:01Z",
+    "end_utc": "2026-12-25T04:50:02Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "fd01051e-cf35-4b36-ad1f-f46dbf7480b0",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-25T03:50:01Z",
+    "end_utc": "2026-12-25T04:50:02Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "c31b2c81-fba0-41a9-830d-c0a799cec31e",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-25T04:50:07Z",
+    "end_utc": "2026-12-25T05:50:08Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "c31b2c81-fba0-41a9-830d-c0a799cec31e",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-25T04:50:07Z",
+    "end_utc": "2026-12-25T05:50:08Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "c31b2c81-fba0-41a9-830d-c0a799cec31e",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-25T04:50:07Z",
+    "end_utc": "2026-12-25T05:50:08Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "31a2a976-ff07-4bb1-b1eb-8115d275032f",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-25T05:50:13Z",
+    "end_utc": "2026-12-25T06:50:14Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "31a2a976-ff07-4bb1-b1eb-8115d275032f",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-25T05:50:13Z",
+    "end_utc": "2026-12-25T06:50:14Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "31a2a976-ff07-4bb1-b1eb-8115d275032f",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-25T05:50:13Z",
+    "end_utc": "2026-12-25T06:50:14Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "aa2235b8-d838-4526-ba35-8b5ee4d92387",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-25T06:50:20Z",
+    "end_utc": "2026-12-25T07:50:20Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "aa2235b8-d838-4526-ba35-8b5ee4d92387",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-25T06:50:20Z",
+    "end_utc": "2026-12-25T07:50:20Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "aa2235b8-d838-4526-ba35-8b5ee4d92387",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-25T06:50:20Z",
+    "end_utc": "2026-12-25T07:50:20Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "6e4fd1c1-6143-47ba-b4e0-3c22999918e1",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-25T07:50:26Z",
+    "end_utc": "2026-12-25T08:50:27Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "6e4fd1c1-6143-47ba-b4e0-3c22999918e1",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-25T07:50:26Z",
+    "end_utc": "2026-12-25T08:50:27Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "6e4fd1c1-6143-47ba-b4e0-3c22999918e1",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-25T07:50:26Z",
+    "end_utc": "2026-12-25T08:50:27Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "73de5170-107f-48e7-a846-816cb7921fa2",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-25T08:50:32Z",
+    "end_utc": "2026-12-25T09:50:33Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "73de5170-107f-48e7-a846-816cb7921fa2",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-25T08:50:32Z",
+    "end_utc": "2026-12-25T09:50:33Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "73de5170-107f-48e7-a846-816cb7921fa2",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-25T08:50:32Z",
+    "end_utc": "2026-12-25T09:50:33Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "d59cc214-99d6-459c-95f2-98aaa1e3b303",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-25T09:50:38Z",
+    "end_utc": "2026-12-25T10:50:39Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "d59cc214-99d6-459c-95f2-98aaa1e3b303",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-25T09:50:38Z",
+    "end_utc": "2026-12-25T10:50:39Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "d59cc214-99d6-459c-95f2-98aaa1e3b303",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-25T09:50:38Z",
+    "end_utc": "2026-12-25T10:50:39Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "d341b823-02cc-4ac5-bb21-b561e8210939",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-25T10:50:45Z",
+    "end_utc": "2026-12-25T11:50:45Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "d341b823-02cc-4ac5-bb21-b561e8210939",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-25T10:50:45Z",
+    "end_utc": "2026-12-25T11:50:45Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "d341b823-02cc-4ac5-bb21-b561e8210939",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-25T10:50:45Z",
+    "end_utc": "2026-12-25T11:50:45Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "1ed98987-e363-400e-8ad8-a5e976c17f5d",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-25T11:50:51Z",
+    "end_utc": "2026-12-25T12:50:52Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "1ed98987-e363-400e-8ad8-a5e976c17f5d",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-25T11:50:51Z",
+    "end_utc": "2026-12-25T12:50:52Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "1ed98987-e363-400e-8ad8-a5e976c17f5d",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-25T11:50:51Z",
+    "end_utc": "2026-12-25T12:50:52Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "b19f9032-36f7-4b6d-91c0-6c265a6f420a",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-25T12:50:57Z",
+    "end_utc": "2026-12-25T13:50:58Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "b19f9032-36f7-4b6d-91c0-6c265a6f420a",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-25T12:50:57Z",
+    "end_utc": "2026-12-25T13:50:58Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "b19f9032-36f7-4b6d-91c0-6c265a6f420a",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-25T12:50:57Z",
+    "end_utc": "2026-12-25T13:50:58Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "a4c0629f-2682-4c97-8964-cd975623d53d",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-25T13:51:03Z",
+    "end_utc": "2026-12-25T14:51:04Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "a4c0629f-2682-4c97-8964-cd975623d53d",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-25T13:51:03Z",
+    "end_utc": "2026-12-25T14:51:04Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "a4c0629f-2682-4c97-8964-cd975623d53d",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-25T13:51:03Z",
+    "end_utc": "2026-12-25T14:51:04Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "3d334690-91a7-4d41-8d6c-d6833f025dc5",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-25T14:51:10Z",
+    "end_utc": "2026-12-25T15:51:11Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "3d334690-91a7-4d41-8d6c-d6833f025dc5",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-25T14:51:10Z",
+    "end_utc": "2026-12-25T15:51:11Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "3d334690-91a7-4d41-8d6c-d6833f025dc5",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-25T14:51:10Z",
+    "end_utc": "2026-12-25T15:51:11Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "014b69f5-3ef8-4e54-9b6c-f181c6e95ac4",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-25T15:51:16Z",
+    "end_utc": "2026-12-25T16:51:17Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "014b69f5-3ef8-4e54-9b6c-f181c6e95ac4",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-25T15:51:16Z",
+    "end_utc": "2026-12-25T16:51:17Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "014b69f5-3ef8-4e54-9b6c-f181c6e95ac4",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-25T15:51:16Z",
+    "end_utc": "2026-12-25T16:51:17Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "2f8bf1ca-7d75-46af-a975-cd4d143b1175",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-25T16:51:22Z",
+    "end_utc": "2026-12-25T17:51:23Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "2f8bf1ca-7d75-46af-a975-cd4d143b1175",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-25T16:51:22Z",
+    "end_utc": "2026-12-25T17:51:23Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "2f8bf1ca-7d75-46af-a975-cd4d143b1175",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-25T16:51:22Z",
+    "end_utc": "2026-12-25T17:51:23Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "17728c94-a565-4575-85e9-9addcd19b696",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-25T17:51:28Z",
+    "end_utc": "2026-12-25T18:51:29Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "17728c94-a565-4575-85e9-9addcd19b696",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-25T17:51:28Z",
+    "end_utc": "2026-12-25T18:51:29Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "17728c94-a565-4575-85e9-9addcd19b696",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-25T17:51:28Z",
+    "end_utc": "2026-12-25T18:51:29Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "853280f4-a6d6-45e3-bab9-bbfbcf28d559",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-25T18:51:35Z",
+    "end_utc": "2026-12-25T19:51:36Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "853280f4-a6d6-45e3-bab9-bbfbcf28d559",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-25T18:51:35Z",
+    "end_utc": "2026-12-25T19:51:36Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "853280f4-a6d6-45e3-bab9-bbfbcf28d559",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-25T18:51:35Z",
+    "end_utc": "2026-12-25T19:51:36Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "fc37ee36-c76a-46d1-b40f-0578f45d4db1",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-25T19:51:41Z",
+    "end_utc": "2026-12-25T20:51:42Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "fc37ee36-c76a-46d1-b40f-0578f45d4db1",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-25T19:51:41Z",
+    "end_utc": "2026-12-25T20:51:42Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "fc37ee36-c76a-46d1-b40f-0578f45d4db1",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-25T19:51:41Z",
+    "end_utc": "2026-12-25T20:51:42Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "dce59628-2958-40c5-9a71-f210eedfce34",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-25T20:51:47Z",
+    "end_utc": "2026-12-25T21:51:48Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "dce59628-2958-40c5-9a71-f210eedfce34",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-25T20:51:47Z",
+    "end_utc": "2026-12-25T21:51:48Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "dce59628-2958-40c5-9a71-f210eedfce34",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-25T20:51:47Z",
+    "end_utc": "2026-12-25T21:51:48Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "6f24a280-6daa-45ec-8390-a43177ad9768",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-25T21:51:53Z",
+    "end_utc": "2026-12-25T22:51:54Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "6f24a280-6daa-45ec-8390-a43177ad9768",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-25T21:51:53Z",
+    "end_utc": "2026-12-25T22:51:54Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "6f24a280-6daa-45ec-8390-a43177ad9768",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-25T21:51:53Z",
+    "end_utc": "2026-12-25T22:51:54Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "b145a6d4-4e9b-4bf8-8897-f3b4881689d5",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-26T00:12:16Z",
+    "end_utc": "2026-12-26T01:12:17Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "b145a6d4-4e9b-4bf8-8897-f3b4881689d5",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-26T00:12:16Z",
+    "end_utc": "2026-12-26T01:12:17Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "b145a6d4-4e9b-4bf8-8897-f3b4881689d5",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-26T00:12:16Z",
+    "end_utc": "2026-12-26T01:12:17Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "f703223f-d3cb-49b7-872f-2565bedbd790",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-26T01:12:22Z",
+    "end_utc": "2026-12-26T02:12:23Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "f703223f-d3cb-49b7-872f-2565bedbd790",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-26T01:12:22Z",
+    "end_utc": "2026-12-26T02:12:23Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "f703223f-d3cb-49b7-872f-2565bedbd790",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-26T01:12:22Z",
+    "end_utc": "2026-12-26T02:12:23Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "6a65993e-ccf8-4e0f-9150-dbce11d40943",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-26T02:12:28Z",
+    "end_utc": "2026-12-26T03:12:29Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "6a65993e-ccf8-4e0f-9150-dbce11d40943",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-26T02:12:28Z",
+    "end_utc": "2026-12-26T03:12:29Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "6a65993e-ccf8-4e0f-9150-dbce11d40943",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-26T02:12:28Z",
+    "end_utc": "2026-12-26T03:12:29Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "5d7d4c05-c014-4d8f-8f16-5b1b0cc63836",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-26T03:12:35Z",
+    "end_utc": "2026-12-26T04:12:35Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "5d7d4c05-c014-4d8f-8f16-5b1b0cc63836",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-26T03:12:35Z",
+    "end_utc": "2026-12-26T04:12:35Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "5d7d4c05-c014-4d8f-8f16-5b1b0cc63836",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-26T03:12:35Z",
+    "end_utc": "2026-12-26T04:12:35Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "56c98acf-69f0-438b-a49d-3e820a84d36d",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-26T04:12:41Z",
+    "end_utc": "2026-12-26T05:12:42Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "56c98acf-69f0-438b-a49d-3e820a84d36d",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-26T04:12:41Z",
+    "end_utc": "2026-12-26T05:12:42Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "56c98acf-69f0-438b-a49d-3e820a84d36d",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-26T04:12:41Z",
+    "end_utc": "2026-12-26T05:12:42Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "82eef849-1410-4086-9bda-3708c17330fa",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-26T05:12:47Z",
+    "end_utc": "2026-12-26T06:12:48Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "82eef849-1410-4086-9bda-3708c17330fa",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-26T05:12:47Z",
+    "end_utc": "2026-12-26T06:12:48Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "82eef849-1410-4086-9bda-3708c17330fa",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-26T05:12:47Z",
+    "end_utc": "2026-12-26T06:12:48Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "b7510380-771f-4b34-b11b-7ff71dc7e655",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-26T06:12:53Z",
+    "end_utc": "2026-12-26T07:12:54Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "b7510380-771f-4b34-b11b-7ff71dc7e655",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-26T06:12:53Z",
+    "end_utc": "2026-12-26T07:12:54Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "b7510380-771f-4b34-b11b-7ff71dc7e655",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-26T06:12:53Z",
+    "end_utc": "2026-12-26T07:12:54Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "5c416ed1-8483-46db-bcfe-2fb796fa59f9",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-26T07:13:00Z",
+    "end_utc": "2026-12-26T08:13:01Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "5c416ed1-8483-46db-bcfe-2fb796fa59f9",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-26T07:13:00Z",
+    "end_utc": "2026-12-26T08:13:01Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "5c416ed1-8483-46db-bcfe-2fb796fa59f9",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-26T07:13:00Z",
+    "end_utc": "2026-12-26T08:13:01Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "6312bef7-5280-4711-8568-0ddb4d4cbd4e",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-26T08:13:06Z",
+    "end_utc": "2026-12-26T09:13:07Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "6312bef7-5280-4711-8568-0ddb4d4cbd4e",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-26T08:13:06Z",
+    "end_utc": "2026-12-26T09:13:07Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "6312bef7-5280-4711-8568-0ddb4d4cbd4e",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-26T08:13:06Z",
+    "end_utc": "2026-12-26T09:13:07Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "eb46783a-7f45-4fca-bf0d-633c6b1a115c",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-26T09:13:12Z",
+    "end_utc": "2026-12-26T10:13:13Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "eb46783a-7f45-4fca-bf0d-633c6b1a115c",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-26T09:13:12Z",
+    "end_utc": "2026-12-26T10:13:13Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "eb46783a-7f45-4fca-bf0d-633c6b1a115c",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-26T09:13:12Z",
+    "end_utc": "2026-12-26T10:13:13Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "3b4d7505-0286-4d05-9305-48b4f8599ba2",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-26T10:13:18Z",
+    "end_utc": "2026-12-26T11:13:19Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "3b4d7505-0286-4d05-9305-48b4f8599ba2",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-26T10:13:18Z",
+    "end_utc": "2026-12-26T11:13:19Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "3b4d7505-0286-4d05-9305-48b4f8599ba2",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-26T10:13:18Z",
+    "end_utc": "2026-12-26T11:13:19Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "fdbbca22-2b2a-4826-b089-34ae34aa7779",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-26T11:13:25Z",
+    "end_utc": "2026-12-26T12:13:25Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "fdbbca22-2b2a-4826-b089-34ae34aa7779",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-26T11:13:25Z",
+    "end_utc": "2026-12-26T12:13:25Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "fdbbca22-2b2a-4826-b089-34ae34aa7779",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-26T11:13:25Z",
+    "end_utc": "2026-12-26T12:13:25Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "249f2cfa-bfe0-4766-8248-4d2b9bdb8f91",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-26T12:13:31Z",
+    "end_utc": "2026-12-26T13:13:32Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "249f2cfa-bfe0-4766-8248-4d2b9bdb8f91",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-26T12:13:31Z",
+    "end_utc": "2026-12-26T13:13:32Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "249f2cfa-bfe0-4766-8248-4d2b9bdb8f91",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-26T12:13:31Z",
+    "end_utc": "2026-12-26T13:13:32Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "f96add36-11f8-4606-a328-ddd4b02742b9",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-26T13:13:37Z",
+    "end_utc": "2026-12-26T14:13:38Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "f96add36-11f8-4606-a328-ddd4b02742b9",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-26T13:13:37Z",
+    "end_utc": "2026-12-26T14:13:38Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "f96add36-11f8-4606-a328-ddd4b02742b9",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-26T13:13:37Z",
+    "end_utc": "2026-12-26T14:13:38Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "056d8d57-1bb6-4a73-9c30-19c652223c6f",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-26T14:13:43Z",
+    "end_utc": "2026-12-26T15:13:44Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "056d8d57-1bb6-4a73-9c30-19c652223c6f",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-26T14:13:43Z",
+    "end_utc": "2026-12-26T15:13:44Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "056d8d57-1bb6-4a73-9c30-19c652223c6f",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-26T14:13:43Z",
+    "end_utc": "2026-12-26T15:13:44Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "864e039a-64d8-4907-ad06-cd6221736525",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-26T15:13:50Z",
+    "end_utc": "2026-12-26T16:13:50Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "864e039a-64d8-4907-ad06-cd6221736525",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-26T15:13:50Z",
+    "end_utc": "2026-12-26T16:13:50Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "864e039a-64d8-4907-ad06-cd6221736525",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-26T15:13:50Z",
+    "end_utc": "2026-12-26T16:13:50Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "0c80fdd8-46c4-4896-b516-1a794f35ab0f",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-26T16:13:56Z",
+    "end_utc": "2026-12-26T17:13:57Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "0c80fdd8-46c4-4896-b516-1a794f35ab0f",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-26T16:13:56Z",
+    "end_utc": "2026-12-26T17:13:57Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "0c80fdd8-46c4-4896-b516-1a794f35ab0f",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-26T16:13:56Z",
+    "end_utc": "2026-12-26T17:13:57Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "344da520-d743-48ef-b1a1-fa09df9b44a8",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-26T17:14:03Z",
+    "end_utc": "2026-12-26T18:14:03Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "344da520-d743-48ef-b1a1-fa09df9b44a8",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-26T17:14:03Z",
+    "end_utc": "2026-12-26T18:14:03Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "344da520-d743-48ef-b1a1-fa09df9b44a8",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-26T17:14:03Z",
+    "end_utc": "2026-12-26T18:14:03Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "11ac274d-6709-4c13-ae87-596325627654",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-26T18:14:09Z",
+    "end_utc": "2026-12-26T19:14:10Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "11ac274d-6709-4c13-ae87-596325627654",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-26T18:14:09Z",
+    "end_utc": "2026-12-26T19:14:10Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "11ac274d-6709-4c13-ae87-596325627654",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-26T18:14:09Z",
+    "end_utc": "2026-12-26T19:14:10Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "072cee66-b3f9-4412-88c8-41414d056caf",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-26T19:14:15Z",
+    "end_utc": "2026-12-26T20:14:16Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "072cee66-b3f9-4412-88c8-41414d056caf",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-26T19:14:15Z",
+    "end_utc": "2026-12-26T20:14:16Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "072cee66-b3f9-4412-88c8-41414d056caf",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-26T19:14:15Z",
+    "end_utc": "2026-12-26T20:14:16Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "1bd1c20e-9494-439a-95bf-8cbfdcfd1a78",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-26T20:14:21Z",
+    "end_utc": "2026-12-26T21:14:22Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "1bd1c20e-9494-439a-95bf-8cbfdcfd1a78",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-26T20:14:21Z",
+    "end_utc": "2026-12-26T21:14:22Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "1bd1c20e-9494-439a-95bf-8cbfdcfd1a78",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-26T20:14:21Z",
+    "end_utc": "2026-12-26T21:14:22Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "94d6ab8d-a7bb-44db-bdbf-18da8b3007d5",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-26T22:07:42Z",
+    "end_utc": "2026-12-26T23:07:43Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "94d6ab8d-a7bb-44db-bdbf-18da8b3007d5",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-26T22:07:42Z",
+    "end_utc": "2026-12-26T23:07:43Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "94d6ab8d-a7bb-44db-bdbf-18da8b3007d5",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-26T22:07:42Z",
+    "end_utc": "2026-12-26T23:07:43Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "1a855701-9e5c-4801-8d0a-7a1b19ff2295",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-26T23:07:48Z",
+    "end_utc": "2026-12-27T00:07:49Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "1a855701-9e5c-4801-8d0a-7a1b19ff2295",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-26T23:07:48Z",
+    "end_utc": "2026-12-27T00:07:49Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "1a855701-9e5c-4801-8d0a-7a1b19ff2295",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-26T23:07:48Z",
+    "end_utc": "2026-12-27T00:07:49Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "c4f51444-b5cb-4145-b9a6-f1fa49e0a188",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-27T00:07:54Z",
+    "end_utc": "2026-12-27T01:07:55Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "c4f51444-b5cb-4145-b9a6-f1fa49e0a188",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-27T00:07:54Z",
+    "end_utc": "2026-12-27T01:07:55Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "c4f51444-b5cb-4145-b9a6-f1fa49e0a188",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-27T00:07:54Z",
+    "end_utc": "2026-12-27T01:07:55Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "c049798a-7796-4cbc-a894-a048635de579",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-27T01:08:00Z",
+    "end_utc": "2026-12-27T02:08:01Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "c049798a-7796-4cbc-a894-a048635de579",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-27T01:08:00Z",
+    "end_utc": "2026-12-27T02:08:01Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "c049798a-7796-4cbc-a894-a048635de579",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-27T01:08:00Z",
+    "end_utc": "2026-12-27T02:08:01Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "7dd7ab29-2077-43ac-ad15-f54f31068e93",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-27T02:08:07Z",
+    "end_utc": "2026-12-27T03:08:08Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "7dd7ab29-2077-43ac-ad15-f54f31068e93",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-27T02:08:07Z",
+    "end_utc": "2026-12-27T03:08:08Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "7dd7ab29-2077-43ac-ad15-f54f31068e93",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-27T02:08:07Z",
+    "end_utc": "2026-12-27T03:08:08Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "11e5b201-cc7d-4238-b175-0256e01a7fa9",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-27T03:08:13Z",
+    "end_utc": "2026-12-27T04:08:14Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "11e5b201-cc7d-4238-b175-0256e01a7fa9",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-27T03:08:13Z",
+    "end_utc": "2026-12-27T04:08:14Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "11e5b201-cc7d-4238-b175-0256e01a7fa9",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-27T03:08:13Z",
+    "end_utc": "2026-12-27T04:08:14Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "77ac30bc-07ba-4a7e-a7e6-685aa51b69c6",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-27T04:08:19Z",
+    "end_utc": "2026-12-27T05:08:20Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "77ac30bc-07ba-4a7e-a7e6-685aa51b69c6",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-27T04:08:19Z",
+    "end_utc": "2026-12-27T05:08:20Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "77ac30bc-07ba-4a7e-a7e6-685aa51b69c6",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-27T04:08:19Z",
+    "end_utc": "2026-12-27T05:08:20Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "11c7e04b-82a6-4c34-aaa2-05f4078be0d6",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-27T05:08:25Z",
+    "end_utc": "2026-12-27T06:08:26Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "11c7e04b-82a6-4c34-aaa2-05f4078be0d6",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-27T05:08:25Z",
+    "end_utc": "2026-12-27T06:08:26Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "11c7e04b-82a6-4c34-aaa2-05f4078be0d6",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-27T05:08:25Z",
+    "end_utc": "2026-12-27T06:08:26Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "1e530fc0-3bb7-4323-a601-964e9ad3cfdb",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-27T06:08:32Z",
+    "end_utc": "2026-12-27T07:08:32Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "1e530fc0-3bb7-4323-a601-964e9ad3cfdb",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-27T06:08:32Z",
+    "end_utc": "2026-12-27T07:08:32Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "1e530fc0-3bb7-4323-a601-964e9ad3cfdb",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-27T06:08:32Z",
+    "end_utc": "2026-12-27T07:08:32Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "40556cd0-ba27-454d-8819-a02a58d50f38",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-27T07:08:38Z",
+    "end_utc": "2026-12-27T08:08:39Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "40556cd0-ba27-454d-8819-a02a58d50f38",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-27T07:08:38Z",
+    "end_utc": "2026-12-27T08:08:39Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "40556cd0-ba27-454d-8819-a02a58d50f38",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-27T07:08:38Z",
+    "end_utc": "2026-12-27T08:08:39Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "09a1b8bf-1bb1-4706-b83b-2a96d4ad727a",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-27T08:08:44Z",
+    "end_utc": "2026-12-27T09:08:45Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "09a1b8bf-1bb1-4706-b83b-2a96d4ad727a",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-27T08:08:44Z",
+    "end_utc": "2026-12-27T09:08:45Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "09a1b8bf-1bb1-4706-b83b-2a96d4ad727a",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-27T08:08:44Z",
+    "end_utc": "2026-12-27T09:08:45Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "fee168a4-9b7c-4554-bfda-bfe65f34e2af",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-27T09:08:50Z",
+    "end_utc": "2026-12-27T10:08:51Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "fee168a4-9b7c-4554-bfda-bfe65f34e2af",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-27T09:08:50Z",
+    "end_utc": "2026-12-27T10:08:51Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "fee168a4-9b7c-4554-bfda-bfe65f34e2af",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-27T09:08:50Z",
+    "end_utc": "2026-12-27T10:08:51Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "8235f626-b153-4b05-8508-6a65e8534c59",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-27T10:08:57Z",
+    "end_utc": "2026-12-27T11:08:57Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "8235f626-b153-4b05-8508-6a65e8534c59",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-27T10:08:57Z",
+    "end_utc": "2026-12-27T11:08:57Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "8235f626-b153-4b05-8508-6a65e8534c59",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-27T10:08:57Z",
+    "end_utc": "2026-12-27T11:08:57Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "eefb1ee8-53ba-4fc0-8ea1-de1309b39897",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-27T11:09:03Z",
+    "end_utc": "2026-12-27T12:09:04Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "eefb1ee8-53ba-4fc0-8ea1-de1309b39897",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-27T11:09:03Z",
+    "end_utc": "2026-12-27T12:09:04Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "eefb1ee8-53ba-4fc0-8ea1-de1309b39897",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-27T11:09:03Z",
+    "end_utc": "2026-12-27T12:09:04Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "769f04f3-5643-47cb-bd24-7e2653122f5e",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-27T12:47:50Z",
+    "end_utc": "2026-12-27T13:47:51Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "769f04f3-5643-47cb-bd24-7e2653122f5e",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-27T12:47:50Z",
+    "end_utc": "2026-12-27T13:47:51Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "769f04f3-5643-47cb-bd24-7e2653122f5e",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-27T12:47:50Z",
+    "end_utc": "2026-12-27T13:47:51Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "0275540d-73ee-41f0-a59b-c77e3e206228",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-27T13:47:57Z",
+    "end_utc": "2026-12-27T14:47:58Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "0275540d-73ee-41f0-a59b-c77e3e206228",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-27T13:47:57Z",
+    "end_utc": "2026-12-27T14:47:58Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "0275540d-73ee-41f0-a59b-c77e3e206228",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-27T13:47:57Z",
+    "end_utc": "2026-12-27T14:47:58Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "611b6a0a-bef4-4729-814e-fb01ae370879",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-27T14:48:03Z",
+    "end_utc": "2026-12-27T15:48:04Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "611b6a0a-bef4-4729-814e-fb01ae370879",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-27T14:48:03Z",
+    "end_utc": "2026-12-27T15:48:04Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "611b6a0a-bef4-4729-814e-fb01ae370879",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-27T14:48:03Z",
+    "end_utc": "2026-12-27T15:48:04Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "a5dd35d4-33f7-4c13-924a-8a9b9f067c3c",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-27T15:48:09Z",
+    "end_utc": "2026-12-27T16:48:10Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "a5dd35d4-33f7-4c13-924a-8a9b9f067c3c",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-27T15:48:09Z",
+    "end_utc": "2026-12-27T16:48:10Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "a5dd35d4-33f7-4c13-924a-8a9b9f067c3c",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-27T15:48:09Z",
+    "end_utc": "2026-12-27T16:48:10Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "d76df135-5787-4c87-b551-0cfafcfa8335",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-27T16:48:15Z",
+    "end_utc": "2026-12-27T17:48:16Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "d76df135-5787-4c87-b551-0cfafcfa8335",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-27T16:48:15Z",
+    "end_utc": "2026-12-27T17:48:16Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "d76df135-5787-4c87-b551-0cfafcfa8335",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-27T16:48:15Z",
+    "end_utc": "2026-12-27T17:48:16Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "2700cd26-a3c4-4b08-821e-f51d113391e1",
+    "target_id": "s1.host",
+    "start_utc": "2026-12-27T17:48:22Z",
+    "end_utc": "2026-12-27T18:48:22Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "2700cd26-a3c4-4b08-821e-f51d113391e1",
+    "target_id": "s2.host",
+    "start_utc": "2026-12-27T17:48:22Z",
+    "end_utc": "2026-12-27T18:48:22Z",
+    "cohort": "host-reuse"
+  },
+  {
+    "reference_id": "2700cd26-a3c4-4b08-821e-f51d113391e1",
+    "target_id": "s3.host",
+    "start_utc": "2026-12-27T17:48:22Z",
+    "end_utc": "2026-12-27T18:48:22Z",
+    "cohort": "host-reuse"
+  }
+]
