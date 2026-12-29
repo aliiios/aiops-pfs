@@ -1,0 +1,143 @@
+---
+- name: Stage pinned network-proxy integration without activating anything
+  hosts: node0:node2
+  become: true
+  gather_facts: false
+  strategy: linear
+  any_errors_fatal: true
+  vars_files: [vars/network-degradation.yml]
+  vars:
+    network_m3_source_dir: '{{ playbook_dir }}/../..'
+    network_guard_source_dir: '{{ playbook_dir }}/../..'
+  tasks:
+    - name: Require approved staging and verified observed source
+      ansible.builtin.assert:
+        that:
+          - network_stage | default(false) | bool
+          - network_source_ip == '10.10.1.1'
+          - ansible_play_hosts_all | sort == ['node0', 'node2']
+    - name: Verify exact M3 source fingerprints on the controller
+      ansible.builtin.stat:
+        path: '{{ network_m3_source_dir }}/{{ item.key }}'
+        checksum_algorithm: sha256
+      loop: '{{ network_m3_sha256 | dict2items }}'
+      delegate_to: localhost
+      become: false
+      run_once: true
+      register: network_m3_sources
+    - name: Reject absent or changed M3 dependency
+      ansible.builtin.assert:
+        that:
+          - item.stat.isreg | default(false)
+          - not item.stat.islnk | default(false)
+          - item.stat.checksum | default('') == item.item.value
+      loop: '{{ network_m3_sources.results }}'
+      run_once: true
+    - name: Verify pinned PR109 guard source
+      ansible.builtin.stat:
+        path: '{{ network_guard_source_dir }}/infra/ansible/files/healthy_host.py'
+        checksum_algorithm: sha256
+      delegate_to: localhost
+      become: false
+      run_once: true
+      register: network_guard_source
+    - name: Reject missing or unreviewed guard
+      ansible.builtin.assert:
+        that:
+          - network_guard_source.stat.checksum | default('') == network_guard_sha256
+          - not network_guard_source.stat.islnk | default(false)
+      run_once: true
+    - name: Check existing tools and mounted lab storage without installing packages
+      ansible.builtin.shell: |
+        set -eu
+        mountpoint -q /srv/aiops
+        for path in /usr/bin/python3 /usr/bin/systemd-run /usr/bin/systemctl /usr/bin/busctl; do test -x "$path"; done
+        if test '{{ inventory_hostname }}' = node2; then
+          command -v nft >/dev/null
+          command -v ss >/dev/null
+          test -x /usr/sbin/runuser
+        fi
+        for path in /usr/local/share/aiops-network /var/lib/aiops-network-integration /srv/aiops/data/network-runs; do
+          test ! -L "$path"
+          if test -e "$path"; then test "$(stat -c %U:%G "$path")" = root:root; fi
+        done
+      changed_when: false
+    - name: Refuse unexpected controller state directory before account creation
+      ansible.builtin.shell: |
+        set -eu
+        path=/var/lib/aiops-network-proxy
+        test ! -L "$path"
+        if test -e "$path"; then
+          test -d "$path"
+          test "$(stat -c %U:%G:%a "$path")" = aiops-network:aiops-network:700
+        fi
+      changed_when: false
+      when: inventory_hostname == 'node2'
+    - name: Refuse restaging any unfinished scenario
+      ansible.builtin.shell: |
+        set -eu
+        for path in /var/lib/aiops-network-integration/*; do
+          if test -d "$path"; then test -f "$path/final.json"; fi
+        done
+      changed_when: false
+    - name: Create root-controlled code and private evidence roots
+      ansible.builtin.file:
+        path: '{{ item.path }}'
+        state: directory
+        owner: root
+        group: root
+        mode: '{{ item.mode }}'
+      loop:
+        - {path: /usr/local/share/aiops-network, mode: '0755'}
+        - {path: /usr/local/share/aiops-network/lab, mode: '0755'}
+        - {path: /usr/local/share/aiops-network/lab/scenarios, mode: '0755'}
+        - {path: /usr/local/share/aiops-network/lab/scenarios/network, mode: '0755'}
+        - {path: /var/lib/aiops-network-integration, mode: '0700'}
+        - {path: /srv/aiops/data/network-runs, mode: '0700'}
+    - name: Stage unchanged M3 controller and proxy
+      ansible.builtin.copy:
+        src: '{{ network_m3_source_dir }}/{{ item.key }}'
+        dest: '/usr/local/share/aiops-network/{{ item.key }}'
+        owner: root
+        group: root
+        mode: '0644'
+      loop: '{{ network_m3_sha256 | dict2items }}'
+    - name: Stage M1 integration and existing Prometheus recovery library
+      ansible.builtin.copy:
+        src: '{{ item }}'
+        dest: '/usr/local/share/aiops-network/{{ item }}'
+        owner: root
+        group: root
+        mode: '0644'
+      loop: [network_integration.py, prometheus_deploy.py]
+    - name: Stage unchanged reviewed guard
+      ansible.builtin.copy:
+        src: '{{ network_guard_source_dir }}/infra/ansible/files/healthy_host.py'
+        dest: /usr/local/share/aiops-network/healthy_host.py
+        owner: root
+        group: root
+        mode: '0644'
+    - name: Create dedicated controller group
+      ansible.builtin.group:
+        name: aiops-network
+        system: true
+      when: inventory_hostname == 'node2'
+    - name: Create locked unprivileged controller account
+      ansible.builtin.user:
+        name: aiops-network
+        group: aiops-network
+        groups: ''
+        system: true
+        password_lock: true
+        shell: /usr/sbin/nologin
+        home: /var/lib/aiops-network-proxy
+        create_home: true
+      when: inventory_hostname == 'node2'
+    - name: Restrict controller state parent
+      ansible.builtin.file:
+        path: /var/lib/aiops-network-proxy
+        state: directory
+        owner: aiops-network
+        group: aiops-network
+        mode: '0700'
+      when: inventory_hostname == 'node2'

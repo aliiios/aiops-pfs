@@ -78,6 +78,24 @@ jobs:
             grep -Fx "Checking /etc/prometheus/rules/$rule.yml" "$RUNNER_TEMP/promtool.log"
           done
 
+      - name: Validate temporary network probe routing offline
+        run: |
+          candidate="$(mktemp -d)"
+          cp -R monitoring/prometheus/. "$candidate/"
+          cp alerts/rules/incidents.yml "$candidate/rules/incidents.yml"
+          python3 - "$candidate/prometheus.yml" <<'PYTHON'
+          from pathlib import Path
+          import sys
+          from infra.ansible.files.network_integration import route_text
+          path = Path(sys.argv[1])
+          path.write_text(route_text(path.read_text()))
+          PYTHON
+          chmod 755 "$candidate"
+          image="$(docker compose -f infra/compose.s1.yml config --images prometheus)"
+          docker run --rm --network=none --entrypoint /bin/promtool \
+            --mount "type=bind,src=$candidate,dst=/etc/prometheus,readonly" \
+            "$image" check config /etc/prometheus/prometheus.yml
+
       - name: Test canonical PromQL rules and operational signals
         run: |
           image="$(docker compose -f infra/compose.s1.yml config --images prometheus)"
