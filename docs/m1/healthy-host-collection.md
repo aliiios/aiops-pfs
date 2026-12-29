@@ -36,21 +36,41 @@ concurrently. New target/partition counts and boundaries require M2/M3 agreement
 Launch requires explicit execution approval, a coordinated maintenance-free
 window and a nonsecret coordination reference. Before any submission, Ansible
 streams a read-only probe to **all three hosts**. Receipts must be conflict-free
-and fresh within 120 seconds when the selected host starts. Hostname, mounted
+and fresh within 120 seconds when the selected host starts. Each receipt must cover
+the requested duration plus 120 seconds of startup/finalization slack; a shorter
+or legacy receipt cannot admit a longer observation. Hostname, mounted
 SSD, contract snapshot, all required source metric families, supervised unit identity and target identity
 are checked before a run is admitted. Unknown or unfinished prior host observations
 must be reconciled rather than overwritten.
 
 During collection the selected host checks on every sample:
 
-- Known fault/recovery/maintenance units, timers and queued jobs, including core
-  service restart jobs; enabled matching systemd timers are conservatively blocked
-  when shown active/waiting, even if their exact next trigger is not predicted.
+- Known fault/recovery/maintenance units and queued jobs, including core service
+  restart jobs. Match unit names (including decoded systemd escapes), not display
+  descriptions: idle boot services mentioning shutdown are not running faults.
+- Fault-named slices are idle only with verified zero tasks, no cgroup processes
+  and recursively unpopulated cgroups. Active/exited fault services still block
+  because their effects can outlive their process.
+- A waiting conflict timer is idle only if its trigger units are inactive with
+  no surviving processes and both available numeric D-Bus clock deadlines are
+  beyond the remaining observation plus 120 seconds. Due/overdue timers, unknown
+  deadlines, queued starts and active triggers block. Timer names cannot conceal
+  a fault-named trigger. Timers and services are never stopped or rescheduled.
+- The sole unattended-upgrades exception is its exact root-owned, non-writable
+  shutdown-waiter script, run by the expected Python executable with only
+  `--wait-for-signal`, matching the active service MainPID and sole cgroup process.
+  An upgrade process, additional child, changed arguments or uncertain inspection
+  still blocks. The process scan applies the same proof; no generic name/flag
+  exemption is used.
 - Known process signatures, matching cron entries and pending disk/release/
   Prometheus recovery markers. Process arguments/cron contents are inspected but
   not retained: evidence contains only unit/path/PID findings, never credentials.
 - Unfinished fault or ambiguous run metadata in the existing run root, boot/mount
   identity, free evidence-storage reserve and the staged producer/contract hash.
+
+Unreadable state, inventory races, missing tools (including `busctl`) and malformed
+inspection results fail closed. Direct conflict-check callers without an explicit
+horizon retain the six-hour maximum plus 120-second lookahead.
 
 Findings or probe errors abort collection and yield an interrupted/failed record.
 PR #100 found the node2 UUID `ad39e3fc-4a61-4342-9b0b-4b6a662692b5`
@@ -189,6 +209,18 @@ Tests cover every host target and M2 parser compatibility, config hashes, failur
 signal completion, atomic single publication and repeated cleanup, source-family
 requirements, conflicts, profile drift, tampered bundles, exact canonical sample
 coverage, immutable checksummed handoff and absence of load/service-mutation commands.
+The [29 December guard check](evidence/healthy-host-admission-20261229.json)
+streams the candidate into memory over management SSH without installing it or
+starting collection. For a 3,600-second observation plus 120 seconds, node0/node1
+have no known findings; node2 still reports the unchanged legacy UUID. Regression
+fixtures retain the earlier three-node boot/waiter/slice/timer observations; tests
+also cover due/unknown timers, active faults, queued jobs, populated/unreadable
+cgroups and unchanged historical records. Local validation: 31 healthy-host tests pass; the infrastructure suite runs 127
+tests with 2 environment-dependent skips, and all 70 lab compatibility tests pass.
+The deploy/collect/fetch and host-pressure launch playbooks pass Ansible syntax
+checks. These checks are not deployment or healthy-run qualification. Legacy archival/disposition still requires producer/M2
+approval; this change adds no exemption and edits/moves no historical data.
+
 Live installation, conflict-schedule completeness, full-duration observation,
 SIGKILL/host-loss recovery, clock alignment, canonical coverage and M2 qualification
 remain unverified. No actual run, dataset partition or qualified host evidence is
