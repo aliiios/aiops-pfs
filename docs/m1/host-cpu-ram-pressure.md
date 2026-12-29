@@ -62,8 +62,13 @@ CPU, memory, swap and CPU-set limits are verified before accepting payload
 readiness. Unknown/mismatched limits fail closed.
 
 The whole observation holds `/run/lock/aiops-lab-scenario.lock`, shared with
-existing CPU/RAM/disk experiments and passive host collection. A different
-pending host experiment blocks admission. Known conflicts fail closed; no
+existing CPU/RAM/disk experiments and passive host collection. The owned
+payload receives the **same flock open-file description** over a
+UUID-owned Unix socket, authenticated against the load unit's actual PID.
+It retains that descriptor through child teardown and RAM release. Thus loss
+of the supervisor cannot release the mutex while pressure remains alive.
+A forged peer cannot receive the descriptor. No SSH identity or key is added.
+A different pending host experiment blocks admission. Known conflicts fail closed; no
 conflict is stopped, rescheduled or deleted to get past the checks.
 The unresolved legacy UUID from [the reconciliation](https://github.com/aliiios/aiops-pfs/pull/104)
 still requires its separately approved archival disposition if present.
@@ -96,6 +101,9 @@ bounded cgroup with its own deadline and `BindsTo` the supervisor. A separate
 recovery timer is verified armed before baseline. A killed Python supervisor
 does not leave an unlimited pressure process. Cleanup addresses only the
 UUID-owned load unit and never attempts to repair/restart normal services.
+Recovery can stop that owned load before reacquiring the mutex only after the
+supervisor's main PID is gone; a live supervisor remains protected. Metadata
+finalization is always under the shared lock.
 
 The durable pending pointer stays under `/var/lib/aiops-host-pressure` until
 payload-stop and service verification succeed. Normal phases are baseline,

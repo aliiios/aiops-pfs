@@ -1,5 +1,6 @@
 """Offline host scenarios: no live load, service, memory allocation or SSH."""
 from datetime import datetime, timedelta, timezone
+from contextlib import nullcontext
 import fcntl
 import json
 import os
@@ -7,6 +8,8 @@ from pathlib import Path
 import tempfile
 import subprocess
 import sys
+import threading
+import queue
 import types
 import unittest
 from unittest.mock import MagicMock, patch
@@ -244,8 +247,9 @@ class Safeguards(unittest.TestCase):
             h.atomic(ready/'ready.json',{'run_id':UUID,'pid':123,'mode':'cpu','allocation_bytes':0})
             config={'mode':'cpu','pressure_s':600,'admission':{'limits':{'cpu_quota_pct':1600,
                     'payload_memory_max':512*h.MIB,'workers':16,'allocation_bytes':0,'cpus':list(range(16))}}}
-            with patch.object(h,'RUNTIME',root),patch.object(h,'guard'),patch.object(h,'properties',return_value={'MainPID':'123'}),patch.object(h,'command') as cmd:
-                h.start_payload(run,config)
+            with patch.object(h,'RUNTIME',root),patch.object(h,'guard'),patch.object(h,'properties',return_value={'MainPID':'123'}),patch.object(h,'lease_server',return_value=nullcontext(MagicMock())),patch.object(h,'transfer_lease') as transfer,patch.object(h,'command') as cmd:
+                h.start_payload(run,config,42)
+                self.assertEqual(transfer.call_args.args[1:],(42,123))
                 argv=cmd.call_args.args
                 for expected in ['--no-block','--property=DynamicUser=yes','--property=PrivateNetwork=yes',
                                  '--property=MemorySwapMax=0','--property=RuntimeMaxSec=750',
@@ -260,7 +264,7 @@ class Safeguards(unittest.TestCase):
             blocks=[]
             def allocate(*_,**__):
                 b=MagicMock();blocks.append(b);return b
-            with patch.object(h,'MIB',16),patch.object(h,'RUNTIME',root),patch.dict(h.os.environ,{'RUNTIME_DIRECTORY':str(directory)}),patch.object(h.os,'geteuid',return_value=1234),patch.object(h.os,'cpu_count',return_value=32),patch.object(h,'command',return_value='node2'),patch.object(h,'properties',return_value={'Id':h.names(UUID)[1],'MainPID':str(os.getpid())}),patch.object(h,'memory',return_value={'MemTotal':1024*1024,'MemAvailable':900000,'SwapFree':0}),patch.object(h,'verify_limits'),patch.object(h.mmap,'mmap',side_effect=allocate),patch.object(h,'atomic',side_effect=InterruptedError('interrupt before ready')):
+            with patch.object(h,'MIB',16),patch.object(h,'RUNTIME',root),patch.dict(h.os.environ,{'RUNTIME_DIRECTORY':str(directory)}),patch.object(h.os,'geteuid',return_value=1234),patch.object(h.os,'cpu_count',return_value=32),patch.object(h,'command',return_value='node2'),patch.object(h,'properties',return_value={'Id':h.names(UUID)[1],'MainPID':str(os.getpid())}),patch.object(h,'memory',return_value={'MemTotal':1024*1024,'MemAvailable':900000,'SwapFree':0}),patch.object(h,'verify_limits'),patch.object(h,'receive_lease',side_effect=lambda _:os.open(os.devnull,os.O_RDONLY)),patch.object(h.mmap,'mmap',side_effect=allocate),patch.object(h,'atomic',side_effect=InterruptedError('interrupt before ready')):
                 with self.assertRaises(InterruptedError):h.payload(args)
                 self.assertEqual(len(blocks),16)
                 for block in blocks:
@@ -272,11 +276,46 @@ class Safeguards(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);directory=root/('aiops-host-load-'+UUID);directory.mkdir()
             ctx=MagicMock();children=[MagicMock(),MagicMock()];ctx.Process.side_effect=children
-            with patch.object(h,'RUNTIME',root),patch.dict(h.os.environ,{'RUNTIME_DIRECTORY':str(directory)}),patch.object(h.os,'geteuid',return_value=1234),patch.object(h.os,'cpu_count',return_value=32),patch.object(h.os,'sched_getaffinity',return_value={0,1}),patch.object(h,'command',return_value='node2'),patch.object(h,'properties',return_value={'Id':h.names(UUID)[1],'MainPID':str(os.getpid())}),patch.object(h,'memory',return_value={'MemTotal':64*1024*h.MIB,'MemAvailable':48*1024*h.MIB,'SwapFree':0}),patch.object(h,'verify_limits'),patch.object(h.multiprocessing,'get_context',return_value=ctx),patch.object(h,'atomic',side_effect=InterruptedError()):
+            with patch.object(h,'RUNTIME',root),patch.dict(h.os.environ,{'RUNTIME_DIRECTORY':str(directory)}),patch.object(h.os,'geteuid',return_value=1234),patch.object(h.os,'cpu_count',return_value=32),patch.object(h.os,'sched_getaffinity',return_value={0,1}),patch.object(h,'command',return_value='node2'),patch.object(h,'properties',return_value={'Id':h.names(UUID)[1],'MainPID':str(os.getpid())}),patch.object(h,'memory',return_value={'MemTotal':64*1024*h.MIB,'MemAvailable':48*1024*h.MIB,'SwapFree':0}),patch.object(h,'verify_limits'),patch.object(h,'receive_lease',side_effect=lambda _:os.open(os.devnull,os.O_RDONLY)),patch.object(h.multiprocessing,'get_context',return_value=ctx),patch.object(h,'atomic',side_effect=InterruptedError()):
                 with self.assertRaises(InterruptedError):h.payload(args)
             self.assertEqual(ctx.Process.call_count,2)
             for child in children:
                 child.start.assert_called_once();child.terminate.assert_called_once();child.join.assert_called_once_with(timeout=2)
+
+    def test_same_flock_survives_supervisor_descriptor_close_until_payload_exits(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            lock=Path(tmp)/'scenario.lock';received=queue.Queue()
+            with patch.object(h,'LOCK',lock):
+                supervisor=lock.open('a');self.addCleanup(supervisor.close)
+                fcntl.flock(supervisor,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                def client():
+                    try:received.put(h.receive_lease(UUID))
+                    except BaseException as error:received.put(error)
+                with h.lease_server(UUID) as listener:
+                    thread=threading.Thread(target=client);thread.start()
+                    h.transfer_lease(listener,supervisor.fileno(),os.getpid())
+                    thread.join(timeout=5);self.assertFalse(thread.is_alive())
+                descriptor=received.get(timeout=1)
+                if isinstance(descriptor,BaseException):raise descriptor
+                try:
+                    supervisor.close()  # Simulated supervisor loss: duplicate still fences load.
+                    with lock.open('a') as contender:
+                        with self.assertRaises(BlockingIOError):fcntl.flock(contender,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                    os.close(descriptor);descriptor=None
+                    with lock.open('a') as contender:fcntl.flock(contender,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                finally:
+                    supervisor.close()
+                    if descriptor is not None:os.close(descriptor)
+
+    def test_payload_cannot_start_without_the_supervisor_lock(self):
+        with self.assertRaises(ValueError):h.start_payload(Path('/tmp')/UUID,{})
+
+    def test_lock_descriptor_is_never_sent_to_another_process(self):
+        peer=MagicMock();peer.getsockopt.return_value=h.struct.pack('3i',999,123,123)
+        connection=MagicMock();connection.__enter__.return_value=peer
+        listener=MagicMock();listener.accept.return_value=(connection,None)
+        with self.assertRaises(ValueError):h.transfer_lease(listener,42,123)
+        peer.sendmsg.assert_not_called()
 
 
 class Lifecycle(unittest.TestCase):
@@ -304,6 +343,21 @@ class Lifecycle(unittest.TestCase):
         phases=[json.loads(l) for l in (self.root/fresh/'phases.ndjson').read_text().splitlines()]
         self.assertEqual([p['phase'] for p in phases],['baseline','ramp','fault','release','recovery'])
         self.assertTrue(all(p['complete'] for p in phases))
+
+    def test_dead_supervisor_load_stops_before_lease_reacquisition(self):
+        events=[]
+        def acquire(**kwargs):
+            events.append('lock')
+            self.assertEqual(kwargs,{'wait_s':15})
+            return nullcontext(42)
+        with patch.object(h,'properties',return_value={'MainPID':'0'}),patch.object(h,'stop_payload',side_effect=lambda _:events.append('stop_owned_load')),patch.object(h,'scenario_lock',side_effect=acquire),patch.object(h,'cleanup_locked',side_effect=lambda _:events.append('finalize')):
+            h.recover(UUID)
+        self.assertEqual(events,['stop_owned_load','lock','finalize'])
+
+    def test_recovery_never_stops_load_of_live_supervisor_before_lock(self):
+        with patch.object(h,'properties',return_value={'MainPID':'123'}),patch.object(h,'stop_payload') as stop,patch.object(h,'scenario_lock',side_effect=BlockingIOError()),self.assertRaises(BlockingIOError):
+            h.recover(UUID)
+        stop.assert_not_called()
 
 
 if __name__ == '__main__':unittest.main()

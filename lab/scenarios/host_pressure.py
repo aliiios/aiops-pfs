@@ -1,5 +1,6 @@
 """Bounded native node2 CPU/RAM experiments; production services are never changed."""
 import argparse
+import array
 from contextlib import contextmanager
 from datetime import datetime
 import fcntl
@@ -10,6 +11,9 @@ import multiprocessing
 import os
 from pathlib import Path
 import signal
+import socket
+import stat
+import struct
 import subprocess
 import sys
 import time
@@ -317,7 +321,61 @@ def stop_payload(run_id):
         raise ValueError('payload still active; retain recovery state')
 
 
-def start_payload(run, config):
+def lease_path(run_id):
+    return LOCK.parent / ('aiops-host-lock-' + canonical_uuid(run_id) + '.sock')
+
+
+@contextmanager
+def lease_server(run_id):
+    path = lease_path(run_id)
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
+        listener.bind(str(path))  # Never unlink/adopt another socket.
+        try:
+            path.chmod(0o666)  # Peer PID authentication below gates descriptor access.
+            listener.listen(1)
+            listener.settimeout(30)
+            yield listener
+        finally:
+            path.unlink(missing_ok=True)
+
+
+def transfer_lease(listener, lease_fd, expected_pid):
+    if lease_fd is None or expected_pid <= 0:
+        raise ValueError('live supervisor lock and owned payload PID required')
+    with listener.accept()[0] as connection:
+        pid, _, _ = struct.unpack('3i', connection.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))
+        if pid != expected_pid:
+            raise ValueError('lock recipient is not the owned payload')
+        connection.sendmsg([b'L'], [(socket.SOL_SOCKET, socket.SCM_RIGHTS, array.array('i', [lease_fd]))])
+
+
+def receive_lease(run_id):
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
+        connection.settimeout(30)
+        connection.connect(str(lease_path(run_id)))
+        text, ancillary, flags, _ = connection.recvmsg(1, socket.CMSG_SPACE(array.array('i').itemsize),
+                                                      socket.MSG_CMSG_CLOEXEC)
+        descriptors = []
+        for level, kind, data in ancillary:
+            if level == socket.SOL_SOCKET and kind == socket.SCM_RIGHTS:
+                values = array.array('i');values.frombytes(data)
+                descriptors.extend(values)
+        if text != b'L' or flags & socket.MSG_CTRUNC or len(descriptors) != 1:
+            for fd in descriptors:
+                os.close(fd)
+            raise ValueError('invalid shared scenario lock transfer')
+        descriptor = descriptors[0]
+        actual, expected = os.fstat(descriptor), LOCK.lstat()
+        if (not stat.S_ISREG(actual.st_mode) or not stat.S_ISREG(expected.st_mode)
+                or (actual.st_dev, actual.st_ino) != (expected.st_dev, expected.st_ino)):
+            os.close(descriptor)
+            raise ValueError('transferred descriptor is not the shared scenario lock')
+        return descriptor
+
+
+def start_payload(run, config, lease_fd=None):
+    if lease_fd is None:
+        raise ValueError('payload must retain the actual scenario flock')
     supervisor, load, _ = names(run.name)
     limits = config['admission']['limits']
     args = ['systemd-run', '--no-block', '--collect', '--unit=' + load,
@@ -337,9 +395,18 @@ def start_payload(run, config):
             '--property=RuntimeDirectoryMode=0700']
     if config['mode'] == 'cpu':
         args.append('--property=AllowedCPUs=' + ','.join(map(str, limits['cpus'])))
-    command(*args, '/usr/bin/python3', '-IB', str(Path(__file__).resolve()), 'payload',
-            '--run-id', run.name, '--mode', config['mode'], '--pressure-s', str(config['pressure_s']),
-            '--workers', str(limits['workers']), '--allocation-bytes', str(limits['allocation_bytes']))
+    with lease_server(run.name) as listener:
+        command(*args, '/usr/bin/python3', '-IB', str(Path(__file__).resolve()), 'payload',
+                '--run-id', run.name, '--mode', config['mode'], '--pressure-s', str(config['pressure_s']),
+                '--workers', str(limits['workers']), '--allocation-bytes', str(limits['allocation_bytes']))
+        until = time.monotonic() + 15
+        props = properties(load)
+        while int(props.get('MainPID', '0')) <= 0:
+            if props.get('ActiveState') == 'failed' or time.monotonic() >= until:
+                raise ValueError('payload supervisor did not start')
+            time.sleep(.1)
+            props = properties(load)
+        transfer_lease(listener, lease_fd, int(props['MainPID']))
     ready = RUNTIME / ('aiops-host-load-' + run.name) / 'ready.json'
     end = time.monotonic() + 120
     while time.monotonic() < end:
@@ -415,7 +482,7 @@ def cleanup_locked(run_id, code=143):
     PENDING.unlink()
 
 
-def execute(args):
+def execute(args, lease_fd=None):
     admission = plan(args)
     supervisor, _, recovery = names(args.run_id)
     props = properties(supervisor)
@@ -457,7 +524,7 @@ def execute(args):
         if command('systemctl', 'is-active', recovery + '.timer') != 'active':
             raise ValueError('independent recovery timer did not arm')
         phase(run, 'baseline', lambda: observe(run, config, args.baseline_s))
-        phase(run, 'ramp', lambda: start_payload(run, config))
+        phase(run, 'ramp', lambda: start_payload(run, config, lease_fd))
         phase(run, 'fault', lambda: observe(run, config, args.pressure_s, True))
         phase(run, 'release', lambda: stop_payload(run.name))
         phase(run, 'recovery', lambda: observe(run, config, args.recovery_s))
@@ -509,6 +576,7 @@ def payload(args):
         raise ValueError('payload reserve check failed')
     verify_limits(props, payload_limit, args.workers * 100 if args.mode == 'cpu' else 25,
                   sorted(os.sched_getaffinity(0)) if args.mode == 'cpu' else None)
+    lease_fd = receive_lease(args.run_id)  # Same flock open-file description, not a new lock.
     blocks, children = [], []
     try:
         if args.mode == 'cpu':
@@ -544,13 +612,40 @@ def payload(args):
             child.join(timeout=2)
         for block in blocks:
             block.close()
+        os.close(lease_fd)  # Release only after mappings and children are gone.
 
 
 @contextmanager
-def scenario_lock():
+def scenario_lock(wait_s=0):
+    if LOCK.is_symlink():
+        raise ValueError('unsafe scenario lock path')
     with LOCK.open('a') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        yield
+        deadline = time.monotonic() + wait_s
+        while True:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= deadline:
+                    raise
+                time.sleep(.1)
+        yield lock.fileno()
+
+
+def recover(run_id):
+    # A dead supervisor can be in ExecStopPost while BindsTo is still settling.
+    # Stop ONLY its payload before acquiring the lease that payload is retaining.
+    # A live supervisor remains protected from an unsolicited recovery command.
+    if PENDING.exists():
+        state = json.loads(PENDING.read_text())
+        if state['run_id'] != run_id:
+            raise ValueError('different pending run')
+        if not (ROOT / run_id / 'run.finished.ndjson').exists():
+            props = properties(names(run_id)[0])
+            if int(props.get('MainPID', '0')) == 0:
+                stop_payload(run_id)
+    with scenario_lock(wait_s=15):
+        cleanup_locked(run_id)
 
 
 def main():
@@ -580,13 +675,14 @@ def main():
         return
     if args.action == 'recover' and command('hostname', '-s') != 'node2':
         raise ValueError('recovery restricted to node2')
-    with scenario_lock():
+    if args.action == 'recover':
+        recover(args.run_id)
+        return
+    with scenario_lock() as lease_fd:
         if args.action == 'plan':
             print(json.dumps(plan(args)))
-        elif args.action == 'recover':
-            cleanup_locked(args.run_id)
         else:
-            execute(args)
+            execute(args, lease_fd)
 
 
 if __name__ == '__main__':
