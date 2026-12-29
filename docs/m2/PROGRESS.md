@@ -1,5 +1,28 @@
 # PFS AIOps M2 — suivi de conformité Niveau 1
 
+## Suivi du 29 décembre 2026
+
+- #102 fusionnée à `e5ca634` sur `432b766`, revues M1/M3/M4 et 5/5.
+  #103 retargetée vers main, six fichiers de diff, head `95de0a6`
+  conservé, M1/M3 approuvent, M4 reste demandé et CI 5/5.
+- [#104 COMMENT](https://github.com/aliiios/aiops-pfs/pull/104#pullrequestreview-6549935742)
+  à `c27b171`. Vérificateur M1 et 16/16 sommes réussis. Cohorte 17,
+  1 003/1 003 fenêtres, 398 301 requêtes sans échec, 146 références
+  host et 13 partial S2. Plan d’import prêt, préconditions live ouvertes.
+- [#105 APPROVE](https://github.com/aliiios/aiops-pfs/pull/105#pullrequestreview-6549928017)
+  à `2cb0203`. Tests ciblés 31/31 et 5/5, trois syntaxes Ansible
+  valides. Aucun test en charge CloudLab. Courtes phases et mutex
+  testés localement; la qualification reste conditionnelle.
+- [#97 COMMENT](https://github.com/aliiios/aiops-pfs/pull/97#pullrequestreview-6549928572)
+  à `5187164`. 74 tests loader, validation, training et sélection
+  réussis. Le test sur les fichiers immuables de S2 est bloqué par SSH.
+- SSH CloudLab refusé sur les trois hôtes, agent de cette session vide.
+  Le [suivi consolidé](reconciliation-j10-20261229.md) réutilise la
+  preuve M1 du reload #82/#88, les preuves de restauration et de rejeu,
+  et ajoute le [reçu réussi des 24](evidence/import-24-s1-20261228.json)
+  à la remise dataset. Aucun import, changement de partition, déploiement
+  ni lancement. #13 reste ouverte et #16 attend le reçu de présentation.
+
 ## Import autorisé du lot de 24 runs — 2026-12-28 23:58 UTC
 
 - Lot exact de `95de0a6`, manifest SHA-256

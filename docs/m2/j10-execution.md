@@ -182,3 +182,12 @@ n’est apparu dans les inventaires consultés. #97 reste à `181e0c5`.
 La preuve M3/M4 partagée depuis le précédent suivi est un contrôle
 d’intégration synthétique. La confirmation des UUID held-out et des
 répétitions réelles reste à consigner avant le gel.
+
+## December 29 handoff
+
+Use the [24-run import receipt](evidence/import-24-s1-20261228.json)
+to reconcile provenance with the approved-input request. Import status
+and scientific approval are separate. The
+[qualification handoff](reconciliation-j10-20261229.md) records the
+additional 17 candidates, the prospective collection proposal and the
+pending held-out confirmation. The current partitions stay fixed.

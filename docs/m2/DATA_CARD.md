@@ -82,3 +82,14 @@ M2 owns collection, ETL, schema, integrity and publication. M3 owns loader and
 model consumption. M1 supplies experiment provenance and run approvals. Access
 is through the private node-1 consumer path; no public distribution is
 intended.
+
+## Post-publication provenance for the final handoff
+
+The [24-run import receipt](evidence/import-24-s1-20261228.json) records
+the separate factual import on 2026-12-28 at 23:58 UTC. The pinned
+inventory produced 24 inserts and zero conflicts; the replay reported
+24 unchanged rows. The catalog of run approvals and this immutable
+candidate were preserved. The imported cohort has no J10 partition
+assignment or ML approval. The
+[December 29 qualification handoff](reconciliation-j10-20261229.md)
+records the pending cohort and remaining experimental coverage.
