@@ -1,0 +1,47 @@
+{
+  "run_id": "ad39e3fc-4a61-4342-9b0b-4b6a662692b5",
+  "record_utf8": "{\"run_id\":\"ad39e3fc-4a61-4342-9b0b-4b6a662692b5\",\"target_id\":\"s3.lab-api\",\"scenario\":\"healthy_low\",\"start_utc\":\"2026-12-19T19:52:52Z\",\"end_utc\":\"2026-12-19T20:12:53Z\",\"status\":\"done\",\"config_hash\":\"93e5ee64f158193a5f922e2a7b5645d9a9d3dba7cd597261f20b53160dfd438c\"}\n",
+  "artifacts": {
+    "k6.log": {
+      "sha256": "8ccfe774c7f4fa8d8ee2ab17a81786ae446a1e080cd5f74769197a65e448a0f1",
+      "size": 157196,
+      "mtime_utc": "2026-12-19T20:12:52.963896+00:00"
+    },
+    "run.ndjson": {
+      "sha256": "bc46fdc4c989468191d67a3b81deba9427f1eb76d517d5da182d0d5b55085fc2",
+      "size": 265,
+      "mtime_utc": "2026-12-19T20:12:53.246901+00:00"
+    }
+  },
+  "k6_summary_lines": [
+    "checks_total.......: 2401    2.00083/s",
+    "checks_failed......: 0.00%   0 out of 2401",
+    "http_req_failed................: 0.00%  0 out of 2401",
+    "http_reqs......................: 2401   2.00083/s",
+    "dropped_iterations.............: 0      0/s",
+    "iterations.....................: 2401   2.00083/s"
+  ],
+  "canonical_records_present": [
+    false,
+    false,
+    false
+  ],
+  "open_file_pids": [],
+  "docker_run_references": [],
+  "source_read_utc": "2026-12-29T17:25:39.430783+00:00",
+  "classification": "legacy_single_record_healthy_low_not_canonical_unfinished_fault",
+  "recorded_config_hash_semantics": "SHA-256 of original healthy.js, not current config.json semantics",
+  "matching_script_git_commit": "1f69da13dd612855677c56b2f4dcf77849305b6e",
+  "matching_script_path": "lab/k6/healthy.js",
+  "matching_script_sha256": "93e5ee64f158193a5f922e2a7b5645d9a9d3dba7cd597261f20b53160dfd438c",
+  "source_record_sha256": "bc46fdc4c989468191d67a3b81deba9427f1eb76d517d5da182d0d5b55085fc2",
+  "postgres_status_at_gap_snapshot": "absent",
+  "feature_history_starts_utc": "2026-12-20T17:46:00+00:00",
+  "qualified": false,
+  "remediation_applied": false,
+  "limitations": [
+    "Legacy done and k6 results do not recover a canonical exit_code, config.json, image/Compose provenance or persisted feature windows.",
+    "The original execution command and why the legacy producer was used are not independently recovered.",
+    "Current no-reference checks must be repeated immediately before any separately authorized archival action."
+  ]
+}

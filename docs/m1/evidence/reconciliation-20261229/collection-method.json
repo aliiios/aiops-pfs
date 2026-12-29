@@ -1,0 +1,47 @@
+{
+  "source_checkout": "78acff3b1c0ad0b2da32c67d3163bf3335b86b92",
+  "remote_transport": [
+    "ssh",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "ConnectTimeout=8",
+    "HOST",
+    "sudo -n python3 -"
+  ],
+  "read_host_history": "read-host-history.py (run separately on node0, node1, node2; current observations differ on later runs)",
+  "read_run_artifacts": "read-run-artifacts.py (node2 only; six exact-byte digests/run, double read, projected metadata and summary lines)",
+  "prior_sql_snapshot_utc": "2026-12-29T17:14:37.459481+00:00",
+  "sql_reproduction": {
+    "query": "qualification-readonly.sql",
+    "psql_variable": "runs_json",
+    "input_file": "sql-inputs.json",
+    "transaction": "READ ONLY; ROLLBACK",
+    "required_account": "existing authorized read-only access; no DSN/credential retained"
+  },
+  "package_history": {
+    "paths": [
+      "/var/log/apt/history.log*",
+      "/var/log/dpkg.log*"
+    ],
+    "date_filter": [
+      "2026-12-21",
+      "2026-12-27"
+    ],
+    "operations": [
+      "install",
+      "upgrade",
+      "remove",
+      "purge"
+    ],
+    "projection": "dates, operation categories and package names only; command lines omitted"
+  },
+  "excluded_content": [
+    "large original k6 logs",
+    "full journal messages",
+    "sudo command arguments",
+    "container environment",
+    "credentials",
+    "dataset feature values and labels"
+  ]
+}

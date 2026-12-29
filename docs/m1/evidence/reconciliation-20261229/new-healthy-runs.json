@@ -1,0 +1,1009 @@
+{
+  "version": 1,
+  "cohort": "fixed_17_from_gap_assessment",
+  "source_read_utc": "2026-12-29T17:25:39.430783+00:00",
+  "postgres_snapshot_utc": "2026-12-29T17:14:37.459481+00:00",
+  "postgres_relation": "public.experiment_runs",
+  "source_root": "/srv/aiops/data/runs",
+  "summary": {
+    "runs": 17,
+    "expected_windows": 1003,
+    "valid_windows": 1003,
+    "artifacts_hashed": 102,
+    "http_requests": 398301,
+    "http_failures": 0
+  },
+  "limitations": [
+    "Persisted valid features do not establish raw per-metric scrape coverage or approved ground truth.",
+    "Original large logs and workload snapshots remain on node2; their digests and bounded summary extracts are retained here.",
+    "The PostgreSQL absence statement applies only to the fixed gap-assessment snapshot, not future import state."
+  ],
+  "runs": [
+    {
+      "run_id": "d87586a2-ca09-4e4d-9f2f-5873f96a104a",
+      "artifacts_sha256": {
+        "compose.resolved.yml": "f698a72db462c964238da7838c5c2da1386c641846a883b6c300fc7485d66040",
+        "config.json": "24c8bc9a329cdb817e205c4e026fefbed3663b1dde1d563e82b4541e0552d5a6",
+        "continuous.js": "cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8",
+        "k6-summary.log": "a211b6fe804e124146902293d50d6fdfa7fbe0c837a4cd5893d746557de69d7d",
+        "run.finished.ndjson": "82edf902773e3aba1cb57196101081f5a858356e0317766912f82a8317f2c26f",
+        "run.started.ndjson": "4312ffe1e98fd5b9dda224f805cb09268f800fda3ff4a8c9a73269d2e945bc92"
+      },
+      "source_metadata_utf8": {
+        "config.json": "{\"scenario\":\"healthy_variable\",\"duration_s\":3600,\"image\":\"grafana/k6:1.8.2\",\"image_id\":\"sha256:00fdcebafbc86cb0137d429529b1caa401a02e09025f02fc74866fa6e2b004d8\",\"script_sha256\":\"cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8\",\"compose_sha256\":\"f698a72db462c964238da7838c5c2da1386c641846a883b6c300fc7485d66040\"}\n",
+        "run.finished.ndjson": "{\"run_id\":\"d87586a2-ca09-4e4d-9f2f-5873f96a104a\",\"end_utc\":\"2026-12-29T00:34:44Z\",\"duration_s\":3601,\"status\":\"completed\",\"exit_code\":0}\n",
+        "run.started.ndjson": "{\"run_id\":\"d87586a2-ca09-4e4d-9f2f-5873f96a104a\",\"target_id\":\"s3.lab-api\",\"scenario\":\"healthy_variable\",\"start_utc\":\"2026-12-28T23:34:43Z\",\"status\":\"running\",\"config_hash\":\"24c8bc9a329cdb817e205c4e026fefbed3663b1dde1d563e82b4541e0552d5a6\"}\n"
+      },
+      "k6": {
+        "summary_lines": [
+          "checks_total.......: 23429   6.508054/s",
+          "checks_succeeded...: 100.00% 23429 out of 23429",
+          "checks_failed......: 0.00%   0 out of 23429",
+          "http_req_duration..............: avg=966.74µs min=602.15µs med=973.53µs max=1.84ms p(90)=1.07ms p(95)=1.1ms",
+          "http_req_failed................: 0.00%  0 out of 23429",
+          "http_reqs......................: 23429  6.508054/s",
+          "dropped_iterations.............: 0      0/s",
+          "iterations.....................: 23429  6.508054/s"
+        ],
+        "http_reqs": 23429,
+        "checks_total": 23429,
+        "iterations": 23429,
+        "dropped_iterations": 0,
+        "http_req_failed_pct": 0.0,
+        "http_req_failed_count": 0
+      },
+      "stable_double_read": true,
+      "target_id": "s3.lab-api",
+      "scenario": "healthy_variable",
+      "start_utc": "2026-12-28T23:34:43Z",
+      "end_utc": "2026-12-29T00:34:44Z",
+      "config_hash": "24c8bc9a329cdb817e205c4e026fefbed3663b1dde1d563e82b4541e0552d5a6",
+      "config_verification": "startup_snapshot_and_script_compose_fingerprints_match",
+      "profile": "lab_api",
+      "qualification_windows": {
+        "cohort": "new17",
+        "target": "s3.lab-api",
+        "id": "d87586a2-ca09-4e4d-9f2f-5873f96a104a",
+        "expected": 59,
+        "valid": 59,
+        "partial": 0,
+        "missing": 0,
+        "absent": 0,
+        "complete_host": 0
+      },
+      "postgres_status_at_snapshot": "absent",
+      "known_same_target_overlap_ids": [],
+      "approval_status": "pending_M2_M3",
+      "qualified": false,
+      "dataset_partition": null
+    },
+    {
+      "run_id": "641886f2-775b-443c-a339-4492e83cfd79",
+      "artifacts_sha256": {
+        "compose.resolved.yml": "f9a633b838284403d532134280be32b8f9ced3f0fa0f1ca3ea361c62855ea0a9",
+        "config.json": "9add93cdde95dcd9d431adcc73c2ce8f349d4c8f45435a15864d61210e361634",
+        "continuous.js": "cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8",
+        "k6-summary.log": "733d50a2ef4f865daa399474369529b29577cba5db05f0d28ac1078ea3f620cc",
+        "run.finished.ndjson": "d39f0784afed977db978a856fdf1b7bccd6ca87c2ace595f8ccd7235bc5c3b57",
+        "run.started.ndjson": "e6b95a0fc5af7bb7fa10033a96a90ac8ecb6794d5ac1c7a84e3d846d33a00f45"
+      },
+      "source_metadata_utf8": {
+        "config.json": "{\"scenario\":\"healthy_variable\",\"duration_s\":3600,\"image\":\"grafana/k6:1.8.2\",\"image_id\":\"sha256:00fdcebafbc86cb0137d429529b1caa401a02e09025f02fc74866fa6e2b004d8\",\"script_sha256\":\"cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8\",\"compose_sha256\":\"f9a633b838284403d532134280be32b8f9ced3f0fa0f1ca3ea361c62855ea0a9\"}\n",
+        "run.finished.ndjson": "{\"run_id\":\"641886f2-775b-443c-a339-4492e83cfd79\",\"end_utc\":\"2026-12-29T01:34:50Z\",\"duration_s\":3601,\"status\":\"completed\",\"exit_code\":0}\n",
+        "run.started.ndjson": "{\"run_id\":\"641886f2-775b-443c-a339-4492e83cfd79\",\"target_id\":\"s3.lab-api\",\"scenario\":\"healthy_variable\",\"start_utc\":\"2026-12-29T00:34:49Z\",\"status\":\"running\",\"config_hash\":\"9add93cdde95dcd9d431adcc73c2ce8f349d4c8f45435a15864d61210e361634\"}\n"
+      },
+      "k6": {
+        "summary_lines": [
+          "checks_total.......: 23429   6.508053/s",
+          "checks_succeeded...: 100.00% 23429 out of 23429",
+          "checks_failed......: 0.00%   0 out of 23429",
+          "http_req_duration..............: avg=964.52µs min=600.74µs med=971.39µs max=1.91ms p(90)=1.07ms p(95)=1.1ms",
+          "http_req_failed................: 0.00%  0 out of 23429",
+          "http_reqs......................: 23429  6.508053/s",
+          "dropped_iterations.............: 0      0/s",
+          "iterations.....................: 23429  6.508053/s"
+        ],
+        "http_reqs": 23429,
+        "checks_total": 23429,
+        "iterations": 23429,
+        "dropped_iterations": 0,
+        "http_req_failed_pct": 0.0,
+        "http_req_failed_count": 0
+      },
+      "stable_double_read": true,
+      "target_id": "s3.lab-api",
+      "scenario": "healthy_variable",
+      "start_utc": "2026-12-29T00:34:49Z",
+      "end_utc": "2026-12-29T01:34:50Z",
+      "config_hash": "9add93cdde95dcd9d431adcc73c2ce8f349d4c8f45435a15864d61210e361634",
+      "config_verification": "startup_snapshot_and_script_compose_fingerprints_match",
+      "profile": "lab_api",
+      "qualification_windows": {
+        "cohort": "new17",
+        "target": "s3.lab-api",
+        "id": "641886f2-775b-443c-a339-4492e83cfd79",
+        "expected": 59,
+        "valid": 59,
+        "partial": 0,
+        "missing": 0,
+        "absent": 0,
+        "complete_host": 0
+      },
+      "postgres_status_at_snapshot": "absent",
+      "known_same_target_overlap_ids": [],
+      "approval_status": "pending_M2_M3",
+      "qualified": false,
+      "dataset_partition": null
+    },
+    {
+      "run_id": "56ea9e15-7b9e-4974-b1ad-8f011dd63666",
+      "artifacts_sha256": {
+        "compose.resolved.yml": "9ea3802f38e0e61674cdd3c2bf0dba565fca3540dc5fd8a0b57761ac7e7254a6",
+        "config.json": "c3a3a66e79084834d668ff9324c94e8e04a4d3a10e3a8cbb8695fadee7685e78",
+        "continuous.js": "cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8",
+        "k6-summary.log": "c7fd2f27f255aa58a228f0ea47a07fd32e407a3d1e9b1718012366d99e94d850",
+        "run.finished.ndjson": "f9413f6bf93d6516db9278ed26f25cf7827dda9c20e9924e6a2122051dee79b0",
+        "run.started.ndjson": "bd26659535d0bc892d077ef02493bf33554618787872c9dcb2381dc48a5be2bb"
+      },
+      "source_metadata_utf8": {
+        "config.json": "{\"scenario\":\"healthy_variable\",\"duration_s\":3600,\"image\":\"grafana/k6:1.8.2\",\"image_id\":\"sha256:00fdcebafbc86cb0137d429529b1caa401a02e09025f02fc74866fa6e2b004d8\",\"script_sha256\":\"cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8\",\"compose_sha256\":\"9ea3802f38e0e61674cdd3c2bf0dba565fca3540dc5fd8a0b57761ac7e7254a6\"}\n",
+        "run.finished.ndjson": "{\"run_id\":\"56ea9e15-7b9e-4974-b1ad-8f011dd63666\",\"end_utc\":\"2026-12-29T02:34:56Z\",\"duration_s\":3601,\"status\":\"completed\",\"exit_code\":0}\n",
+        "run.started.ndjson": "{\"run_id\":\"56ea9e15-7b9e-4974-b1ad-8f011dd63666\",\"target_id\":\"s3.lab-api\",\"scenario\":\"healthy_variable\",\"start_utc\":\"2026-12-29T01:34:55Z\",\"status\":\"running\",\"config_hash\":\"c3a3a66e79084834d668ff9324c94e8e04a4d3a10e3a8cbb8695fadee7685e78\"}\n"
+      },
+      "k6": {
+        "summary_lines": [
+          "checks_total.......: 23430   6.508328/s",
+          "checks_succeeded...: 100.00% 23430 out of 23430",
+          "checks_failed......: 0.00%   0 out of 23430",
+          "http_req_duration..............: avg=965.63µs min=584.92µs med=972.27µs max=2.06ms p(90)=1.07ms p(95)=1.1ms",
+          "http_req_failed................: 0.00%  0 out of 23430",
+          "http_reqs......................: 23430  6.508328/s",
+          "dropped_iterations.............: 0      0/s",
+          "iterations.....................: 23430  6.508328/s"
+        ],
+        "http_reqs": 23430,
+        "checks_total": 23430,
+        "iterations": 23430,
+        "dropped_iterations": 0,
+        "http_req_failed_pct": 0.0,
+        "http_req_failed_count": 0
+      },
+      "stable_double_read": true,
+      "target_id": "s3.lab-api",
+      "scenario": "healthy_variable",
+      "start_utc": "2026-12-29T01:34:55Z",
+      "end_utc": "2026-12-29T02:34:56Z",
+      "config_hash": "c3a3a66e79084834d668ff9324c94e8e04a4d3a10e3a8cbb8695fadee7685e78",
+      "config_verification": "startup_snapshot_and_script_compose_fingerprints_match",
+      "profile": "lab_api",
+      "qualification_windows": {
+        "cohort": "new17",
+        "target": "s3.lab-api",
+        "id": "56ea9e15-7b9e-4974-b1ad-8f011dd63666",
+        "expected": 59,
+        "valid": 59,
+        "partial": 0,
+        "missing": 0,
+        "absent": 0,
+        "complete_host": 0
+      },
+      "postgres_status_at_snapshot": "absent",
+      "known_same_target_overlap_ids": [],
+      "approval_status": "pending_M2_M3",
+      "qualified": false,
+      "dataset_partition": null
+    },
+    {
+      "run_id": "ca07ba6c-b62f-4153-85d9-92a8f95c573a",
+      "artifacts_sha256": {
+        "compose.resolved.yml": "277c7edbd97e4e11fd0f74d90a77ecfc6d26c6d88d29a2f906beb3700e0ec4dd",
+        "config.json": "a14976e472ab105df7d40a08a064e609d3f06a9075aa204d9d04448477691b2f",
+        "continuous.js": "cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8",
+        "k6-summary.log": "7c36fc92ab4fc01d9bb52d4fce5da01a05250ed78328cd11e34a12e0c36df8a2",
+        "run.finished.ndjson": "add80a55b1299a32ed04e59be03809d53c590e95e85d9e72420c098b3b65ff44",
+        "run.started.ndjson": "38100a2943ce82d1672463758aa5c034fa623c9326f062a686f9819a62d8722a"
+      },
+      "source_metadata_utf8": {
+        "config.json": "{\"scenario\":\"healthy_variable\",\"duration_s\":3600,\"image\":\"grafana/k6:1.8.2\",\"image_id\":\"sha256:00fdcebafbc86cb0137d429529b1caa401a02e09025f02fc74866fa6e2b004d8\",\"script_sha256\":\"cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8\",\"compose_sha256\":\"277c7edbd97e4e11fd0f74d90a77ecfc6d26c6d88d29a2f906beb3700e0ec4dd\"}\n",
+        "run.finished.ndjson": "{\"run_id\":\"ca07ba6c-b62f-4153-85d9-92a8f95c573a\",\"end_utc\":\"2026-12-29T03:35:02Z\",\"duration_s\":3600,\"status\":\"completed\",\"exit_code\":0}\n",
+        "run.started.ndjson": "{\"run_id\":\"ca07ba6c-b62f-4153-85d9-92a8f95c573a\",\"target_id\":\"s3.lab-api\",\"scenario\":\"healthy_variable\",\"start_utc\":\"2026-12-29T02:35:02Z\",\"status\":\"running\",\"config_hash\":\"a14976e472ab105df7d40a08a064e609d3f06a9075aa204d9d04448477691b2f\"}\n"
+      },
+      "k6": {
+        "summary_lines": [
+          "checks_total.......: 23429   6.508055/s",
+          "checks_succeeded...: 100.00% 23429 out of 23429",
+          "checks_failed......: 0.00%   0 out of 23429",
+          "http_req_duration..............: avg=960.01µs min=602.33µs med=967µs  max=2.16ms p(90)=1.06ms p(95)=1.09ms",
+          "http_req_failed................: 0.00%  0 out of 23429",
+          "http_reqs......................: 23429  6.508055/s",
+          "dropped_iterations.............: 0      0/s",
+          "iterations.....................: 23429  6.508055/s"
+        ],
+        "http_reqs": 23429,
+        "checks_total": 23429,
+        "iterations": 23429,
+        "dropped_iterations": 0,
+        "http_req_failed_pct": 0.0,
+        "http_req_failed_count": 0
+      },
+      "stable_double_read": true,
+      "target_id": "s3.lab-api",
+      "scenario": "healthy_variable",
+      "start_utc": "2026-12-29T02:35:02Z",
+      "end_utc": "2026-12-29T03:35:02Z",
+      "config_hash": "a14976e472ab105df7d40a08a064e609d3f06a9075aa204d9d04448477691b2f",
+      "config_verification": "startup_snapshot_and_script_compose_fingerprints_match",
+      "profile": "lab_api",
+      "qualification_windows": {
+        "cohort": "new17",
+        "target": "s3.lab-api",
+        "id": "ca07ba6c-b62f-4153-85d9-92a8f95c573a",
+        "expected": 59,
+        "valid": 59,
+        "partial": 0,
+        "missing": 0,
+        "absent": 0,
+        "complete_host": 0
+      },
+      "postgres_status_at_snapshot": "absent",
+      "known_same_target_overlap_ids": [],
+      "approval_status": "pending_M2_M3",
+      "qualified": false,
+      "dataset_partition": null
+    },
+    {
+      "run_id": "5e0d87db-6449-4334-87d2-8b845cd25474",
+      "artifacts_sha256": {
+        "compose.resolved.yml": "20397dc86a5fbc94944eda7f75651385de3bbf5b8139cd04c648513ff9e3a0ae",
+        "config.json": "73b534d668bbff7a7491bb5707bded424b370062620d87d35b52997c3a433ae8",
+        "continuous.js": "cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8",
+        "k6-summary.log": "20c2df3b6852eeeaefd2feddf0bb7983aa6f05f3e425645a53d933d32c533fc9",
+        "run.finished.ndjson": "8e6a9a4b5988a250fabd2f56637520c84add68b6e18c9e96c606f999110e2dea",
+        "run.started.ndjson": "79d635c0da3677033bef58392342c175177ea6627c485101599e7cad728b1a26"
+      },
+      "source_metadata_utf8": {
+        "config.json": "{\"scenario\":\"healthy_variable\",\"duration_s\":3600,\"image\":\"grafana/k6:1.8.2\",\"image_id\":\"sha256:00fdcebafbc86cb0137d429529b1caa401a02e09025f02fc74866fa6e2b004d8\",\"script_sha256\":\"cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8\",\"compose_sha256\":\"20397dc86a5fbc94944eda7f75651385de3bbf5b8139cd04c648513ff9e3a0ae\"}\n",
+        "run.finished.ndjson": "{\"run_id\":\"5e0d87db-6449-4334-87d2-8b845cd25474\",\"end_utc\":\"2026-12-29T04:35:09Z\",\"duration_s\":3601,\"status\":\"completed\",\"exit_code\":0}\n",
+        "run.started.ndjson": "{\"run_id\":\"5e0d87db-6449-4334-87d2-8b845cd25474\",\"target_id\":\"s3.lab-api\",\"scenario\":\"healthy_variable\",\"start_utc\":\"2026-12-29T03:35:08Z\",\"status\":\"running\",\"config_hash\":\"73b534d668bbff7a7491bb5707bded424b370062620d87d35b52997c3a433ae8\"}\n"
+      },
+      "k6": {
+        "summary_lines": [
+          "checks_total.......: 23429   6.508054/s",
+          "checks_succeeded...: 100.00% 23429 out of 23429",
+          "checks_failed......: 0.00%   0 out of 23429",
+          "http_req_duration..............: avg=963.81µs min=625.43µs med=970.38µs max=2.8ms  p(90)=1.06ms p(95)=1.09ms",
+          "http_req_failed................: 0.00%  0 out of 23429",
+          "http_reqs......................: 23429  6.508054/s",
+          "dropped_iterations.............: 0      0/s",
+          "iterations.....................: 23429  6.508054/s"
+        ],
+        "http_reqs": 23429,
+        "checks_total": 23429,
+        "iterations": 23429,
+        "dropped_iterations": 0,
+        "http_req_failed_pct": 0.0,
+        "http_req_failed_count": 0
+      },
+      "stable_double_read": true,
+      "target_id": "s3.lab-api",
+      "scenario": "healthy_variable",
+      "start_utc": "2026-12-29T03:35:08Z",
+      "end_utc": "2026-12-29T04:35:09Z",
+      "config_hash": "73b534d668bbff7a7491bb5707bded424b370062620d87d35b52997c3a433ae8",
+      "config_verification": "startup_snapshot_and_script_compose_fingerprints_match",
+      "profile": "lab_api",
+      "qualification_windows": {
+        "cohort": "new17",
+        "target": "s3.lab-api",
+        "id": "5e0d87db-6449-4334-87d2-8b845cd25474",
+        "expected": 59,
+        "valid": 59,
+        "partial": 0,
+        "missing": 0,
+        "absent": 0,
+        "complete_host": 0
+      },
+      "postgres_status_at_snapshot": "absent",
+      "known_same_target_overlap_ids": [],
+      "approval_status": "pending_M2_M3",
+      "qualified": false,
+      "dataset_partition": null
+    },
+    {
+      "run_id": "3fec9372-16c2-465e-b9f5-a236d222a451",
+      "artifacts_sha256": {
+        "compose.resolved.yml": "3b64938ca054103d8e5a868174f35930dfe9a0540a3ffaca2f219dbbdf381cca",
+        "config.json": "cd6b9f947c0ff455c09f1c50d5ac11119dfcc54781ed0a922a51c28b2deac481",
+        "continuous.js": "cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8",
+        "k6-summary.log": "0c2171e3587b948694c3a2ae4878afd79777618b9e284561cfca7aeb77d41d8d",
+        "run.finished.ndjson": "528120b45ac709e2afb95d50ab38b70f32e5700b276908834d974cfc328bcabe",
+        "run.started.ndjson": "968e870580740d6b68723625f6eb916c0346ec4432b45290cbfbb21572bb35ff"
+      },
+      "source_metadata_utf8": {
+        "config.json": "{\"scenario\":\"healthy_variable\",\"duration_s\":3600,\"image\":\"grafana/k6:1.8.2\",\"image_id\":\"sha256:00fdcebafbc86cb0137d429529b1caa401a02e09025f02fc74866fa6e2b004d8\",\"script_sha256\":\"cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8\",\"compose_sha256\":\"3b64938ca054103d8e5a868174f35930dfe9a0540a3ffaca2f219dbbdf381cca\"}\n",
+        "run.finished.ndjson": "{\"run_id\":\"3fec9372-16c2-465e-b9f5-a236d222a451\",\"end_utc\":\"2026-12-29T05:35:15Z\",\"duration_s\":3601,\"status\":\"completed\",\"exit_code\":0}\n",
+        "run.started.ndjson": "{\"run_id\":\"3fec9372-16c2-465e-b9f5-a236d222a451\",\"target_id\":\"s3.lab-api\",\"scenario\":\"healthy_variable\",\"start_utc\":\"2026-12-29T04:35:14Z\",\"status\":\"running\",\"config_hash\":\"cd6b9f947c0ff455c09f1c50d5ac11119dfcc54781ed0a922a51c28b2deac481\"}\n"
+      },
+      "k6": {
+        "summary_lines": [
+          "checks_total.......: 23430   6.50833/s",
+          "checks_succeeded...: 100.00% 23430 out of 23430",
+          "checks_failed......: 0.00%   0 out of 23430",
+          "http_req_duration..............: avg=964.78µs min=593.48µs med=972.58µs max=1.96ms p(90)=1.07ms p(95)=1.1ms",
+          "http_req_failed................: 0.00%  0 out of 23430",
+          "http_reqs......................: 23430  6.50833/s",
+          "dropped_iterations.............: 0      0/s",
+          "iterations.....................: 23430  6.50833/s"
+        ],
+        "http_reqs": 23430,
+        "checks_total": 23430,
+        "iterations": 23430,
+        "dropped_iterations": 0,
+        "http_req_failed_pct": 0.0,
+        "http_req_failed_count": 0
+      },
+      "stable_double_read": true,
+      "target_id": "s3.lab-api",
+      "scenario": "healthy_variable",
+      "start_utc": "2026-12-29T04:35:14Z",
+      "end_utc": "2026-12-29T05:35:15Z",
+      "config_hash": "cd6b9f947c0ff455c09f1c50d5ac11119dfcc54781ed0a922a51c28b2deac481",
+      "config_verification": "startup_snapshot_and_script_compose_fingerprints_match",
+      "profile": "lab_api",
+      "qualification_windows": {
+        "cohort": "new17",
+        "target": "s3.lab-api",
+        "id": "3fec9372-16c2-465e-b9f5-a236d222a451",
+        "expected": 59,
+        "valid": 59,
+        "partial": 0,
+        "missing": 0,
+        "absent": 0,
+        "complete_host": 0
+      },
+      "postgres_status_at_snapshot": "absent",
+      "known_same_target_overlap_ids": [],
+      "approval_status": "pending_M2_M3",
+      "qualified": false,
+      "dataset_partition": null
+    },
+    {
+      "run_id": "8170b206-38fa-4d5c-8bfb-08cc59e0c499",
+      "artifacts_sha256": {
+        "compose.resolved.yml": "fb014f62f1782d9bf32c2dbc0f4b9ad17dff373a95cb32c79e18921f516546a7",
+        "config.json": "11caccb6d4d3f7b184111e53a3d6106a0cd7a20408424106c4b5db1253aa2795",
+        "continuous.js": "cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8",
+        "k6-summary.log": "6e63c1f095737d072808e53d4f9d5d4977c6531ce8315e166e7cd9b6afbbc4ab",
+        "run.finished.ndjson": "9c154546c01a2568e97d4798ba09d934759237c436bcf3b535bfe5a70ba4c39f",
+        "run.started.ndjson": "c7f424f0848fc46efa97ddcf86141af4384bbd0be1217f1f9e640d2a691e13d8"
+      },
+      "source_metadata_utf8": {
+        "config.json": "{\"scenario\":\"healthy_variable\",\"duration_s\":3600,\"image\":\"grafana/k6:1.8.2\",\"image_id\":\"sha256:00fdcebafbc86cb0137d429529b1caa401a02e09025f02fc74866fa6e2b004d8\",\"script_sha256\":\"cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8\",\"compose_sha256\":\"fb014f62f1782d9bf32c2dbc0f4b9ad17dff373a95cb32c79e18921f516546a7\"}\n",
+        "run.finished.ndjson": "{\"run_id\":\"8170b206-38fa-4d5c-8bfb-08cc59e0c499\",\"end_utc\":\"2026-12-29T06:35:21Z\",\"duration_s\":3601,\"status\":\"completed\",\"exit_code\":0}\n",
+        "run.started.ndjson": "{\"run_id\":\"8170b206-38fa-4d5c-8bfb-08cc59e0c499\",\"target_id\":\"s3.lab-api\",\"scenario\":\"healthy_variable\",\"start_utc\":\"2026-12-29T05:35:20Z\",\"status\":\"running\",\"config_hash\":\"11caccb6d4d3f7b184111e53a3d6106a0cd7a20408424106c4b5db1253aa2795\"}\n"
+      },
+      "k6": {
+        "summary_lines": [
+          "checks_total.......: 23429   6.508054/s",
+          "checks_succeeded...: 100.00% 23429 out of 23429",
+          "checks_failed......: 0.00%   0 out of 23429",
+          "http_req_duration..............: avg=961.88µs min=587.37µs med=969.57µs max=1.96ms p(90)=1.06ms p(95)=1.09ms",
+          "http_req_failed................: 0.00%  0 out of 23429",
+          "http_reqs......................: 23429  6.508054/s",
+          "dropped_iterations.............: 0      0/s",
+          "iterations.....................: 23429  6.508054/s"
+        ],
+        "http_reqs": 23429,
+        "checks_total": 23429,
+        "iterations": 23429,
+        "dropped_iterations": 0,
+        "http_req_failed_pct": 0.0,
+        "http_req_failed_count": 0
+      },
+      "stable_double_read": true,
+      "target_id": "s3.lab-api",
+      "scenario": "healthy_variable",
+      "start_utc": "2026-12-29T05:35:20Z",
+      "end_utc": "2026-12-29T06:35:21Z",
+      "config_hash": "11caccb6d4d3f7b184111e53a3d6106a0cd7a20408424106c4b5db1253aa2795",
+      "config_verification": "startup_snapshot_and_script_compose_fingerprints_match",
+      "profile": "lab_api",
+      "qualification_windows": {
+        "cohort": "new17",
+        "target": "s3.lab-api",
+        "id": "8170b206-38fa-4d5c-8bfb-08cc59e0c499",
+        "expected": 59,
+        "valid": 59,
+        "partial": 0,
+        "missing": 0,
+        "absent": 0,
+        "complete_host": 0
+      },
+      "postgres_status_at_snapshot": "absent",
+      "known_same_target_overlap_ids": [],
+      "approval_status": "pending_M2_M3",
+      "qualified": false,
+      "dataset_partition": null
+    },
+    {
+      "run_id": "ac2ff84d-6ba4-44ef-a4ae-987a0e9ea3a1",
+      "artifacts_sha256": {
+        "compose.resolved.yml": "471011ca39dc2cc05c7f80d42332fdd7f2322012172d6224bfa36003c5751714",
+        "config.json": "030d0dd04820ebc0675821a23cb5d01294e29a27aa196a635d1dc6437b35f245",
+        "continuous.js": "cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8",
+        "k6-summary.log": "d94506a81f0ee85cd17cc4b9673230d3f0c8d655eebde33c4105063a6ae7409e",
+        "run.finished.ndjson": "c60dafd49164052eab110c8cda0491d6948aecde2a603eb1f5859fe5d8a000ee",
+        "run.started.ndjson": "1494c58d2e626fac365d174e37bbe60f04f7cebb1ef3eec237d502bbcbbf90d8"
+      },
+      "source_metadata_utf8": {
+        "config.json": "{\"scenario\":\"healthy_variable\",\"duration_s\":3600,\"image\":\"grafana/k6:1.8.2\",\"image_id\":\"sha256:00fdcebafbc86cb0137d429529b1caa401a02e09025f02fc74866fa6e2b004d8\",\"script_sha256\":\"cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8\",\"compose_sha256\":\"471011ca39dc2cc05c7f80d42332fdd7f2322012172d6224bfa36003c5751714\"}\n",
+        "run.finished.ndjson": "{\"run_id\":\"ac2ff84d-6ba4-44ef-a4ae-987a0e9ea3a1\",\"end_utc\":\"2026-12-29T07:35:28Z\",\"duration_s\":3601,\"status\":\"completed\",\"exit_code\":0}\n",
+        "run.started.ndjson": "{\"run_id\":\"ac2ff84d-6ba4-44ef-a4ae-987a0e9ea3a1\",\"target_id\":\"s3.lab-api\",\"scenario\":\"healthy_variable\",\"start_utc\":\"2026-12-29T06:35:27Z\",\"status\":\"running\",\"config_hash\":\"030d0dd04820ebc0675821a23cb5d01294e29a27aa196a635d1dc6437b35f245\"}\n"
+      },
+      "k6": {
+        "summary_lines": [
+          "checks_total.......: 23429   6.508055/s",
+          "checks_succeeded...: 100.00% 23429 out of 23429",
+          "checks_failed......: 0.00%   0 out of 23429",
+          "http_req_duration..............: avg=962.93µs min=612.07µs med=971.06µs max=2.78ms p(90)=1.06ms p(95)=1.09ms",
+          "http_req_failed................: 0.00%  0 out of 23429",
+          "http_reqs......................: 23429  6.508055/s",
+          "dropped_iterations.............: 0      0/s",
+          "iterations.....................: 23429  6.508055/s"
+        ],
+        "http_reqs": 23429,
+        "checks_total": 23429,
+        "iterations": 23429,
+        "dropped_iterations": 0,
+        "http_req_failed_pct": 0.0,
+        "http_req_failed_count": 0
+      },
+      "stable_double_read": true,
+      "target_id": "s3.lab-api",
+      "scenario": "healthy_variable",
+      "start_utc": "2026-12-29T06:35:27Z",
+      "end_utc": "2026-12-29T07:35:28Z",
+      "config_hash": "030d0dd04820ebc0675821a23cb5d01294e29a27aa196a635d1dc6437b35f245",
+      "config_verification": "startup_snapshot_and_script_compose_fingerprints_match",
+      "profile": "lab_api",
+      "qualification_windows": {
+        "cohort": "new17",
+        "target": "s3.lab-api",
+        "id": "ac2ff84d-6ba4-44ef-a4ae-987a0e9ea3a1",
+        "expected": 59,
+        "valid": 59,
+        "partial": 0,
+        "missing": 0,
+        "absent": 0,
+        "complete_host": 0
+      },
+      "postgres_status_at_snapshot": "absent",
+      "known_same_target_overlap_ids": [],
+      "approval_status": "pending_M2_M3",
+      "qualified": false,
+      "dataset_partition": null
+    },
+    {
+      "run_id": "bd827279-e257-49c9-ac4b-d2d7c865d1c9",
+      "artifacts_sha256": {
+        "compose.resolved.yml": "3c7533d76c434f27428f203b715b76b45cbc6fbf686158f22f8f45cc474b60f1",
+        "config.json": "5f8f5a69a0168eecb86c022fdd55af5194c34c05e3d93bfbb4bf68bfe0d6cb85",
+        "continuous.js": "cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8",
+        "k6-summary.log": "b0a8f548c71134288c5ba984143c7ca3132ceedef1bb8de19b5d9dc8723ed593",
+        "run.finished.ndjson": "95f6780bc394f812f3f6a5c4d8468a56e899eb5adf352bff6403c7b3b82ed6ba",
+        "run.started.ndjson": "21abc4ac15b9cc0f399125e44d0f638ab33c31c7f7218013f902d24386e9f2ab"
+      },
+      "source_metadata_utf8": {
+        "config.json": "{\"scenario\":\"healthy_variable\",\"duration_s\":3600,\"image\":\"grafana/k6:1.8.2\",\"image_id\":\"sha256:00fdcebafbc86cb0137d429529b1caa401a02e09025f02fc74866fa6e2b004d8\",\"script_sha256\":\"cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8\",\"compose_sha256\":\"3c7533d76c434f27428f203b715b76b45cbc6fbf686158f22f8f45cc474b60f1\"}\n",
+        "run.finished.ndjson": "{\"run_id\":\"bd827279-e257-49c9-ac4b-d2d7c865d1c9\",\"end_utc\":\"2026-12-29T08:35:34Z\",\"duration_s\":3601,\"status\":\"completed\",\"exit_code\":0}\n",
+        "run.started.ndjson": "{\"run_id\":\"bd827279-e257-49c9-ac4b-d2d7c865d1c9\",\"target_id\":\"s3.lab-api\",\"scenario\":\"healthy_variable\",\"start_utc\":\"2026-12-29T07:35:33Z\",\"status\":\"running\",\"config_hash\":\"5f8f5a69a0168eecb86c022fdd55af5194c34c05e3d93bfbb4bf68bfe0d6cb85\"}\n"
+      },
+      "k6": {
+        "summary_lines": [
+          "checks_total.......: 23430   6.50833/s",
+          "checks_succeeded...: 100.00% 23430 out of 23430",
+          "checks_failed......: 0.00%   0 out of 23430",
+          "http_req_duration..............: avg=963.72µs min=621.09µs med=969.69µs max=2.72ms p(90)=1.07ms p(95)=1.1ms",
+          "http_req_failed................: 0.00%  0 out of 23430",
+          "http_reqs......................: 23430  6.50833/s",
+          "dropped_iterations.............: 0      0/s",
+          "iterations.....................: 23430  6.50833/s"
+        ],
+        "http_reqs": 23430,
+        "checks_total": 23430,
+        "iterations": 23430,
+        "dropped_iterations": 0,
+        "http_req_failed_pct": 0.0,
+        "http_req_failed_count": 0
+      },
+      "stable_double_read": true,
+      "target_id": "s3.lab-api",
+      "scenario": "healthy_variable",
+      "start_utc": "2026-12-29T07:35:33Z",
+      "end_utc": "2026-12-29T08:35:34Z",
+      "config_hash": "5f8f5a69a0168eecb86c022fdd55af5194c34c05e3d93bfbb4bf68bfe0d6cb85",
+      "config_verification": "startup_snapshot_and_script_compose_fingerprints_match",
+      "profile": "lab_api",
+      "qualification_windows": {
+        "cohort": "new17",
+        "target": "s3.lab-api",
+        "id": "bd827279-e257-49c9-ac4b-d2d7c865d1c9",
+        "expected": 59,
+        "valid": 59,
+        "partial": 0,
+        "missing": 0,
+        "absent": 0,
+        "complete_host": 0
+      },
+      "postgres_status_at_snapshot": "absent",
+      "known_same_target_overlap_ids": [],
+      "approval_status": "pending_M2_M3",
+      "qualified": false,
+      "dataset_partition": null
+    },
+    {
+      "run_id": "f0eb2d6e-7544-4ce1-afcd-57f90eae285f",
+      "artifacts_sha256": {
+        "compose.resolved.yml": "b6f6cbff91ceb1b142ce62ff06cb8dc9f6f76383900a4c66bb817f3cf6989351",
+        "config.json": "97c92b9678889d46ddd80365f8e952ecb66441a03dcdc91e1289fbb92e3e894f",
+        "continuous.js": "cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8",
+        "k6-summary.log": "07901b52b138a3e28f0c88120da3aa504573618a561ad74ce44672e7764567ce",
+        "run.finished.ndjson": "70f7d01a98ffd0931854e87b64a245c70f4dab0e6e6e4e626e58b0d35c6677a3",
+        "run.started.ndjson": "a5de572e16a185ec3c41fd3205bfb8f37aed6fd9bcd6ad0cff7ebced3a4230d5"
+      },
+      "source_metadata_utf8": {
+        "config.json": "{\"scenario\":\"healthy_variable\",\"duration_s\":3600,\"image\":\"grafana/k6:1.8.2\",\"image_id\":\"sha256:00fdcebafbc86cb0137d429529b1caa401a02e09025f02fc74866fa6e2b004d8\",\"script_sha256\":\"cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8\",\"compose_sha256\":\"b6f6cbff91ceb1b142ce62ff06cb8dc9f6f76383900a4c66bb817f3cf6989351\"}\n",
+        "run.finished.ndjson": "{\"run_id\":\"f0eb2d6e-7544-4ce1-afcd-57f90eae285f\",\"end_utc\":\"2026-12-29T09:35:40Z\",\"duration_s\":3601,\"status\":\"completed\",\"exit_code\":0}\n",
+        "run.started.ndjson": "{\"run_id\":\"f0eb2d6e-7544-4ce1-afcd-57f90eae285f\",\"target_id\":\"s3.lab-api\",\"scenario\":\"healthy_variable\",\"start_utc\":\"2026-12-29T08:35:39Z\",\"status\":\"running\",\"config_hash\":\"97c92b9678889d46ddd80365f8e952ecb66441a03dcdc91e1289fbb92e3e894f\"}\n"
+      },
+      "k6": {
+        "summary_lines": [
+          "checks_total.......: 23430   6.508328/s",
+          "checks_succeeded...: 100.00% 23430 out of 23430",
+          "checks_failed......: 0.00%   0 out of 23430",
+          "http_req_duration..............: avg=963.19µs min=611.61µs med=971.32µs max=2.55ms p(90)=1.07ms p(95)=1.09ms",
+          "http_req_failed................: 0.00%  0 out of 23430",
+          "http_reqs......................: 23430  6.508328/s",
+          "dropped_iterations.............: 0      0/s",
+          "iterations.....................: 23430  6.508328/s"
+        ],
+        "http_reqs": 23430,
+        "checks_total": 23430,
+        "iterations": 23430,
+        "dropped_iterations": 0,
+        "http_req_failed_pct": 0.0,
+        "http_req_failed_count": 0
+      },
+      "stable_double_read": true,
+      "target_id": "s3.lab-api",
+      "scenario": "healthy_variable",
+      "start_utc": "2026-12-29T08:35:39Z",
+      "end_utc": "2026-12-29T09:35:40Z",
+      "config_hash": "97c92b9678889d46ddd80365f8e952ecb66441a03dcdc91e1289fbb92e3e894f",
+      "config_verification": "startup_snapshot_and_script_compose_fingerprints_match",
+      "profile": "lab_api",
+      "qualification_windows": {
+        "cohort": "new17",
+        "target": "s3.lab-api",
+        "id": "f0eb2d6e-7544-4ce1-afcd-57f90eae285f",
+        "expected": 59,
+        "valid": 59,
+        "partial": 0,
+        "missing": 0,
+        "absent": 0,
+        "complete_host": 0
+      },
+      "postgres_status_at_snapshot": "absent",
+      "known_same_target_overlap_ids": [],
+      "approval_status": "pending_M2_M3",
+      "qualified": false,
+      "dataset_partition": null
+    },
+    {
+      "run_id": "18347870-4627-4202-b27d-618635ca1eca",
+      "artifacts_sha256": {
+        "compose.resolved.yml": "027c093988a90fcbc01e057582040dce5370f9caff842910c39195ab15908e8f",
+        "config.json": "4d9abadf7b55a8aa7a8200dcaea22e2bddeb457262856fca8f461e08804a1a2c",
+        "continuous.js": "cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8",
+        "k6-summary.log": "18b7d0911802c42b7dc77cf023fa676a94e1ec57aea9108bebfe4213a7635c64",
+        "run.finished.ndjson": "243bc322f9c0cf01cefaef6e6a0ee3bbde37babe38bd9efab99a4530e18f5df1",
+        "run.started.ndjson": "6c89c117c76f818c5f2ffbf71e2cdab8e900590c927f68ddf42baa9a65147fa2"
+      },
+      "source_metadata_utf8": {
+        "config.json": "{\"scenario\":\"healthy_variable\",\"duration_s\":3600,\"image\":\"grafana/k6:1.8.2\",\"image_id\":\"sha256:00fdcebafbc86cb0137d429529b1caa401a02e09025f02fc74866fa6e2b004d8\",\"script_sha256\":\"cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8\",\"compose_sha256\":\"027c093988a90fcbc01e057582040dce5370f9caff842910c39195ab15908e8f\"}\n",
+        "run.finished.ndjson": "{\"run_id\":\"18347870-4627-4202-b27d-618635ca1eca\",\"end_utc\":\"2026-12-29T10:35:46Z\",\"duration_s\":3601,\"status\":\"completed\",\"exit_code\":0}\n",
+        "run.started.ndjson": "{\"run_id\":\"18347870-4627-4202-b27d-618635ca1eca\",\"target_id\":\"s3.lab-api\",\"scenario\":\"healthy_variable\",\"start_utc\":\"2026-12-29T09:35:45Z\",\"status\":\"running\",\"config_hash\":\"4d9abadf7b55a8aa7a8200dcaea22e2bddeb457262856fca8f461e08804a1a2c\"}\n"
+      },
+      "k6": {
+        "summary_lines": [
+          "checks_total.......: 23429   6.508055/s",
+          "checks_succeeded...: 100.00% 23429 out of 23429",
+          "checks_failed......: 0.00%   0 out of 23429",
+          "http_req_duration..............: avg=961.24µs min=628.69µs med=968.09µs max=1.9ms  p(90)=1.06ms p(95)=1.09ms",
+          "http_req_failed................: 0.00%  0 out of 23429",
+          "http_reqs......................: 23429  6.508055/s",
+          "dropped_iterations.............: 0      0/s",
+          "iterations.....................: 23429  6.508055/s"
+        ],
+        "http_reqs": 23429,
+        "checks_total": 23429,
+        "iterations": 23429,
+        "dropped_iterations": 0,
+        "http_req_failed_pct": 0.0,
+        "http_req_failed_count": 0
+      },
+      "stable_double_read": true,
+      "target_id": "s3.lab-api",
+      "scenario": "healthy_variable",
+      "start_utc": "2026-12-29T09:35:45Z",
+      "end_utc": "2026-12-29T10:35:46Z",
+      "config_hash": "4d9abadf7b55a8aa7a8200dcaea22e2bddeb457262856fca8f461e08804a1a2c",
+      "config_verification": "startup_snapshot_and_script_compose_fingerprints_match",
+      "profile": "lab_api",
+      "qualification_windows": {
+        "cohort": "new17",
+        "target": "s3.lab-api",
+        "id": "18347870-4627-4202-b27d-618635ca1eca",
+        "expected": 59,
+        "valid": 59,
+        "partial": 0,
+        "missing": 0,
+        "absent": 0,
+        "complete_host": 0
+      },
+      "postgres_status_at_snapshot": "absent",
+      "known_same_target_overlap_ids": [],
+      "approval_status": "pending_M2_M3",
+      "qualified": false,
+      "dataset_partition": null
+    },
+    {
+      "run_id": "f8630529-9c49-45c4-af18-5ba01ae98145",
+      "artifacts_sha256": {
+        "compose.resolved.yml": "28b097f1f4c6ba5f9c27cfeef6ffcfde176f6ce43f7caab1c41481b8e1b32391",
+        "config.json": "184dbba7568789ee79fa46ee3b4572a0ff5fcf4a2b7cdc5d90e7ef3cc2acfc3a",
+        "continuous.js": "cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8",
+        "k6-summary.log": "42f0375e3969458b0d90f2d09a50138c6c3b2907fdb061fbdec1bc331e73bb90",
+        "run.finished.ndjson": "8bcb7d56cdb97aac34ff2698780e1ad4eadf790ee43204fe7694411d0397c190",
+        "run.started.ndjson": "461b8744f0a8ec87e1f1014d094d6b82ebcdfc2245fb68824c26b8b30f2d4cdf"
+      },
+      "source_metadata_utf8": {
+        "config.json": "{\"scenario\":\"healthy_variable\",\"duration_s\":3600,\"image\":\"grafana/k6:1.8.2\",\"image_id\":\"sha256:00fdcebafbc86cb0137d429529b1caa401a02e09025f02fc74866fa6e2b004d8\",\"script_sha256\":\"cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8\",\"compose_sha256\":\"28b097f1f4c6ba5f9c27cfeef6ffcfde176f6ce43f7caab1c41481b8e1b32391\"}\n",
+        "run.finished.ndjson": "{\"run_id\":\"f8630529-9c49-45c4-af18-5ba01ae98145\",\"end_utc\":\"2026-12-29T11:35:53Z\",\"duration_s\":3601,\"status\":\"completed\",\"exit_code\":0}\n",
+        "run.started.ndjson": "{\"run_id\":\"f8630529-9c49-45c4-af18-5ba01ae98145\",\"target_id\":\"s3.lab-api\",\"scenario\":\"healthy_variable\",\"start_utc\":\"2026-12-29T10:35:52Z\",\"status\":\"running\",\"config_hash\":\"184dbba7568789ee79fa46ee3b4572a0ff5fcf4a2b7cdc5d90e7ef3cc2acfc3a\"}\n"
+      },
+      "k6": {
+        "summary_lines": [
+          "checks_total.......: 23430   6.50833/s",
+          "checks_succeeded...: 100.00% 23430 out of 23430",
+          "checks_failed......: 0.00%   0 out of 23430",
+          "http_req_duration..............: avg=960.93µs min=587.08µs med=966.93µs max=4.32ms p(90)=1.06ms p(95)=1.09ms",
+          "http_req_failed................: 0.00%  0 out of 23430",
+          "http_reqs......................: 23430  6.50833/s",
+          "dropped_iterations.............: 0      0/s",
+          "iterations.....................: 23430  6.50833/s"
+        ],
+        "http_reqs": 23430,
+        "checks_total": 23430,
+        "iterations": 23430,
+        "dropped_iterations": 0,
+        "http_req_failed_pct": 0.0,
+        "http_req_failed_count": 0
+      },
+      "stable_double_read": true,
+      "target_id": "s3.lab-api",
+      "scenario": "healthy_variable",
+      "start_utc": "2026-12-29T10:35:52Z",
+      "end_utc": "2026-12-29T11:35:53Z",
+      "config_hash": "184dbba7568789ee79fa46ee3b4572a0ff5fcf4a2b7cdc5d90e7ef3cc2acfc3a",
+      "config_verification": "startup_snapshot_and_script_compose_fingerprints_match",
+      "profile": "lab_api",
+      "qualification_windows": {
+        "cohort": "new17",
+        "target": "s3.lab-api",
+        "id": "f8630529-9c49-45c4-af18-5ba01ae98145",
+        "expected": 59,
+        "valid": 59,
+        "partial": 0,
+        "missing": 0,
+        "absent": 0,
+        "complete_host": 0
+      },
+      "postgres_status_at_snapshot": "absent",
+      "known_same_target_overlap_ids": [],
+      "approval_status": "pending_M2_M3",
+      "qualified": false,
+      "dataset_partition": null
+    },
+    {
+      "run_id": "ebdb9b3e-0eed-4be9-b5f3-31f23255f780",
+      "artifacts_sha256": {
+        "compose.resolved.yml": "7b9b9042a0060a8b48a51aff87752fb5032a03952f95025911ab04c3b3758516",
+        "config.json": "3a2201f27b04cd17d1593bc88eddb170b1ecff57fc2547b7ad4604f2df7b8081",
+        "continuous.js": "cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8",
+        "k6-summary.log": "4efd81cdb32ad330028405ad93fd8ba040cfeef9c4465a221b039211554da6a8",
+        "run.finished.ndjson": "24b1a180ec120eca030e726654294a5d1f548080c272af3f2f3ac9099c5e11fb",
+        "run.started.ndjson": "64efbef89c6262428b12d2b2b08f624c2dc586af79fd2d98bdedc74085cada97"
+      },
+      "source_metadata_utf8": {
+        "config.json": "{\"scenario\":\"healthy_variable\",\"duration_s\":3600,\"image\":\"grafana/k6:1.8.2\",\"image_id\":\"sha256:00fdcebafbc86cb0137d429529b1caa401a02e09025f02fc74866fa6e2b004d8\",\"script_sha256\":\"cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8\",\"compose_sha256\":\"7b9b9042a0060a8b48a51aff87752fb5032a03952f95025911ab04c3b3758516\"}\n",
+        "run.finished.ndjson": "{\"run_id\":\"ebdb9b3e-0eed-4be9-b5f3-31f23255f780\",\"end_utc\":\"2026-12-29T12:35:59Z\",\"duration_s\":3601,\"status\":\"completed\",\"exit_code\":0}\n",
+        "run.started.ndjson": "{\"run_id\":\"ebdb9b3e-0eed-4be9-b5f3-31f23255f780\",\"target_id\":\"s3.lab-api\",\"scenario\":\"healthy_variable\",\"start_utc\":\"2026-12-29T11:35:58Z\",\"status\":\"running\",\"config_hash\":\"3a2201f27b04cd17d1593bc88eddb170b1ecff57fc2547b7ad4604f2df7b8081\"}\n"
+      },
+      "k6": {
+        "summary_lines": [
+          "checks_total.......: 23429   6.508055/s",
+          "checks_succeeded...: 100.00% 23429 out of 23429",
+          "checks_failed......: 0.00%   0 out of 23429",
+          "http_req_duration..............: avg=965.48µs min=602.51µs med=972.64µs max=2.7ms  p(90)=1.06ms p(95)=1.09ms",
+          "http_req_failed................: 0.00%  0 out of 23429",
+          "http_reqs......................: 23429  6.508055/s",
+          "dropped_iterations.............: 0      0/s",
+          "iterations.....................: 23429  6.508055/s"
+        ],
+        "http_reqs": 23429,
+        "checks_total": 23429,
+        "iterations": 23429,
+        "dropped_iterations": 0,
+        "http_req_failed_pct": 0.0,
+        "http_req_failed_count": 0
+      },
+      "stable_double_read": true,
+      "target_id": "s3.lab-api",
+      "scenario": "healthy_variable",
+      "start_utc": "2026-12-29T11:35:58Z",
+      "end_utc": "2026-12-29T12:35:59Z",
+      "config_hash": "3a2201f27b04cd17d1593bc88eddb170b1ecff57fc2547b7ad4604f2df7b8081",
+      "config_verification": "startup_snapshot_and_script_compose_fingerprints_match",
+      "profile": "lab_api",
+      "qualification_windows": {
+        "cohort": "new17",
+        "target": "s3.lab-api",
+        "id": "ebdb9b3e-0eed-4be9-b5f3-31f23255f780",
+        "expected": 59,
+        "valid": 59,
+        "partial": 0,
+        "missing": 0,
+        "absent": 0,
+        "complete_host": 0
+      },
+      "postgres_status_at_snapshot": "absent",
+      "known_same_target_overlap_ids": [],
+      "approval_status": "pending_M2_M3",
+      "qualified": false,
+      "dataset_partition": null
+    },
+    {
+      "run_id": "6d1fe8c9-8464-472a-a78a-c42a191e430f",
+      "artifacts_sha256": {
+        "compose.resolved.yml": "a247f17756718b17ccdb43e8abeb9838ad8ed41ddb2f9d4a332914cdfe4deb60",
+        "config.json": "084ffefe570c134497b025272c0ee8d7910b7015c896dd7f555f91f52f9441de",
+        "continuous.js": "cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8",
+        "k6-summary.log": "753a635d35cba4e8db434835d68ed759b9918a9362d00363fe219c42e4afb129",
+        "run.finished.ndjson": "4fb04ae1b5f5e9a2257ca341c76830b4fb961b0f22c443acbe4b654aa44ad029",
+        "run.started.ndjson": "8d805798e650c8a3551d4efb9a277c2239e889404b7ff934103c60d002c0eca2"
+      },
+      "source_metadata_utf8": {
+        "config.json": "{\"scenario\":\"healthy_variable\",\"duration_s\":3600,\"image\":\"grafana/k6:1.8.2\",\"image_id\":\"sha256:00fdcebafbc86cb0137d429529b1caa401a02e09025f02fc74866fa6e2b004d8\",\"script_sha256\":\"cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8\",\"compose_sha256\":\"a247f17756718b17ccdb43e8abeb9838ad8ed41ddb2f9d4a332914cdfe4deb60\"}\n",
+        "run.finished.ndjson": "{\"run_id\":\"6d1fe8c9-8464-472a-a78a-c42a191e430f\",\"end_utc\":\"2026-12-29T13:36:06Z\",\"duration_s\":3601,\"status\":\"completed\",\"exit_code\":0}\n",
+        "run.started.ndjson": "{\"run_id\":\"6d1fe8c9-8464-472a-a78a-c42a191e430f\",\"target_id\":\"s3.lab-api\",\"scenario\":\"healthy_variable\",\"start_utc\":\"2026-12-29T12:36:05Z\",\"status\":\"running\",\"config_hash\":\"084ffefe570c134497b025272c0ee8d7910b7015c896dd7f555f91f52f9441de\"}\n"
+      },
+      "k6": {
+        "summary_lines": [
+          "checks_total.......: 23430   6.508329/s",
+          "checks_succeeded...: 100.00% 23430 out of 23430",
+          "checks_failed......: 0.00%   0 out of 23430",
+          "http_req_duration..............: avg=960.13µs min=615.05µs med=967.2µs max=2.26ms p(90)=1.06ms p(95)=1.09ms",
+          "http_req_failed................: 0.00%  0 out of 23430",
+          "http_reqs......................: 23430  6.508329/s",
+          "dropped_iterations.............: 0      0/s",
+          "iterations.....................: 23430  6.508329/s"
+        ],
+        "http_reqs": 23430,
+        "checks_total": 23430,
+        "iterations": 23430,
+        "dropped_iterations": 0,
+        "http_req_failed_pct": 0.0,
+        "http_req_failed_count": 0
+      },
+      "stable_double_read": true,
+      "target_id": "s3.lab-api",
+      "scenario": "healthy_variable",
+      "start_utc": "2026-12-29T12:36:05Z",
+      "end_utc": "2026-12-29T13:36:06Z",
+      "config_hash": "084ffefe570c134497b025272c0ee8d7910b7015c896dd7f555f91f52f9441de",
+      "config_verification": "startup_snapshot_and_script_compose_fingerprints_match",
+      "profile": "lab_api",
+      "qualification_windows": {
+        "cohort": "new17",
+        "target": "s3.lab-api",
+        "id": "6d1fe8c9-8464-472a-a78a-c42a191e430f",
+        "expected": 59,
+        "valid": 59,
+        "partial": 0,
+        "missing": 0,
+        "absent": 0,
+        "complete_host": 0
+      },
+      "postgres_status_at_snapshot": "absent",
+      "known_same_target_overlap_ids": [],
+      "approval_status": "pending_M2_M3",
+      "qualified": false,
+      "dataset_partition": null
+    },
+    {
+      "run_id": "06ec48de-a81c-4bd5-8464-ffc66880b0ac",
+      "artifacts_sha256": {
+        "compose.resolved.yml": "0807d6610711d8f4a862e581712581f7629d06eb2449c86f7291d2e491f2316c",
+        "config.json": "f94e5a48567e7a40e67d27b0886689f8a8c955019d478f081de197017aa3605f",
+        "continuous.js": "cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8",
+        "k6-summary.log": "be5446978927dedab94c44ca3a5277abc3fe701a80734f49a307b172c7df3d9e",
+        "run.finished.ndjson": "4d585238295a7fc273817e7a877dbff04cf14a60d85aab15ad0f28a010c30a13",
+        "run.started.ndjson": "620a62339d7261cc9c4635e07c5801d66d43ba1dbb4e55848288b28902ed3615"
+      },
+      "source_metadata_utf8": {
+        "config.json": "{\"scenario\":\"healthy_variable\",\"duration_s\":3600,\"image\":\"grafana/k6:1.8.2\",\"image_id\":\"sha256:00fdcebafbc86cb0137d429529b1caa401a02e09025f02fc74866fa6e2b004d8\",\"script_sha256\":\"cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8\",\"compose_sha256\":\"0807d6610711d8f4a862e581712581f7629d06eb2449c86f7291d2e491f2316c\"}\n",
+        "run.finished.ndjson": "{\"run_id\":\"06ec48de-a81c-4bd5-8464-ffc66880b0ac\",\"end_utc\":\"2026-12-29T14:36:12Z\",\"duration_s\":3601,\"status\":\"completed\",\"exit_code\":0}\n",
+        "run.started.ndjson": "{\"run_id\":\"06ec48de-a81c-4bd5-8464-ffc66880b0ac\",\"target_id\":\"s3.lab-api\",\"scenario\":\"healthy_variable\",\"start_utc\":\"2026-12-29T13:36:11Z\",\"status\":\"running\",\"config_hash\":\"f94e5a48567e7a40e67d27b0886689f8a8c955019d478f081de197017aa3605f\"}\n"
+      },
+      "k6": {
+        "summary_lines": [
+          "checks_total.......: 23430   6.508329/s",
+          "checks_succeeded...: 100.00% 23430 out of 23430",
+          "checks_failed......: 0.00%   0 out of 23430",
+          "http_req_duration..............: avg=964.37µs min=619.61µs med=971.89µs max=2.72ms p(90)=1.07ms p(95)=1.09ms",
+          "http_req_failed................: 0.00%  0 out of 23430",
+          "http_reqs......................: 23430  6.508329/s",
+          "dropped_iterations.............: 0      0/s",
+          "iterations.....................: 23430  6.508329/s"
+        ],
+        "http_reqs": 23430,
+        "checks_total": 23430,
+        "iterations": 23430,
+        "dropped_iterations": 0,
+        "http_req_failed_pct": 0.0,
+        "http_req_failed_count": 0
+      },
+      "stable_double_read": true,
+      "target_id": "s3.lab-api",
+      "scenario": "healthy_variable",
+      "start_utc": "2026-12-29T13:36:11Z",
+      "end_utc": "2026-12-29T14:36:12Z",
+      "config_hash": "f94e5a48567e7a40e67d27b0886689f8a8c955019d478f081de197017aa3605f",
+      "config_verification": "startup_snapshot_and_script_compose_fingerprints_match",
+      "profile": "lab_api",
+      "qualification_windows": {
+        "cohort": "new17",
+        "target": "s3.lab-api",
+        "id": "06ec48de-a81c-4bd5-8464-ffc66880b0ac",
+        "expected": 59,
+        "valid": 59,
+        "partial": 0,
+        "missing": 0,
+        "absent": 0,
+        "complete_host": 0
+      },
+      "postgres_status_at_snapshot": "absent",
+      "known_same_target_overlap_ids": [],
+      "approval_status": "pending_M2_M3",
+      "qualified": false,
+      "dataset_partition": null
+    },
+    {
+      "run_id": "d0c946bf-21ff-4507-9c58-cf4a737eeaa4",
+      "artifacts_sha256": {
+        "compose.resolved.yml": "4442fa73f2d6099f87007cecee3cdd53527843b3c2d78e8b2a16a96194d09c3f",
+        "config.json": "a87dec7d4d6e6c071d16937a088bfe1c61dcb8f1718abbeac751b6da01d2516a",
+        "continuous.js": "cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8",
+        "k6-summary.log": "4c03bdc123698be62dd9b72b1a2dcea3fdab7a974eaada02f2afe705d608ebb0",
+        "run.finished.ndjson": "9ef41a73916073281af535441efde1ac3f2b783cb872bfc783e8870249b8be1b",
+        "run.started.ndjson": "7f716e07c4526ada29bbae993f6b9208a54cb67c0d202201f129ddb1dbe1309f"
+      },
+      "source_metadata_utf8": {
+        "config.json": "{\"scenario\":\"healthy_variable\",\"duration_s\":3600,\"image\":\"grafana/k6:1.8.2\",\"image_id\":\"sha256:00fdcebafbc86cb0137d429529b1caa401a02e09025f02fc74866fa6e2b004d8\",\"script_sha256\":\"cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8\",\"compose_sha256\":\"4442fa73f2d6099f87007cecee3cdd53527843b3c2d78e8b2a16a96194d09c3f\"}\n",
+        "run.finished.ndjson": "{\"run_id\":\"d0c946bf-21ff-4507-9c58-cf4a737eeaa4\",\"end_utc\":\"2026-12-29T15:36:19Z\",\"duration_s\":3601,\"status\":\"completed\",\"exit_code\":0}\n",
+        "run.started.ndjson": "{\"run_id\":\"d0c946bf-21ff-4507-9c58-cf4a737eeaa4\",\"target_id\":\"s3.lab-api\",\"scenario\":\"healthy_variable\",\"start_utc\":\"2026-12-29T14:36:18Z\",\"status\":\"running\",\"config_hash\":\"a87dec7d4d6e6c071d16937a088bfe1c61dcb8f1718abbeac751b6da01d2516a\"}\n"
+      },
+      "k6": {
+        "summary_lines": [
+          "checks_total.......: 23430   6.508329/s",
+          "checks_succeeded...: 100.00% 23430 out of 23430",
+          "checks_failed......: 0.00%   0 out of 23430",
+          "http_req_duration..............: avg=965.2µs min=613.64µs med=971.94µs max=2.16ms p(90)=1.07ms p(95)=1.1ms",
+          "http_req_failed................: 0.00%  0 out of 23430",
+          "http_reqs......................: 23430  6.508329/s",
+          "dropped_iterations.............: 0      0/s",
+          "iterations.....................: 23430  6.508329/s"
+        ],
+        "http_reqs": 23430,
+        "checks_total": 23430,
+        "iterations": 23430,
+        "dropped_iterations": 0,
+        "http_req_failed_pct": 0.0,
+        "http_req_failed_count": 0
+      },
+      "stable_double_read": true,
+      "target_id": "s3.lab-api",
+      "scenario": "healthy_variable",
+      "start_utc": "2026-12-29T14:36:18Z",
+      "end_utc": "2026-12-29T15:36:19Z",
+      "config_hash": "a87dec7d4d6e6c071d16937a088bfe1c61dcb8f1718abbeac751b6da01d2516a",
+      "config_verification": "startup_snapshot_and_script_compose_fingerprints_match",
+      "profile": "lab_api",
+      "qualification_windows": {
+        "cohort": "new17",
+        "target": "s3.lab-api",
+        "id": "d0c946bf-21ff-4507-9c58-cf4a737eeaa4",
+        "expected": 59,
+        "valid": 59,
+        "partial": 0,
+        "missing": 0,
+        "absent": 0,
+        "complete_host": 0
+      },
+      "postgres_status_at_snapshot": "absent",
+      "known_same_target_overlap_ids": [],
+      "approval_status": "pending_M2_M3",
+      "qualified": false,
+      "dataset_partition": null
+    },
+    {
+      "run_id": "fb1d2c4b-6d78-4b01-af2f-9eb537a70e93",
+      "artifacts_sha256": {
+        "compose.resolved.yml": "d0ac2766ad060558fcbcc9d7205c11eebfbbe43294666443dff72f4a3cdba012",
+        "config.json": "21ca7715b6cac12b95dc453b27c3414f958987cd65c239684a73d44a66af7969",
+        "continuous.js": "cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8",
+        "k6-summary.log": "0aa1d8d855a8d9e317753ca58c4cc7955b680e209b2863ca790f00318eec5efe",
+        "run.finished.ndjson": "210c987cddb505b858f62ab447f3791a4f7d5cd28a59af729376e86c3b5d05aa",
+        "run.started.ndjson": "99a1974dfb82a78786e3454d00db8aa39523d6b0e8f12968f5488c9c813790af"
+      },
+      "source_metadata_utf8": {
+        "config.json": "{\"scenario\":\"healthy_variable\",\"duration_s\":3600,\"image\":\"grafana/k6:1.8.2\",\"image_id\":\"sha256:00fdcebafbc86cb0137d429529b1caa401a02e09025f02fc74866fa6e2b004d8\",\"script_sha256\":\"cb6b5fd51137fb7011b8beb098ed90b651e50207d1e751c2f87f7ad41c8adfa8\",\"compose_sha256\":\"d0ac2766ad060558fcbcc9d7205c11eebfbbe43294666443dff72f4a3cdba012\"}\n",
+        "run.finished.ndjson": "{\"run_id\":\"fb1d2c4b-6d78-4b01-af2f-9eb537a70e93\",\"end_utc\":\"2026-12-29T16:36:25Z\",\"duration_s\":3601,\"status\":\"completed\",\"exit_code\":0}\n",
+        "run.started.ndjson": "{\"run_id\":\"fb1d2c4b-6d78-4b01-af2f-9eb537a70e93\",\"target_id\":\"s3.lab-api\",\"scenario\":\"healthy_variable\",\"start_utc\":\"2026-12-29T15:36:24Z\",\"status\":\"running\",\"config_hash\":\"21ca7715b6cac12b95dc453b27c3414f958987cd65c239684a73d44a66af7969\"}\n"
+      },
+      "k6": {
+        "summary_lines": [
+          "checks_total.......: 23429   6.508054/s",
+          "checks_succeeded...: 100.00% 23429 out of 23429",
+          "checks_failed......: 0.00%   0 out of 23429",
+          "http_req_duration..............: avg=962.45µs min=592.3µs med=969.52µs max=2.86ms p(90)=1.06ms p(95)=1.09ms",
+          "http_req_failed................: 0.00%  0 out of 23429",
+          "http_reqs......................: 23429  6.508054/s",
+          "dropped_iterations.............: 0      0/s",
+          "iterations.....................: 23429  6.508054/s"
+        ],
+        "http_reqs": 23429,
+        "checks_total": 23429,
+        "iterations": 23429,
+        "dropped_iterations": 0,
+        "http_req_failed_pct": 0.0,
+        "http_req_failed_count": 0
+      },
+      "stable_double_read": true,
+      "target_id": "s3.lab-api",
+      "scenario": "healthy_variable",
+      "start_utc": "2026-12-29T15:36:24Z",
+      "end_utc": "2026-12-29T16:36:25Z",
+      "config_hash": "21ca7715b6cac12b95dc453b27c3414f958987cd65c239684a73d44a66af7969",
+      "config_verification": "startup_snapshot_and_script_compose_fingerprints_match",
+      "profile": "lab_api",
+      "qualification_windows": {
+        "cohort": "new17",
+        "target": "s3.lab-api",
+        "id": "fb1d2c4b-6d78-4b01-af2f-9eb537a70e93",
+        "expected": 59,
+        "valid": 59,
+        "partial": 0,
+        "missing": 0,
+        "absent": 0,
+        "complete_host": 0
+      },
+      "postgres_status_at_snapshot": "absent",
+      "known_same_target_overlap_ids": [],
+      "approval_status": "pending_M2_M3",
+      "qualified": false,
+      "dataset_partition": null
+    }
+  ]
+}

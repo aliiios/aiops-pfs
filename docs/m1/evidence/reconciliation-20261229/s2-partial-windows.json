@@ -1,0 +1,213 @@
+{
+  "snapshot_utc": "2026-12-29T17:27:45.370088+00:00",
+  "rows": [
+    {
+      "reference_app_uuid": "6682fc3c-581d-4736-9f1a-3e714caae167",
+      "target_id": "s2.host",
+      "window_end": "2026-12-21T22:48:00+00:00",
+      "quality": "partial",
+      "counts": {
+        "cpu_pct": 2,
+        "ram_pct": 4,
+        "disk_pct": 4,
+        "uptime_s": 4,
+        "net_err_ps": 4,
+        "net_rx_Bps": 4,
+        "net_tx_Bps": 4
+      },
+      "null_metrics": []
+    },
+    {
+      "reference_app_uuid": "3687ac9b-1c8d-4fc7-af10-77a9c30f53f1",
+      "target_id": "s2.host",
+      "window_end": "2026-12-21T23:57:00+00:00",
+      "quality": "partial",
+      "counts": {
+        "cpu_pct": 2,
+        "ram_pct": 4,
+        "disk_pct": 4,
+        "uptime_s": 4,
+        "net_err_ps": 4,
+        "net_rx_Bps": 4,
+        "net_tx_Bps": 4
+      },
+      "null_metrics": []
+    },
+    {
+      "reference_app_uuid": "f49accd1-7851-4fda-b800-a277a5de10dd",
+      "target_id": "s2.host",
+      "window_end": "2026-12-22T06:22:00+00:00",
+      "quality": "partial",
+      "counts": {
+        "cpu_pct": 2,
+        "ram_pct": 4,
+        "disk_pct": 4,
+        "uptime_s": 4,
+        "net_err_ps": 4,
+        "net_rx_Bps": 4,
+        "net_tx_Bps": 4
+      },
+      "null_metrics": []
+    },
+    {
+      "reference_app_uuid": "74ddd0cd-10f4-4a1f-98c7-cf401549905a",
+      "target_id": "s2.host",
+      "window_end": "2026-12-22T10:57:00+00:00",
+      "quality": "partial",
+      "counts": {
+        "cpu_pct": 2,
+        "ram_pct": 4,
+        "disk_pct": 4,
+        "uptime_s": 4,
+        "net_err_ps": 4,
+        "net_rx_Bps": 4,
+        "net_tx_Bps": 4
+      },
+      "null_metrics": []
+    },
+    {
+      "reference_app_uuid": "99ead606-37b9-4578-8e66-da2a61018fc5",
+      "target_id": "s2.host",
+      "window_end": "2026-12-22T12:04:00+00:00",
+      "quality": "partial",
+      "counts": {
+        "cpu_pct": 2,
+        "ram_pct": 4,
+        "disk_pct": 4,
+        "uptime_s": 4,
+        "net_err_ps": 4,
+        "net_rx_Bps": 4,
+        "net_tx_Bps": 4
+      },
+      "null_metrics": []
+    },
+    {
+      "reference_app_uuid": "361dc19b-0385-43e9-8e3c-9adc8671d931",
+      "target_id": "s2.host",
+      "window_end": "2026-12-23T02:29:00+00:00",
+      "quality": "partial",
+      "counts": {
+        "cpu_pct": 2,
+        "ram_pct": 4,
+        "disk_pct": 4,
+        "uptime_s": 4,
+        "net_err_ps": 4,
+        "net_rx_Bps": 4,
+        "net_tx_Bps": 4
+      },
+      "null_metrics": []
+    },
+    {
+      "reference_app_uuid": "e399561f-3993-4d54-a349-b0c91579f422",
+      "target_id": "s2.host",
+      "window_end": "2026-12-23T19:42:00+00:00",
+      "quality": "partial",
+      "counts": {
+        "cpu_pct": 2,
+        "ram_pct": 4,
+        "disk_pct": 4,
+        "uptime_s": 4,
+        "net_err_ps": 4,
+        "net_rx_Bps": 4,
+        "net_tx_Bps": 4
+      },
+      "null_metrics": []
+    },
+    {
+      "reference_app_uuid": "0e04a477-6bbc-4738-9772-772a55cba490",
+      "target_id": "s2.host",
+      "window_end": "2026-12-24T06:58:00+00:00",
+      "quality": "partial",
+      "counts": {
+        "cpu_pct": 2,
+        "ram_pct": 4,
+        "disk_pct": 4,
+        "uptime_s": 4,
+        "net_err_ps": 4,
+        "net_rx_Bps": 4,
+        "net_tx_Bps": 4
+      },
+      "null_metrics": []
+    },
+    {
+      "reference_app_uuid": "63905072-444e-46cc-8e33-6c2262e3ab37",
+      "target_id": "s2.host",
+      "window_end": "2026-12-24T21:15:00+00:00",
+      "quality": "partial",
+      "counts": {
+        "cpu_pct": 2,
+        "ram_pct": 4,
+        "disk_pct": 4,
+        "uptime_s": 4,
+        "net_err_ps": 4,
+        "net_rx_Bps": 4,
+        "net_tx_Bps": 4
+      },
+      "null_metrics": []
+    },
+    {
+      "reference_app_uuid": "014b69f5-3ef8-4e54-9b6c-f181c6e95ac4",
+      "target_id": "s2.host",
+      "window_end": "2026-12-25T16:09:00+00:00",
+      "quality": "partial",
+      "counts": {
+        "cpu_pct": 1,
+        "ram_pct": 4,
+        "disk_pct": 4,
+        "uptime_s": 4,
+        "net_err_ps": 4,
+        "net_rx_Bps": 4,
+        "net_tx_Bps": 4
+      },
+      "null_metrics": []
+    },
+    {
+      "reference_app_uuid": "17728c94-a565-4575-85e9-9addcd19b696",
+      "target_id": "s2.host",
+      "window_end": "2026-12-25T18:24:00+00:00",
+      "quality": "partial",
+      "counts": {
+        "cpu_pct": 2,
+        "ram_pct": 4,
+        "disk_pct": 4,
+        "uptime_s": 4,
+        "net_err_ps": 4,
+        "net_rx_Bps": 4,
+        "net_tx_Bps": 4
+      },
+      "null_metrics": []
+    },
+    {
+      "reference_app_uuid": "6f24a280-6daa-45ec-8390-a43177ad9768",
+      "target_id": "s2.host",
+      "window_end": "2026-12-25T22:37:00+00:00",
+      "quality": "partial",
+      "counts": {
+        "cpu_pct": 2,
+        "ram_pct": 4,
+        "disk_pct": 4,
+        "uptime_s": 4,
+        "net_err_ps": 4,
+        "net_rx_Bps": 4,
+        "net_tx_Bps": 4
+      },
+      "null_metrics": []
+    },
+    {
+      "reference_app_uuid": "1e530fc0-3bb7-4323-a601-964e9ad3cfdb",
+      "target_id": "s2.host",
+      "window_end": "2026-12-27T06:10:00+00:00",
+      "quality": "partial",
+      "counts": {
+        "cpu_pct": 2,
+        "ram_pct": 4,
+        "disk_pct": 4,
+        "uptime_s": 4,
+        "net_err_ps": 4,
+        "net_rx_Bps": 4,
+        "net_tx_Bps": 4
+      },
+      "null_metrics": []
+    }
+  ]
+}

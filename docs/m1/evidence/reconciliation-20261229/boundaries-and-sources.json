@@ -1,0 +1,62 @@
+{
+  "base_main_commit": "78acff3b1c0ad0b2da32c67d3163bf3335b86b92",
+  "gap_snapshot_utc": "2026-12-29T17:14:37.459481+00:00",
+  "scope": "fixed 17 run cohort and 146 historical reference intervals; no new experiment inventory audit",
+  "preserved": {
+    "train_end": "2026-12-21T15:00:00Z",
+    "validation_end": "2026-12-26T20:30:00Z",
+    "embargo_s": 660,
+    "held_out_uuids": [
+      "2700cd26-a3c4-4b08-821e-f51d113391e1",
+      "5eb08ed8-d77d-4823-b887-3cb6d3b7fb07",
+      "0cc0105c-8a19-4e34-9480-89b24985d7ba",
+      "4b48f2ad-b56a-4e34-8711-272f8514303b"
+    ],
+    "cf6c_excluded": "88cf4ab0-130c-464b-80b0-e3dc54e69e1e",
+    "m3_heldout_nonuse_confirmation": "pending"
+  },
+  "host_reference_uuid_semantics": "App UUIDs are join keys only; no host run UUID, host config_hash, label, approval or partition is created.",
+  "upstream_files_sha256": {
+    "docs/m1/scenario-evidence/2026-12-27/manifest.json": "39fdcbecf0422ce7c8657c3bf5a1affaaabeddf6fc8ba2525fc091f3b88de464",
+    "docs/m1/scenario-evidence/2026-12-28/manifest.json": "ad099bd0cd0bc7b7ef91d6727b72d00f265a4e027d98005ac3318cf8cca3495b",
+    "docs/m1/evidence/host-healthy-20261228/intervals.csv": "42cdbc15fccb5675ae60d697eb038aa6dd7aec132977c886d82af566a2a21a96",
+    "docs/m1/evidence/host-healthy-20261228/per-run-metric.csv": "9cd84ee2f1a35bbd7300940808084990b9d63403e5298e88ce3109c176757cf6",
+    "docs/m1/evidence/host-healthy-20261228/queries-and-live-rules.json": "a4aad50d18dc3cd857f48cfcfa8b51fad28bfd0cd83b69be6c7e8868da46e591",
+    "docs/m2/evidence/run-qualification-20261227.csv": "31a9ef62dc53ce30ec26f8c1f970f66161af1e22951eae92ad87ab8c201ce254",
+    "contracts/metric.yml": "5705f9fb7db4be9edcabde31feba4f1cc8cf8a1b0179c1cf630a6c5fad393aa8",
+    "monitoring/prometheus/rules/host.yml": "3551a6702891bf4e985462d3ecb02ad6c1fcc4a275fb64c36a773776a3d9cb45",
+    "infra/compose.exporters.yml": "22118d7301ce1f6b36e7818b4c45de781dc72eccd39c5d6a8c2d4d45f9b767d1",
+    "infra/ansible/files/healthy_host.py": "f1ac9da3960079a6cce82744f446d7901e0aa1d5538c9e9a44459479a39c726b",
+    "data/datasets/run_importer.py": "1661c2b40df9a31fb7f86527fd69c0bb2415a56026d854e6f5cd90c122c3a81c",
+    "data/catalog/approvals/cloudlab-20261220.json": "5c1daf136a4c91e00dfe69faa44d2e05b312ecd3351a2094407eae7bac240def"
+  },
+  "reused_m2_sources": {
+    "pr102_head": "432b766df8b1eeb71c2b1557aebe4873cd3fb3f2",
+    "pr103_head": "95de0a60edc72d86945b883a9e402b87c1f90309",
+    "pr103_plan_sha256": "d0bf6c448870c6d2853c1f1ca632cd64809143d75e6209a1d47fc885446a3a0c",
+    "pr103_runs_already_done_at_gap_snapshot": 24
+  },
+  "host_summary": {
+    "s1.host": {
+      "references": 146,
+      "expected": 8618,
+      "valid": 8618,
+      "partial": 0,
+      "references_with_opaque_admin_events": 146
+    },
+    "s2.host": {
+      "references": 146,
+      "expected": 8618,
+      "valid": 8605,
+      "partial": 13,
+      "references_with_opaque_admin_events": 4
+    },
+    "s3.host": {
+      "references": 146,
+      "expected": 8618,
+      "valid": 8618,
+      "partial": 0,
+      "references_with_opaque_admin_events": 12
+    }
+  }
+}

@@ -32,6 +32,11 @@ UTC intervals; this PR performs no new server operation.
 
 ## Validation evidence and acceptance ledger
 
+The [29 December evidence reconciliation](evidence-reconciliation-20261229.md)
+adds a fixed 17-run healthy increment, retrospective host qualification limits
+and the legacy node2 UUID disposition. It preserves the historical ledger below;
+no run approval, import or dataset reassignment is implied.
+
 | Scope | Verified or implemented | Still pending |
 |---|---|---|
 | Baseline / exporters / canonical rules | Merged inventory, Compose/Ansible and seven host plus five lab recordings; [RAM run](ram-pressure.md) has live scrape and resource evidence | Initial 19 December storage/Ansible screenshots mentioned in Issue #9 are not published here; no replacement cold boot was performed |
