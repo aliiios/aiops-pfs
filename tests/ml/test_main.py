@@ -184,3 +184,91 @@ def test_invalid_window_parsing(value):
 
     with pytest.raises(argparse.ArgumentTypeError):
         parse_window_end(value)
+
+
+def test_registry_mode(runtime, monkeypatch, tmp_path):
+    from ml.src.model_registry import ModelRegistry
+
+    registry_path = tmp_path / "registry.json"
+
+    models = ModelRegistry(
+        mad_models={("s3.host", "cpu_pct"): MagicMock()},
+        if_models={
+            "host": MagicMock(),
+            "lab_api": MagicMock(),
+        },
+    )
+
+    loader = MagicMock(return_value=models)
+
+    monkeypatch.setattr(
+        "ml.src.main.load_model_registry",
+        loader,
+    )
+
+    assert (
+        main(
+            [
+                "--model-registry",
+                str(registry_path),
+                "--once",
+                "--replay-minutes",
+                "1",
+            ]
+        )
+        == 0
+    )
+
+    loader.assert_called_once_with(registry_path)
+    runtime.assert_called_once()
+
+    engine = runtime.call_args.args[1]
+
+    assert engine.mad_models == models.mad_models
+    assert engine.if_models == models.if_models
+
+
+def test_runtime_modes_mutually_exclusive(runtime):
+    with pytest.raises(SystemExit) as exc:
+        main(
+            [
+                "--provisional",
+                "--model-registry",
+                "registry.json",
+                "--once",
+            ]
+        )
+
+    assert exc.value.code == 2
+    runtime.assert_not_called()
+
+
+def test_missing_registry_fails_closed(runtime, tmp_path):
+    with pytest.raises(SystemExit) as exc:
+        main(
+            [
+                "--model-registry",
+                str(tmp_path / "missing.json"),
+                "--once",
+            ]
+        )
+
+    assert exc.value.code == 2
+    runtime.assert_not_called()
+
+
+def test_invalid_registry_fails_closed(runtime, tmp_path):
+    path = tmp_path / "registry.json"
+    path.write_text("{}")
+
+    with pytest.raises(SystemExit) as exc:
+        main(
+            [
+                "--model-registry",
+                str(path),
+                "--once",
+            ]
+        )
+
+    assert exc.value.code == 2
+    runtime.assert_not_called()

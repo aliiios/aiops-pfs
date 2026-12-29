@@ -166,3 +166,48 @@ Provisional M4 method priorities:
 
 Only available, valid results from enabled methods are eligible.
 Final method selection depends on real-data evaluation.
+
+
+## Versioned trained-model runtime
+
+The worker supports two mutually exclusive runtime modes:
+
+- `--provisional`: static thresholds and disk forecasting only.
+- `--model-registry PATH`: static thresholds, disk forecasting,
+  registered MAD baselines and Isolation Forest models.
+
+The model registry uses schema version 1 and contains:
+
+- `mad_models`: target, metric, model version, threshold,
+  fitted center, MAD, sample count, status and dataset provenance.
+- `isolation_forest_models`: profile, relative artifact path,
+  relative manifest path and pinned `manifest_sha256`.
+
+Both host and lab_api Isolation Forest profiles are required.
+At least one usable MAD model must be registered.
+
+The loader validates model status, dataset provenance, feature order,
+artifact SHA-256, manifest SHA-256, fitted preprocessing,
+fitted estimator and dependency compatibility.
+
+Invalid model registries prevent worker startup. There is no silent
+fallback to provisional mode.
+
+Only trusted model directories and artifacts must be used.
+Group- or world-writable registry and model paths are rejected.
+Mount model directories read-only during deployment.
+
+SHA-256 detects corruption and changes relative to trusted metadata;
+it does not establish artifact authenticity independently.
+Joblib deserialization can execute code, so never load untrusted artifacts.
+
+MAD thresholds must be strictly positive. Isolation Forest thresholds
+may be negative because the score convention is -decision_function.
+
+Both profiles are mandatory for the final release.
+Partial-profile deployment is outside the current release scope.
+A cloudlab_validated status is a release declaration, not independent
+proof of scientific model performance.
+
+The final CloudLab deployment requires models trained and evaluated
+on the approved real datasets.
