@@ -612,3 +612,265 @@ def test_frozen_candidate_scientific_report(training, validation, tmp_path):
     assert report["anomalies"]["method_specific"]["static"]["tp"] == 2
 
     json.dumps(report, allow_nan=False)
+
+
+@pytest.fixture
+def promotion_case(training, validation, tmp_path):
+    import json
+
+    from ml.eval.freeze_cloudlab_selection import build_selection
+    from ml.src.model_artifacts import file_sha256
+    from ml.train.prepare_cloudlab_release import publish_candidate
+    from ml.train.promote_cloudlab_release import CONFIG_DIR
+
+    tmp_path.chmod(0o700)
+
+    fitted = fit_cloudlab_training(training)
+    calibrated = calibrate_cloudlab_models(fitted, validation)
+
+    provenance = {
+        "dataset_version": "promotion-test-fixture",
+        "dataset_manifest_sha256": "a" * 64,
+        "source_commit": "b" * 40,
+        "baseline_config_sha256": file_sha256(CONFIG_DIR / "baselines.json"),
+        "forecast_config_sha256": file_sha256(CONFIG_DIR / "forecast.json"),
+    }
+
+    candidate = tmp_path / "candidate"
+
+    publish_candidate(
+        candidate,
+        "promotion-test-v1",
+        fitted,
+        calibrated,
+        provenance,
+    )
+
+    candidate_path = candidate / "candidate-registry.json"
+
+    identity = {
+        "dataset_version": provenance["dataset_version"],
+        "dataset_manifest_sha256": provenance["dataset_manifest_sha256"],
+        "candidate_registry_sha256": file_sha256(candidate_path),
+        "baseline_config_sha256": provenance["baseline_config_sha256"],
+        "forecast_config_sha256": provenance["forecast_config_sha256"],
+    }
+
+    metrics = {
+        "coverage": 1.0,
+        "tp": 4,
+        "tn": 10,
+        "fp": 0,
+        "fn": 0,
+    }
+
+    report = {
+        **identity,
+        "partition": "validation",
+        "evaluation": {
+            "by_profile": {
+                profile: {
+                    "method_specific": {
+                        "isolation_forest": metrics,
+                    },
+                }
+                for profile in ("host", "lab_api")
+            },
+            "disk_forecasting": {
+                "linear": {
+                    "forecast_metrics": {
+                        "evaluated": 10,
+                    },
+                },
+            },
+        },
+    }
+
+    validation_path = tmp_path / "validation.json"
+    validation_path.write_text(json.dumps(report))
+
+    selection_path = tmp_path / "selection.json"
+
+    selection = build_selection(
+        validation_path,
+        "isolation_forest",
+        "isolation_forest",
+        "linear",
+    )
+
+    selection_path.write_text(json.dumps(selection))
+
+    test_path = tmp_path / "test.json"
+
+    test_path.write_text(
+        json.dumps(
+            {
+                **report,
+                "partition": "test",
+                "selected_methods": selection["selected_methods"],
+                "selection_sha256": file_sha256(selection_path),
+                "validation_report_sha256": file_sha256(validation_path),
+            }
+        )
+    )
+
+    approval_path = tmp_path / "approval.json"
+
+    approval_path.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "status": "approved_for_release",
+                "approved_by": "unit-test-reviewer",
+                "evidence_ref": "unit-test-only",
+                **identity,
+                "selection_sha256": file_sha256(selection_path),
+                "validation_report_sha256": file_sha256(validation_path),
+                "test_report_sha256": file_sha256(test_path),
+            }
+        )
+    )
+
+    return {
+        "candidate_path": candidate_path,
+        "candidate_sha256": file_sha256(candidate_path),
+        "selection_path": selection_path,
+        "selection_sha256": file_sha256(selection_path),
+        "validation_path": validation_path,
+        "test_path": test_path,
+        "approval_path": approval_path,
+        "approval_sha256": file_sha256(approval_path),
+        "output": tmp_path / "release",
+    }
+
+
+def test_promotion_preserves_models(promotion_case):
+    import json
+
+    from ml.src.model_artifacts import file_sha256
+    from ml.src.model_registry import load_model_registry
+    from ml.train.promote_cloudlab_release import promote_release
+
+    candidate = promotion_case["candidate_path"]
+
+    original = {
+        path.name: file_sha256(path)
+        for path in candidate.parent.iterdir()
+        if path.is_file()
+    }
+
+    output = promote_release(**promotion_case)
+
+    raw = json.loads((output / "registry.json").read_text())
+
+    assert raw["status"] == "cloudlab_validated"
+
+    for entry in raw["isolation_forest_models"]:
+        artifact = entry["artifact"]
+        manifest_path = output / entry["manifest"]
+
+        assert file_sha256(output / artifact) == original[artifact]
+
+        manifest = json.loads(manifest_path.read_text())
+
+        assert manifest["status"] == "cloudlab_validated"
+        assert manifest["sha256"] == original[artifact]
+        assert file_sha256(manifest_path) == entry["manifest_sha256"]
+
+    registry = load_model_registry(output / "registry.json")
+
+    assert set(registry.if_models) == {"host", "lab_api"}
+    assert len(registry.mad_models) == 2
+
+    for name, digest in original.items():
+        assert file_sha256(candidate.parent / name) == digest
+
+    for source, name in (
+        ("selection_path", "selection.json"),
+        ("validation_path", "validation.json"),
+        ("test_path", "test.json"),
+        ("approval_path", "approval.json"),
+    ):
+        assert file_sha256(output / name) == file_sha256(promotion_case[source])
+
+    assert output.stat().st_mode & 0o777 == 0o700
+
+    for path in output.iterdir():
+        assert path.stat().st_mode & 0o777 == 0o600
+
+
+def test_promotion_cannot_overwrite(promotion_case):
+    from ml.src.model_artifacts import file_sha256
+    from ml.train.promote_cloudlab_release import promote_release
+
+    output = promote_release(**promotion_case)
+    original = file_sha256(output / "registry.json")
+
+    with pytest.raises(FileExistsError):
+        promote_release(**promotion_case)
+
+    assert file_sha256(output / "registry.json") == original
+
+
+def test_promotion_rejects_corrupted_artifact(promotion_case):
+    from ml.train.promote_cloudlab_release import promote_release
+
+    artifact = promotion_case["candidate_path"].parent / "host.joblib"
+
+    with artifact.open("ab") as file:
+        file.write(b"corrupted")
+
+    with pytest.raises(ValueError, match="SHA-256"):
+        promote_release(**promotion_case)
+
+    assert not promotion_case["output"].exists()
+
+
+def test_promotion_rejects_modified_test_report(promotion_case):
+    from ml.train.promote_cloudlab_release import promote_release
+
+    path = promotion_case["test_path"]
+    path.write_text(path.read_text() + "\n")
+
+    with pytest.raises(ValueError, match="Approval evidence mismatch"):
+        promote_release(**promotion_case)
+
+    assert not promotion_case["output"].exists()
+
+
+def test_promotion_requires_explicit_approval(promotion_case):
+    import json
+
+    from ml.src.model_artifacts import file_sha256
+    from ml.train.promote_cloudlab_release import promote_release
+
+    path = promotion_case["approval_path"]
+    approval = json.loads(path.read_text())
+    approval["status"] = "pending"
+
+    path.write_text(json.dumps(approval))
+    promotion_case["approval_sha256"] = file_sha256(path)
+
+    with pytest.raises(ValueError, match="Explicit release approval"):
+        promote_release(**promotion_case)
+
+    assert not promotion_case["output"].exists()
+
+
+def test_promotion_cleans_failed_publication(promotion_case, monkeypatch):
+    from ml.train.promote_cloudlab_release import promote_release
+
+    def fail(_path):
+        raise RuntimeError("Simulated registry validation failure")
+
+    monkeypatch.setattr(
+        "ml.train.promote_cloudlab_release.load_model_registry",
+        fail,
+    )
+
+    with pytest.raises(RuntimeError, match="Simulated registry"):
+        promote_release(**promotion_case)
+
+    assert not promotion_case["output"].exists()
+
+    assert not list(promotion_case["output"].parent.glob(".ml-release-*"))
