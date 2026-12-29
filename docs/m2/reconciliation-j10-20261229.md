@@ -10,8 +10,8 @@ Le vérificateur de la PR et les 16 sommes du dossier passent. Le
 snapshot SQL M1 de 17:14:37 UTC constate 0/17 UUID, 1 003/1 003
 fenêtres ETL valides et les 24 UUID précédents en `done` avec hash
 concordant. Les résumés k6 associés totalisent 398 301 requêtes sans
-échec. L’accès SSH M2 est bloqué par l’authentification publickey.
-La présence SQL courante et les 102 fichiers sur S3 restent à recontrôler.
+échec. Le relevé initial était limité aux archives par l’accès SSH. Les
+contrôles live et le résultat de l’import figurent ci-dessous.
 
 1. Avec accès SSH restauré, relire en lecture seule les 17 UUID sous
    `/srv/aiops/data/runs`. Vérifier les 102 empreintes, la cible,
@@ -89,9 +89,9 @@ pour le développement avant la remise du manifest épinglé à #97.
 12 cibles UP, 19 règles d’enregistrement saines, trois alertes M4,
 conteneur et TSDB inchangés. Cela établit le déploiement observé de
 #82/#88 à cette heure. Les 64 mesures de jauge (p95 0 s) appartiennent
-au créneau suivant le reload, distinct des runs documentés. L’état
-courant du sender #77, des collecteurs et des cgroups reste à mesurer
-avec accès SSH. Les fusions seules ne prouvent pas leur déploiement.
+au créneau suivant le reload, distinct des runs documentés. Le contrôle à 19:31 UTC confirme le scrape ETL et les sept règles
+de santé. #77 reste sans sender, worker, relais, inbox ou timers actifs.
+Les collecteurs et cgroups host restent hors de cette vérification. Les fusions seules ne prouvent pas leur déploiement.
 
 Pour #16, #102 est relue par M1/M3/M4 et fusionnée. Le parcours de
 démonstration en mode preuves a été contrôlé localement le 29 décembre.
@@ -103,3 +103,13 @@ huit empreintes SQL restaurées), le
 La [restauration hors site](evidence/restore-offsite-20261226T210000Z-1846003.json)
 fournit le RPO de 1 315,519 s et le RTO de 10 s. Le parcours est prêt
 pour la remise. La présentation collective et son reçu restent à consigner.
+
+
+## Import factuel autorisé à 19:32 UTC
+
+Le [reçu](evidence/import-17-s1-20261229.json) fixe le SHA-256 du
+manifest et le backup répliqué. Le lot est passé de 0/17 UUID à 17/17
+`done` avec zéro conflit et 17 inchangés au rejeu. Les 24 UUID déjà
+traités restent concordants. Aucun de ces 17 UUID n’a reçu d’approbation
+ML ni d’affectation. La version candidate S2 a été chargée en lecture
+avec le head courant de #97. Aucun entraînement ni gel J10.

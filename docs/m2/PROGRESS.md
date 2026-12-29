@@ -1,5 +1,32 @@
 # PFS AIOps M2 — suivi de conformité Niveau 1
 
+## Vérifications CloudLab et import autorisé #104 — 29 décembre 19:32 UTC
+
+- Lecture live de #82/#88 : 12 cibles sur 12 UP, scrape `etl:9108`
+  frais, sept règles `aiops-health` et trois règles M4 saines.
+  Échantillon ETL : lag 0 s et stale 0. Pour #77, sender, worker,
+  relais, timers, inbox et marqueur de génération restent absents.
+- Candidat S2 : sommes vérifiées puis chargement par le code exact
+  de #97 `5187164`, sur une copie privée. Manifest
+  `356711682ae6ac1c5bac8b56ea7ebc3be984ccacad43c1c9df2f38118f2d403d`,
+  train 10, validation 59, test 8, profil `lab_api`. Aucun
+  entraînement ni évaluation.
+  [Relevé](evidence/cloudlab-m2-followup-20261229.json).
+- 102/102 empreintes S3 et 51/51 fichiers du snapshot. Le parseur
+  et le dry-run d’import acceptent les 17 runs. SQL READ ONLY :
+  0/17 UUID, 24/24 du lot précédent conformes, zéro import actif.
+  Backup `aiops-20261229T190000Z-2952984` vérifié sur S1 et S2.
+- Sous verrou NOWAIT, 17 insertions, zéro update, zéro conflit.
+  Rejeu après commit : 17 inchangés, zéro insertion/update et
+  lignes hors lot inchangées. L’affichage final local a échoué
+  après les deux commits. Un contrôle SQL indépendant a confirmé
+  17/17 en `done`, 219 done et 5 aborted au total, CF6C absent
+  et catalogue inchangé.
+  [Reçu](evidence/import-17-s1-20261229.json).
+- #103 et #106 sont ouvertes sur leurs heads existants, CI 5/5.
+  Aucun service ou timer modifié. Aucun ajout au catalogue,
+  aucune nouvelle version dataset ni affectation de partition.
+
 ## Suivi du 29 décembre 2026
 
 - #102 fusionnée à `e5ca634` sur `432b766`, revues M1/M3/M4 et 5/5.
