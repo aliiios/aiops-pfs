@@ -1,0 +1,289 @@
+{
+  "observed_utc": "2026-12-28T18:26:44.215886+00:00",
+  "first_db_snapshot": {
+    "observed_utc": "2026-12-28T18:26:44.215886+00:00",
+    "features": {
+      "rows": 46244,
+      "unique_keys": 46244
+    },
+    "cursors": [
+      {
+        "source": "incident_worker",
+        "committed_until": "2026-12-28T18:23:00+00:00",
+        "updated_at": "2026-12-28T18:26:10.858206+00:00"
+      },
+      {
+        "source": "prometheus",
+        "committed_until": "2026-12-28T18:26:00+00:00",
+        "updated_at": "2026-12-28T18:26:18.061389+00:00"
+      }
+    ],
+    "run_counts": {
+      "aborted": 5,
+      "done": 178
+    },
+    "cf6c": 0
+  },
+  "second_db_snapshot": {
+    "observed_utc": "2026-12-28T18:27:31.001627+00:00",
+    "cursors": [
+      {
+        "source": "incident_worker",
+        "committed_until": "2026-12-28T18:24:00+00:00",
+        "updated_at": "2026-12-28T18:27:10.979824+00:00"
+      },
+      {
+        "source": "prometheus",
+        "committed_until": "2026-12-28T18:27:00+00:00",
+        "updated_at": "2026-12-28T18:27:18.061752+00:00"
+      }
+    ],
+    "counts": {
+      "rows": 46248,
+      "unique_keys": 46248
+    }
+  },
+  "live_s1": {
+    "observed_utc": "2026-12-28T18:25:47.957536+00:00",
+    "active_targets": 11,
+    "etl_targets": [],
+    "rule_groups": {
+      "aiops-host": [
+        "aiops:cpu_pct",
+        "aiops:ram_pct",
+        "aiops:disk_pct",
+        "aiops:net_rx_Bps",
+        "aiops:net_tx_Bps",
+        "aiops:net_err_ps",
+        "aiops:uptime_s"
+      ],
+      "aiops-incidents": [
+        "AIOpsIncidentActive",
+        "AIOpsIncidentSourceDown",
+        "AIOpsApiDown"
+      ],
+      "aiops-lab": [
+        "aiops:cpu_pct",
+        "aiops:ram_pct",
+        "aiops:availability",
+        "aiops:latency_ms",
+        "aiops:err_pct"
+      ]
+    },
+    "units": {
+      "aiops-m2-ground-truth-import.service": [
+        "LoadState=not-found",
+        "ActiveState=inactive"
+      ],
+      "aiops-m2-ground-truth-import.timer": [
+        "LoadState=not-found",
+        "ActiveState=inactive"
+      ],
+      "aiops-m2-metrics.path": [
+        "LoadState=not-found",
+        "ActiveState=inactive"
+      ],
+      "aiops-m2-metrics.service": [
+        "LoadState=not-found",
+        "ActiveState=inactive"
+      ],
+      "aiops-m2-backup.timer": [
+        "LoadState=loaded",
+        "ActiveState=active"
+      ],
+      "aiops-m2-replication.timer": [
+        "LoadState=loaded",
+        "ActiveState=active"
+      ]
+    },
+    "containers": {
+      "aiops-m2-s1-etl-1": "healthy",
+      "aiops-m2-s1-postgres-1": "healthy"
+    },
+    "etl_port_bindings": {},
+    "health_http": 200,
+    "health": {
+      "checks": {
+        "cursor": "fresh",
+        "etl_cycle": "fresh",
+        "postgresql": "up",
+        "prometheus": "up"
+      },
+      "stale_after_seconds": 120,
+      "status": "ok"
+    },
+    "metrics_http": 200,
+    "metrics": {
+      "aiops_etl_process_start_time_seconds": 1798399745.436909,
+      "aiops_etl_last_successful_cycle_timestamp_seconds": 1798482318.0738823,
+      "aiops_etl_last_successful_ingestion_timestamp_seconds": 1798482318.0738823,
+      "aiops_etl_cycle_duration_seconds_sum": 98.68331599235535,
+      "aiops_etl_cycle_duration_seconds_count": 1378.0,
+      "aiops_etl_cycle_duration_last_seconds": 0.07320356369018555,
+      "aiops_etl_cycles_total{result=\"success\"}": 1378.0,
+      "aiops_etl_cycles_total{result=\"error\"}": 0.0,
+      "aiops_etl_rows_extracted_total": 5508.0,
+      "aiops_etl_rows_affected_total": 5508.0,
+      "aiops_etl_rows_inserted_total": 5508.0,
+      "aiops_etl_rows_inserted_last_cycle": 4.0,
+      "aiops_etl_rows_updated_total": 0.0,
+      "aiops_etl_rows_affected_last_cycle": 4.0,
+      "aiops_etl_errors_total{component=\"etl\"}": 0.0,
+      "aiops_etl_errors_total{component=\"postgres\"}": 0.0,
+      "aiops_etl_errors_total{component=\"prometheus\"}": 0.0,
+      "aiops_etl_postgresql_up": 1.0,
+      "aiops_etl_prometheus_up": 1.0,
+      "aiops_etl_prometheus_last_observed_timestamp_seconds": 1798482318.0738823,
+      "aiops_etl_cursor_timestamp_seconds": 1798482300.0,
+      "aiops_etl_cursor_freshness_seconds": 48.56711435317993,
+      "aiops_etl_ingestion_lag_seconds": 0.0,
+      "aiops_etl_stale": 0.0
+    }
+  },
+  "staging": {
+    "observed_utc": "2026-12-28T18:25:46.430570+00:00",
+    "generation_paths": {
+      "/srv/aiops/m2/incoming": {
+        "exists": false,
+        "link": false,
+        "marker": false
+      },
+      "/srv/aiops/m2/ground-truth/incoming": {
+        "exists": false,
+        "link": false,
+        "marker": false
+      }
+    },
+    "latest_legacy_by_mtime": [
+      {
+        "name": "runs-20261225T202726Z",
+        "uuid_dirs": 129,
+        "checksum_success": null,
+        "checksum_verified": null,
+        "marker": null
+      },
+      {
+        "name": "runs-REMPLACER_PAR_LE_NOUVEAU_TIMESTAMP",
+        "uuid_dirs": 0,
+        "checksum_success": null,
+        "checksum_verified": null,
+        "marker": null
+      },
+      {
+        "name": "runs-verified-20261226T221513Z-jlee93hz",
+        "uuid_dirs": 0,
+        "checksum_success": true,
+        "checksum_verified": 453,
+        "marker": null
+      }
+    ],
+    "generation_dirs": []
+  },
+  "node2": {
+    "observed_utc": "2026-12-28T18:25:48.023310+00:00",
+    "units": {
+      "aiops-m2-sync.service": [
+        "LoadState=not-found",
+        "ActiveState=inactive"
+      ],
+      "aiops-m2-sync.timer": [
+        "LoadState=not-found",
+        "ActiveState=inactive"
+      ]
+    },
+    "counts": {
+      "healthy_variable|completed": 188,
+      "healthy_variable|failed_or_interrupted": 8,
+      "ram_pressure|completed": 3,
+      "container_failure|completed": 1,
+      "cpu_pressure|completed": 3,
+      "healthy_low_extended|completed": 1,
+      "container_failure_validation|completed": 1,
+      "incomplete_or_invalid": 2
+    }
+  },
+  "lag_source": {
+    "events_in_bounded_archive": 1375,
+    "first": "2026-12-27T19:30:18.081744585Z",
+    "last": "2026-12-28T18:24:18.073624851Z",
+    "slot": "latest_closed at the scheduled commit, with matching UTC minute",
+    "measurement": "latest_closed - checkpoint_after (upper-rank p95)",
+    "live_prometheus_scrape": false
+  },
+  "prior_pr87_healthy": [
+    {
+      "run_id": "f2bd2a8f-2489-4e26-ba93-a043dc13fe26",
+      "start_utc": "2026-12-27 19:31:47+00",
+      "end_utc": "2026-12-27 20:31:48+00",
+      "expected": 59,
+      "valid": 59,
+      "partial": 0,
+      "marked_missing": 0,
+      "absent_windows": 0,
+      "lag_samples": 59,
+      "lag_missing": 0,
+      "lag_p95_s": 0.0,
+      "cursor_age_p95_at_commit_log_s": 18.078072
+    },
+    {
+      "run_id": "a65e3ca0-b65c-4585-8c34-d99e70297078",
+      "start_utc": "2026-12-27 20:31:54+00",
+      "end_utc": "2026-12-27 21:31:54+00",
+      "expected": 59,
+      "valid": 59,
+      "partial": 0,
+      "marked_missing": 0,
+      "absent_windows": 0,
+      "lag_samples": 59,
+      "lag_missing": 0,
+      "lag_p95_s": 0.0,
+      "cursor_age_p95_at_commit_log_s": 18.076236
+    },
+    {
+      "run_id": "987ce58d-b898-4b3d-9b2f-a62209d54023",
+      "start_utc": "2026-12-27 21:32:00+00",
+      "end_utc": "2026-12-27 22:32:01+00",
+      "expected": 60,
+      "valid": 60,
+      "partial": 0,
+      "marked_missing": 0,
+      "absent_windows": 0,
+      "lag_samples": 60,
+      "lag_missing": 0,
+      "lag_p95_s": 0.0,
+      "cursor_age_p95_at_commit_log_s": 18.075876
+    },
+    {
+      "run_id": "41087981-974a-415f-9fd1-7b65075bd52f",
+      "start_utc": "2026-12-27 22:32:06+00",
+      "end_utc": "2026-12-27 23:32:07+00",
+      "expected": 59,
+      "valid": 59,
+      "partial": 0,
+      "marked_missing": 0,
+      "absent_windows": 0,
+      "lag_samples": 59,
+      "lag_missing": 0,
+      "lag_p95_s": 0.0,
+      "cursor_age_p95_at_commit_log_s": 18.075211
+    }
+  ],
+  "new_pending_matrix": "run-qualification-increment-20261228.csv",
+  "backups": {
+    "backup_id": "aiops-20261228T180000Z-2543337",
+    "s1_observed_utc": "2026-12-28T18:26:33.471603Z",
+    "s1_checksums_verified": 4,
+    "s1_encrypted_cache_verified": true,
+    "s2_observed_utc": "2026-12-28T18:26:37.263610Z",
+    "s2_ciphertext_checksums_verified": 1,
+    "s2_matches_s1_encrypted_cache": true,
+    "offsite_previous_id": "aiops-20261228T030000Z-2294339",
+    "offsite_failed_utc": "2026-12-28T18:17:02Z",
+    "offsite_failure_category": "ssh_publickey",
+    "offsite_next_scheduled_result": "success",
+    "offsite_next_scheduled_exit_utc": "2026-12-28T18:27:12Z",
+    "offsite_latest_id": "aiops-20261228T180000Z-2543337",
+    "offsite_ciphertext_checksums_verified": 1,
+    "offsite_matches_s2_ciphertext": true
+  }
+}

@@ -98,3 +98,70 @@ Aucun UUID de la cohorte #84 ne figure dans le catalogue formel.
 [plan d’import distinct #87](import-plan-pr87-20261228.md). Les fenêtres
 persistées de #84 portent sur la cohorte présélectionnée pour sa couverture.
 Le p95 opérationnel reste à mesurer sur un intervalle sain fixé à l’avance.
+
+## Disposition des runs importés depuis #87
+
+Le [reçu d’import](evidence/import-5-pr87-s1-20261228.json) couvre cinq UUID.
+Les quatre runs sains cumulent 237/237 fenêtres valides sur les relevés
+archivés. Leur ajout à un split exige des preuves de phase, des approbations
+et une revue des bornes avec M1/M3. Le run `container_failure` compte
+0/4 fenêtre valide pendant la panne. Conserver ses quatre fenêtres partielles
+comme preuve d’interruption et le garder hors des splits actuels.
+Les cinq UUID restent hors des brouillons. La répartition, l’embargo de
+660 s et les quatre UUID held-out restent ceux de la proposition initiale.
+
+## Reprise après l’intégration du chargeur et du protocole M3
+
+#68 et #70 sont intégrées. #97 à `0873a88` attend un manifest
+approuvé par SHA-256. La préparation M3 ajuste sur train et calibre
+sur validation. M3 doit encore confirmer la non-utilisation des
+quatre UUID réservés pour l’évaluation, puis geler son candidat avant
+l’évaluation held-out.
+
+Le catalogue de main conserve ses quatre approbations historiques.
+Les brouillons restent à 16/3/4 candidats et en attente de revue.
+Les trois fins supplémentaires connues restent hors du lot #87.
+L’inventaire publié ne contient pas de nouveau run disque ou réseau
+qualifié. La capacité mesurée de #96 permet d’évaluer une pente
+sous le seuil sur le papier. Pour qualifier un forecast, il faut
+un filesystem jetable, un mapping validé vers la série de profil
+`host`, ainsi que six fenêtres valides et contiguës et la cible à
++300 s dans le même segment et le même split. Les métadonnées
+`completed`/exit 0 sont importables en `done`, et une fin
+`failed_or_interrupted` en `aborted`. Préserver partial/missing,
+les phases incomplètes et l’exclusion CF6C. Une reprise de nettoyage
+doit conserver tous les fichiers transférables après publication de
+la fin. Cette correction est suivie dans la revue M2 de #96.
+
+La mesure et le gel attendent les décisions par run et les
+répétitions host/réseau/disque/interruption et CPU/RAM. Bornes
+conservées : fin train le 21 décembre à 15:00 UTC et fin validation
+le 26 décembre à 20:30 UTC. L’embargo de 660 s, les quatre UUID
+held-out et les versions publiées sont préservés.
+
+
+## Qualification incrémentale CloudLab du 28 décembre
+
+La [matrice incrémentale](evidence/run-qualification-increment-20261228.csv)
+ajoute 18 candidats sains de profil `lab_api`, dont les trois fins déjà
+signalées après #87. Les 18 sont absents de `experiment_runs`. Les hashes
+du config et du résumé k6 observés, les bornes UTC, les 1 063/1 063
+fenêtres persistées valides, les comptes k6 et les slots de lag sont
+consignés. Les 421 734 requêtes k6 ont zéro échec dans ces résumés.
+Les intervalles vérifiés sont postérieurs aux deux bornes de développement.
+Ils ne fournissent donc aucun ajout au train ou à la validation avec
+les bornes actuelles. Garder la liste de test réservée à ses quatre UUID.
+
+#100 ne qualifie aucun run host. Le catalogue contient toujours les quatre
+approbations historiques. Le delta de #97 à `181e0c5` introduit le gel
+du choix sur validation et les contrôles de hachage des rapports et
+approbations avant sélection finale. Le dossier J10 reste au stade de
+préparation jusqu’aux preuves de phase par run, à la décision sur les
+répétitions et à la confirmation du held-out. L’embargo de 660 s ainsi
+que CF6C hors ML restent applicables.
+
+
+#101 ajoute un chemin de collecte host passive et de remise isolée. Il
+reste en revue M2 pour l’alias SSH S1 et la préservation des preuves en
+cas de nouveau fetch. Les tests locaux confirment le format d’entrée
+du parseur M2. Aucun run host n’a été produit par cette PR à ce stade.
