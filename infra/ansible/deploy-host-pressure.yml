@@ -1,0 +1,61 @@
+---
+- name: Stage node2 host pressure assets without activation
+  hosts: lab:&node2
+  become: true
+  gather_facts: false
+  vars_files: [vars/healthy-host.yml]
+  tasks:
+    - name: Require separate staging approval
+      ansible.builtin.assert:
+        that:
+          - inventory_hostname == 'node2'
+          - host_pressure_stage | default(false) | bool
+    - name: Require persistent SSD
+      ansible.builtin.command: mountpoint -q /srv/aiops
+      changed_when: false
+    - name: Inspect existing evidence and recovery roots
+      ansible.builtin.stat:
+        path: '{{ item }}'
+      loop: [/srv/aiops/data/runs, /var/lib/aiops-host-pressure, /usr/local/share/aiops-host-pressure]
+      register: host_pressure_paths
+    - name: Refuse symlinks and conflicting recovery ownership
+      ansible.builtin.assert:
+        that:
+          - not item.stat.exists or (item.stat.isdir and not item.stat.islnk)
+          - not item.stat.exists or item.item == '/srv/aiops/data/runs' or item.stat.uid == 0
+      loop: '{{ host_pressure_paths.results }}'
+    - name: Refuse restaging during a pending experiment
+      ansible.builtin.stat:
+        path: /var/lib/aiops-host-pressure/pending.json
+      register: host_pressure_pending
+    - name: Require recovery before staging
+      ansible.builtin.assert:
+        that: not host_pressure_pending.stat.exists
+    - name: Create only dedicated asset and recovery directories
+      ansible.builtin.file:
+        path: '{{ item.path }}'
+        state: directory
+        owner: root
+        group: root
+        mode: '{{ item.mode }}'
+      loop:
+        - {path: /usr/local/share/aiops-host-pressure, mode: '0755'}
+        - {path: /var/lib/aiops-host-pressure, mode: '0700'}
+    - name: Stage reviewed runner and existing guard helper
+      ansible.builtin.copy:
+        src: '{{ item.src }}'
+        dest: '/usr/local/share/aiops-host-pressure/{{ item.name }}'
+        owner: root
+        group: root
+        mode: '0644'
+        validate: /usr/bin/python3 -IB -c 'import ast,sys; ast.parse(open(sys.argv[1]).read())' %s
+      loop:
+        - {src: ../../lab/scenarios/host_pressure.py, name: host_pressure.py}
+        - {src: healthy_host.py, name: healthy_host.py}
+    - name: Stage unchanged canonical host contract and producer profile
+      ansible.builtin.copy:
+        content: '{{ healthy_profile_json }}'
+        dest: /usr/local/share/aiops-host-pressure/host-profile.json
+        owner: root
+        group: root
+        mode: '0644'

@@ -1,0 +1,45 @@
+---
+- name: Retrieve finalized host pressure evidence without import or approval
+  hosts: lab:&node2
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Require canonical UUID and explicit controller destination
+      ansible.builtin.assert:
+        that:
+          - host_pressure_run_id | default('') is match('^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
+          - host_pressure_handoff_dir | default('') is match('^/')
+    - name: Read immutable terminal record and artifact inventory
+      ansible.builtin.slurp:
+        src: '/srv/aiops/data/runs/{{ host_pressure_run_id }}/{{ item }}'
+      loop: [run.finished.ndjson, evidence.json]
+      register: host_pressure_source
+    - name: Extract bounded artifact names
+      ansible.builtin.set_fact:
+        host_pressure_artifacts: "{{ (host_pressure_source.results[1].content | b64decode | from_json).files_sha256.keys() | list }}"
+    - name: Refuse unknown or traversing filenames
+      ansible.builtin.assert:
+        that:
+          - host_pressure_artifacts | difference(['run.started.ndjson','config.json','profile.json','host_pressure.py','healthy_host.py','phases.ndjson','timeline.ndjson','source-samples.ndjson','conflict-checks.ndjson','payload-ready.json','outcome.json']) | length == 0
+    - name: Reserve a fresh controller UUID directory before any fetch
+      ansible.builtin.command:
+        argv:
+          - /usr/bin/python3
+          - -B
+          - -m
+          - infra.ansible.files.healthy_host_handoff
+          - --reserve-only
+          - --run-dir
+          - '{{ host_pressure_handoff_dir }}/{{ host_pressure_run_id }}'
+        chdir: '{{ playbook_dir }}/../..'
+      delegate_to: localhost
+      become: false
+      when: not ansible_check_mode
+    - name: Fetch evidence only into the exclusively reserved directory
+      ansible.builtin.fetch:
+        src: '/srv/aiops/data/runs/{{ host_pressure_run_id }}/{{ item }}'
+        dest: '{{ host_pressure_handoff_dir }}/{{ host_pressure_run_id }}/{{ item }}'
+        flat: true
+        validate_checksum: true
+      loop: "{{ host_pressure_artifacts + ['evidence.json','run.finished.ndjson'] }}"
+      when: not ansible_check_mode

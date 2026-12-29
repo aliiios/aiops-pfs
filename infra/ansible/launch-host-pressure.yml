@@ -1,0 +1,108 @@
+---
+- name: Submit an approved node2 host experiment asynchronously
+  hosts: lab:&node2
+  become: true
+  gather_facts: false
+  vars_files: [vars/healthy-host.yml]
+  vars:
+    host_pressure_baseline_s: 600
+    host_pressure_duration_s: 600
+    host_pressure_recovery_s: 600
+    host_pressure_cpu_percent: 50
+    host_pressure_ram_mib: 8192
+    host_pressure_worker: /usr/local/share/aiops-host-pressure/host_pressure.py
+  tasks:
+    - name: Require execution approval and coordinated cross-target exclusions
+      ansible.builtin.assert:
+        that:
+          - inventory_hostname == 'node2'
+          - host_pressure_launch | default(false) | bool
+          - host_pressure_window_confirmed | default(false) | bool
+          - host_pressure_coordination_ref | default('') | length > 0
+          - host_pressure_mode | default('') in ['cpu', 'ram']
+          - host_pressure_baseline_s | int >= 300 and host_pressure_baseline_s | int <= 1800
+          - host_pressure_duration_s | int >= 300 and host_pressure_duration_s | int <= 1800
+          - host_pressure_recovery_s | int >= 300 and host_pressure_recovery_s | int <= 1800
+          - host_pressure_cpu_percent | int >= 10 and host_pressure_cpu_percent | int <= 75
+          - host_pressure_ram_mib | int >= 256 and host_pressure_ram_mib | int <= 32768
+    - name: Probe all three hosts before submitting any load
+      ansible.builtin.script:
+        cmd: files/healthy_host.py probe
+        executable: /usr/bin/python3
+      delegate_to: '{{ item }}'
+      loop: "{{ groups['aiops'] }}"
+      register: host_pressure_probes
+      changed_when: false
+      when: not ansible_check_mode
+    - name: Read fresh canonical host CPU and RAM from node0
+      ansible.builtin.uri:
+        url: 'http://127.0.0.1:9090/api/v1/query?query={{ host_query | urlencode }}'
+        return_content: true
+      vars:
+        host_query: '(aiops:{{ item }}{target_id="s3.host"} and (time() - timestamp(aiops:{{ item }}{target_id="s3.host"}) < 60))'
+      loop: [cpu_pct, ram_pct]
+      delegate_to: node0
+      register: host_pressure_metrics
+      when: not ansible_check_mode
+    - name: Require unique canonical series before submission
+      ansible.builtin.assert:
+        that:
+          - item.json.status == 'success'
+          - item.json.data.result | length == 1
+      loop: '{{ host_pressure_metrics.results }}'
+      when: not ansible_check_mode
+    - name: Allocate UUID and exact reviewed invocation
+      ansible.builtin.set_fact:
+        host_pressure_run_id: "{{ lookup('pipe', 'python3 -c \"import uuid; print(uuid.uuid4())\"') }}"
+        host_pressure_canonical: >-
+          {{ {'cpu_pct':host_pressure_metrics.results[0].json.data.result[0],
+              'ram_pct':host_pressure_metrics.results[1].json.data.result[0]} }}
+      when: not ansible_check_mode
+    - name: Preserve separately quoted typed arguments
+      ansible.builtin.set_fact:
+        host_pressure_args: >-
+          {{ ['--run-id',host_pressure_run_id,'--mode',host_pressure_mode,
+              '--baseline-s',host_pressure_baseline_s | string,
+              '--pressure-s',host_pressure_duration_s | string,
+              '--recovery-s',host_pressure_recovery_s | string,
+              '--cpu-percent',host_pressure_cpu_percent | string,
+              '--ram-mib',host_pressure_ram_mib | string,
+              '--profile-sha',healthy_profile_json | hash('sha256'),
+              '--worker-sha',lookup('file',playbook_dir + '/../../lab/scenarios/host_pressure.py',rstrip=False) | hash('sha256'),
+              '--helper-sha',lookup('file',playbook_dir + '/files/healthy_host.py',rstrip=False) | hash('sha256'),
+              '--coordination-ref',host_pressure_coordination_ref,
+              '--global-preflight',host_pressure_probes.results | map(attribute='stdout') | map('from_json') | list | to_json,
+              '--canonical-preflight',host_pressure_canonical | to_json] }}
+      when: not ansible_check_mode
+    - name: Verify capacity and admission without starting a payload
+      ansible.builtin.command:
+        argv: "{{ ['/usr/bin/python3','-IB',host_pressure_worker,'plan'] + host_pressure_args }}"
+      changed_when: false
+      register: host_pressure_plan
+      when: not ansible_check_mode
+    - name: Submit bounded supervisor with independent post-stop recovery
+      ansible.builtin.command:
+        argv: >-
+          {{ ['/usr/bin/systemd-run','--no-block','--collect',
+              '--unit=aiops-host-experiment-' + host_pressure_run_id,
+              '--property=Type=exec','--property=KillMode=control-group',
+              '--property=TimeoutStopSec=30','--property=CPUQuota=10%',
+              '--property=MemoryMax=256M','--property=MemorySwapMax=0',
+              '--property=ProtectSystem=strict','--property=ProtectHome=yes',
+              '--property=NoNewPrivileges=yes',
+              '--property=ReadWritePaths=/srv/aiops/data/runs /var/lib/aiops-host-pressure /run/lock',
+              '--property=RuntimeMaxSec=' + ((host_pressure_baseline_s | int + host_pressure_duration_s | int + host_pressure_recovery_s | int + 300) | string),
+              '--property=ExecStopPost=/usr/bin/python3 -IB ' + host_pressure_worker + ' recover --run-id ' + host_pressure_run_id,
+              '/usr/bin/python3','-IB',host_pressure_worker,'run'] + host_pressure_args }}
+      when: not ansible_check_mode
+    - name: Report submission without waiting or assigning qualification
+      ansible.builtin.debug:
+        msg:
+          run_id: '{{ host_pressure_run_id | default("not_submitted_check_mode") }}'
+          target_id: s3.host
+          scenario: '{{ host_pressure_mode }}_pressure'
+          expected_phase_seconds: '{{ host_pressure_baseline_s | int + host_pressure_duration_s | int + host_pressure_recovery_s | int }}'
+          ramp_limit_seconds: 120
+          status: submission_only_not_completion_or_qualification
+          results: '/srv/aiops/data/runs/{{ host_pressure_run_id | default("UUID") }}'
+          verification: 'journalctl -u aiops-host-experiment-{{ host_pressure_run_id | default("UUID") }} --utc --no-pager'
