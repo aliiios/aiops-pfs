@@ -3,7 +3,7 @@
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Thread
 from unittest import TestCase
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 from urllib.request import urlopen
 
@@ -45,7 +45,7 @@ class FaultGateTests(TestCase):
             (0, 300),
             (501, 300),
             (250, 0),
-            (250, 301),
+            (250, 601),
             (True, 300),
             (250, True),
         ):
@@ -173,4 +173,92 @@ class ProxyTests(TestCase):
                 upstream_host="127.0.0.1",
                 upstream_port=8080,
                 gate=self.gate,
+            )
+
+
+
+class CloudLabContractTests(TestCase):
+
+    def test_scientific_fault_duration(self):
+        now = [100.0]
+        gate = FaultGate(clock=lambda: now[0])
+
+        gate.arm(250, 600)
+        self.assertEqual(gate.snapshot(), ("fault", 250))
+
+        now[0] = 699.9
+        self.assertEqual(gate.snapshot(), ("fault", 250))
+
+        now[0] = 700.0
+        self.assertEqual(gate.snapshot(), ("recovery", 0))
+
+    def test_cancel_stops_active_injection(self):
+        gate = FaultGate()
+        gate.arm(250, 600)
+        gate.cancel()
+
+        self.assertEqual(gate.snapshot(), ("recovery", 0))
+
+        with self.assertRaises(RuntimeError):
+            gate.arm(250, 600)
+
+    def test_cancel_before_arm_prevents_late_injection(self):
+        gate = FaultGate()
+        gate.cancel()
+
+        self.assertEqual(gate.snapshot(), ("recovery", 0))
+
+        with self.assertRaises(RuntimeError):
+            gate.arm(250, 600)
+
+    def test_cloudlab_mode_contract(self):
+        with patch(
+            "lab.scenarios.network.proxy.ThreadingHTTPServer.__init__",
+            return_value=None,
+        ):
+            proxy = LabProxy(
+                ("10.10.1.3", 18081),
+                upstream_host="10.10.1.3",
+                upstream_port=8081,
+                gate=FaultGate(),
+                cloudlab=True,
+            )
+
+            self.assertEqual(
+                proxy.allowed_paths, frozenset({"/health"})
+            )
+
+            self.assertTrue(
+                proxy.verify_request(None, ("10.10.1.1", 40000))
+            )
+
+            self.assertFalse(
+                proxy.verify_request(None, ("10.10.1.2", 40000))
+            )
+
+    def test_cloudlab_rejects_unapproved_endpoints(self):
+        cases = (
+            (("0.0.0.0", 18081), "10.10.1.3", 8081),
+            (("10.10.1.3", 8081), "10.10.1.3", 8081),
+            (("10.10.1.3", 18081), "10.10.1.3", 18081),
+        )
+
+        for address, upstream, port in cases:
+            with self.subTest(address=address, upstream=upstream, port=port):
+                with self.assertRaises(ValueError):
+                    LabProxy(
+                        address,
+                        upstream_host=upstream,
+                        upstream_port=port,
+                        gate=FaultGate(),
+                        cloudlab=True,
+                    )
+
+    def test_cloudlab_requires_explicit_opt_in(self):
+        with self.assertRaises(ValueError):
+            LabProxy(
+                ("10.10.1.3", 18081),
+                upstream_host="10.10.1.3",
+                upstream_port=8081,
+                gate=FaultGate(),
             )

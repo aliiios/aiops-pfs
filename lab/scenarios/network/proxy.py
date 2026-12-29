@@ -7,11 +7,16 @@ import time
 
 
 MAX_DELAY_MS = 500
-MAX_DURATION_S = 300
+MAX_DURATION_S = 600
 MAX_RESPONSE_BYTES = 65536
 MAX_CONNECTIONS = 8
 
 ALLOWED_PATHS = frozenset({"/", "/health"})
+
+CLOUDLAB_LISTENER = ("10.10.1.3", 18081)
+CLOUDLAB_UPSTREAM = ("10.10.1.3", 8081)
+CLOUDLAB_CLIENT_IP = "10.10.1.1"
+CLOUDLAB_PATHS = frozenset({"/health"})
 
 
 class FaultGate:
@@ -42,8 +47,13 @@ class FaultGate:
     def cancel(self):
         """End active injection without permitting another arm."""
         with self.lock:
-            if self.started_at is not None:
-                self.deadline = self.clock()
+            now = self.clock()
+
+            if self.started_at is None:
+                self.started_at = now
+                self.deadline = now
+            else:
+                self.deadline = min(self.deadline, now)
 
     def snapshot(self):
         with self.lock:
@@ -60,7 +70,7 @@ class LabProxyHandler(BaseHTTPRequestHandler):
     """Forward only approved lab application GET routes."""
 
     def do_GET(self):
-        if self.path not in ALLOWED_PATHS:
+        if self.path not in self.server.allowed_paths:
             self.send_error(404)
             return
 
@@ -115,15 +125,33 @@ class LabProxy(ThreadingHTTPServer):
         upstream_port,
         gate,
         sleeper=time.sleep,
+        cloudlab=False,
     ):
-        if address[0] != "127.0.0.1":
-            raise ValueError("Local-only listener required")
+        if type(cloudlab) is not bool:
+            raise ValueError("Invalid CloudLab mode")
 
-        if upstream_host not in {"127.0.0.1", "lab-api"}:
-            raise ValueError("Unapproved upstream")
+        if cloudlab:
+            if address != CLOUDLAB_LISTENER:
+                raise ValueError("Unapproved CloudLab listener")
 
-        if upstream_host == "lab-api" and upstream_port != 8080:
-            raise ValueError("Unapproved lab upstream port")
+            if (upstream_host, upstream_port) != CLOUDLAB_UPSTREAM:
+                raise ValueError("Unapproved CloudLab upstream")
+
+            self.allowed_client_ip = CLOUDLAB_CLIENT_IP
+            self.allowed_paths = CLOUDLAB_PATHS
+
+        else:
+            if address[0] != "127.0.0.1":
+                raise ValueError("Local-only listener required")
+
+            if upstream_host not in {"127.0.0.1", "lab-api"}:
+                raise ValueError("Unapproved upstream")
+
+            if upstream_host == "lab-api" and upstream_port != 8080:
+                raise ValueError("Unapproved lab upstream port")
+
+            self.allowed_client_ip = None
+            self.allowed_paths = ALLOWED_PATHS
 
         self.upstream_host = upstream_host
         self.upstream_port = upstream_port
@@ -132,6 +160,12 @@ class LabProxy(ThreadingHTTPServer):
         self.slots = BoundedSemaphore(MAX_CONNECTIONS)
 
         super().__init__(address, LabProxyHandler)
+
+    def verify_request(self, request, client_address):
+        return (
+            self.allowed_client_ip is None
+            or client_address[0] == self.allowed_client_ip
+        )
 
     def get_request(self):
         connection, address = super().get_request()
