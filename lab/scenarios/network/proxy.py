@@ -39,6 +39,12 @@ class FaultGate:
             self.deadline = self.started_at + duration_s
             self.delay_ms = delay_ms
 
+    def cancel(self):
+        """End active injection without permitting another arm."""
+        with self.lock:
+            if self.started_at is not None:
+                self.deadline = self.clock()
+
     def snapshot(self):
         with self.lock:
             if self.started_at is None:

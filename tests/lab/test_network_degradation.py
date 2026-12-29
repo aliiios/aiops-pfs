@@ -154,6 +154,7 @@ class ProxyTests(TestCase):
             urlopen(self.base + "/metrics", timeout=3)
 
         self.assertEqual(exc.exception.code, 404)
+        exc.exception.close()
         self.sleep.assert_not_called()
 
     def test_nonapproved_upstream_rejected(self):
