@@ -1,5 +1,34 @@
 # PFS AIOps M2 — suivi de conformité Niveau 1
 
+## Staging du worker ground truth — 29 décembre 21:30 UTC
+
+- S1/S2/S3 accessibles en SSH. Main `192b618`. Empreintes des aides,
+  unité sender, timer et relais M1 conformes à main. Clés publiques
+  sender et S1 épinglée concordantes. Inbox restreinte en lecture
+  pour `rssp`, zéro UUID et aucun marqueur de génération. Les répertoires
+  privés sont accessibles au worker.
+- Trois fichiers manquants installés sur S1 depuis main : module
+  `ground_truth_worker.py`, service d’import et timer. Dépendances et
+  Compose existants préservés. `systemd-analyze verify` et
+  `daemon-reload` réussis. Service statique inactif, timer inactif et
+  désactivé. Les unités M1 restent inactives.
+- Une sonde jetable Compose avec les montages réels a importé le module
+  Python sans appeler son worker. `psycopg` 3.2.10, inbox et code en
+  lecture seule, répertoires privés accessibles en écriture sous UID
+  non root. Transaction READ ONLY sous `aiops_ingest_svc`. SELECT,
+  INSERT et UPDATE présents, DELETE et TRUNCATE refusés par les droits.
+  La première commande de sonde utilisait `--no-build`, option absente
+  du Compose installé. La relance sans cette option a passé.
+- Aucun événement de redémarrage des conteneurs protégés lors du staging.
+  Zéro transfert, lancement du service d’import, activation de timer
+  ou écriture SQL. Les deux exporters n’exposent pas encore le textfile
+  collector. M1 doit coordonner cette activation séparément.
+  [Reçu des unités et de la sonde](evidence/ground-truth-staging-20261229.json).
+- [Procédure](m1-validation-post-deploiement.md) prête pour le one-shot,
+  le snapshot stable, le dry-run et l’autorisation SQL par génération.
+  #103 attend `ilyasZAOUIA`. #106 a reçu l’approbation d’`aliiios`
+  et attend les deux autres revues. Aucun changement sur leurs heads.
+
 ## Vérifications CloudLab et import autorisé #104 — 29 décembre 19:32 UTC
 
 - Lecture live de #82/#88 : 12 cibles sur 12 UP, scrape `etl:9108`

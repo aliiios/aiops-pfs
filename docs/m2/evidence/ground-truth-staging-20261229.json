@@ -1,0 +1,125 @@
+{
+  "installation": {
+    "host": "node0",
+    "installed_utc": "2026-12-29T21:30:29.482385+00:00",
+    "revision": "192b61808dcdf4ae53b6e3c2590e853d15a010a2",
+    "installed": {
+      "/srv/aiops/m2/project/data/datasets/ground_truth_worker.py": "69bcfe0b9ca66fdc8e2a2b1546db1e7d8bdebd09e0e604d99f9cd2602aee4e54",
+      "/etc/systemd/system/aiops-m2-ground-truth-import.service": "3b8c7d0215e8f32607f3717c6ada3686d65a00505105fd633650d49249e7feb1",
+      "/etc/systemd/system/aiops-m2-ground-truth-import.timer": "1f5f1a6919089251168f83ea8952cbdb0691e01c6e8d86ac8f083a01bdeba2e2"
+    },
+    "units": {
+      "aiops-m2-ground-truth-import.service": {
+        "LoadState": "loaded",
+        "ActiveState": "inactive",
+        "FragmentPath": "/etc/systemd/system/aiops-m2-ground-truth-import.service",
+        "UnitFileState": "static"
+      },
+      "aiops-m2-ground-truth-import.timer": {
+        "LoadState": "loaded",
+        "ActiveState": "inactive",
+        "FragmentPath": "/etc/systemd/system/aiops-m2-ground-truth-import.timer",
+        "UnitFileState": "disabled"
+      }
+    },
+    "unit_syntax": "passed",
+    "rollback_archive": "/var/backups/aiops-m2-ground-truth-4j37esj0"
+  },
+  "runtime_probe": {
+    "utc": "2026-12-29T21:31:43.816388+00:00",
+    "worker_sha256": "69bcfe0b9ca66fdc8e2a2b1546db1e7d8bdebd09e0e604d99f9cd2602aee4e54",
+    "psycopg": "3.2.10",
+    "runtime_uid": 20098,
+    "readonly_mounts": [
+      "/app/data/datasets",
+      "/runs"
+    ],
+    "writable_mounts": [
+      "/state",
+      "/quarantine",
+      "/metrics"
+    ],
+    "inbox_empty": true,
+    "generation_marker": false,
+    "db_role": "aiops_ingest_svc",
+    "transaction_readonly": true,
+    "db_privileges": {
+      "SELECT": true,
+      "INSERT": true,
+      "UPDATE": true,
+      "DELETE": false,
+      "TRUNCATE": false
+    },
+    "worker_main_run": false
+  },
+  "m1_transport": {
+    "pinned_public_keys_match": true,
+    "sender_service_and_timer": {
+      "aiops-m2-sync.service": {
+        "LoadState": "loaded",
+        "ActiveState": "inactive",
+        "FragmentPath": "/etc/systemd/system/aiops-m2-sync.service",
+        "UnitFileState": "static"
+      },
+      "aiops-m2-sync.timer": {
+        "LoadState": "loaded",
+        "ActiveState": "inactive",
+        "FragmentPath": "/etc/systemd/system/aiops-m2-sync.timer",
+        "UnitFileState": "disabled"
+      }
+    },
+    "sender_validated_head": "192b61808dcdf4ae53b6e3c2590e853d15a010a2",
+    "relay_service_and_path": {
+      "aiops-m2-metrics.service": {
+        "LoadState": "loaded",
+        "ActiveState": "inactive",
+        "FragmentPath": "/etc/systemd/system/aiops-m2-metrics.service",
+        "UnitFileState": "static"
+      },
+      "aiops-m2-metrics.path": {
+        "LoadState": "loaded",
+        "ActiveState": "inactive",
+        "FragmentPath": "/etc/systemd/system/aiops-m2-metrics.path",
+        "UnitFileState": "disabled"
+      }
+    },
+    "logical_inbox": {
+      "present": true,
+      "owner": "root",
+      "group": "root",
+      "mode": "0777",
+      "type": "symlink",
+      "target": "/srv/aiops/m2/incoming"
+    },
+    "physical_inbox": {
+      "present": true,
+      "owner": "aiops-ingest",
+      "group": "rssp",
+      "mode": "2750",
+      "type": "directory"
+    },
+    "active_uuid_count": 0,
+    "generation_marker_present": false,
+    "node_exporter_textfile_flag_absent": {
+      "node0": true,
+      "node2": true
+    },
+    "existing_m1_configuration_changed": false
+  },
+  "final_verification": {
+    "utc": "2026-12-29T21:32:13.101311+00:00",
+    "worker_module_hashes": {
+      "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "ground_truth_worker.py": "69bcfe0b9ca66fdc8e2a2b1546db1e7d8bdebd09e0e604d99f9cd2602aee4e54",
+      "run_importer.py": "1661c2b40df9a31fb7f86527fd69c0bb2415a56026d854e6f5cd90c122c3a81c",
+      "run_repository.py": "960654725c7195825e6969450f23d7868d82fda0bcaad4ee19d9d53a8153b38e"
+    },
+    "compose_sha256_unchanged": "7cdbdd21ca154a6eb751ba76132fa90965a4bdfbb2cb54c00724edffda038ed7",
+    "protected_container_lifecycle_events_checked_since": "2026-12-29T21:26:55Z",
+    "protected_container_lifecycle_events": 0,
+    "transfer_started": false,
+    "import_service_started": false,
+    "timer_enabled": false,
+    "database_writes": false
+  }
+}

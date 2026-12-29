@@ -1,14 +1,17 @@
 # Validation M2 après les déploiements M1
 
 La PR [#77](https://github.com/aliiios/aiops-pfs/pull/77) est intégrée
-à `d11600d`. L’installation sur CloudLab et le transfert ponctuel
-attendent la coordination avec M1 et l’autorisation d’intervention.
+à `d11600d`. Le sender et le relais M1, ainsi que le worker et ses
+unités M2, sont installés sur CloudLab au 29 décembre 2026. Les services
+d’import et les timers restent inactifs. Le premier transfert coordonné,
+l’autorisation SQL et le rejeu restent à réaliser.
+[Reçu du staging et de la sonde](evidence/ground-truth-staging-20261229.json).
 
 Les révisions `e63518c` de [#82](https://github.com/aliiios/aiops-pfs/pull/82)
 et `c23cd3e` de [#88](https://github.com/aliiios/aiops-pfs/pull/88) ont
 passé les tests simulés et promtool ensemble sur main `7c26b5e`.
-Le scrape attend leur intégration coordonnée et la vérification réelle
-des samples ETL après reload.
+Le scrape a été confirmé UP sur CloudLab après leur intégration.
+[Relevé du 29 décembre](evidence/cloudlab-m2-followup-20261229.json).
 
 ## Synchronisation des runs
 
@@ -72,6 +75,52 @@ des samples ETL après reload.
    successifs, de cadence nominale cinq minutes. Si une génération
    reste incomplète ou diverge, arrêter les deux timers avec M1 et
    laisser finir les unités en cours. Conserver l’inbox et les preuves.
+
+## Contrôle avant la première écriture
+
+Après le one-shot M1, séparer les UUID présents sous `.audit/` des
+UUID à la racine. Noter le `sync_id`, l’état complet et le dénominateur.
+Recalculer le contenu des quatre fichiers autorisés par UUID côté source
+et inbox. Si les deux états du marqueur ont été observés, ils doivent
+partager le même `sync_id`. Si l’état `syncing` a été manqué, le
+signaler dans le reçu et garder la preuve du `complete`, des hashes et
+de la stabilité du snapshot. Un UUID attendu en audit, dont CF6C si
+présent à la source, bloque le test s’il se trouve à la racine.
+
+Le snapshot privé peut réutiliser `load_sync_state`, `run_directories`,
+`copy_run_snapshot` et `validate_complete_run` du worker. Relire le
+marqueur et l’inventaire après copie, puis passer le dry-run de l’étape 3.
+Les UUID approuvés dans le catalogue ML et les quatre UUID held-out
+ne changent pas du fait de ce test. Le reçu de réconciliation doit
+nommer la génération, les UUID et les effets SQL attendus. Le service
+standard traite tout le lot prêt de la génération. Une autorisation
+partielle exige un snapshot par lot distinct, sans lancer ce service
+sur un inventaire plus large. Revalider le backup S1/S2 et la génération
+juste avant l’autorisation et l’exécution.
+
+Le premier reçu métrique lit `aiops_sync.prom` sur S3 et
+`ground_truth.prom` dans le répertoire privé M2 après l’opération
+autorisée, puis rapproche le journal des compteurs et des horodatages
+du lot. Le 29 décembre, les deux node-exporters n’avaient pas le flag
+textfile actif. M1 doit coordonner l’application de son override et
+la vérification du relais avant de conclure sur la remontée Prometheus.
+Le contrôle direct des fichiers et du journal reste disponible.
+
+## Retour arrière du staging M2
+
+L’installation a ajouté uniquement `ground_truth_worker.py` et les
+deux unités `aiops-m2-ground-truth-import.service` et `.timer`.
+Elle a laissé les dépendances et le Compose effectif en place. Pour
+annuler ce staging, confirmer d’abord que les deux unités sont inactives
+et le timer désactivé. Vérifier les trois SHA-256 du reçu. Archiver les
+trois fichiers avec leurs chemins et modes dans le répertoire protégé
+nommé par le reçu sous `/var/backups`. Vérifier les copies avant de
+retirer uniquement les trois entrées installées, puis exécuter
+`systemctl daemon-reload` et contrôler `LoadState=not-found`.
+Toute divergence d’empreinte ou unité active impose une réconciliation.
+Conserver les fichiers M1, la génération, la quarantaine, l’état,
+les métriques et toutes les données. Aucun rollback SQL ou redémarrage
+n’est nécessaire pour annuler ce staging.
 
 ## Scrape ETL
 
