@@ -1,6 +1,12 @@
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Lock
 
+try:
+    from . import fault
+except ImportError:
+    import fault
+
+
 requests = 0
 errors = 0
 lock = Lock()
@@ -18,7 +24,10 @@ class Handler(BaseHTTPRequestHandler):
         global requests, errors
 
         if self.path == "/health":
-            self.respond(200, "Healthy")
+            if fault.active():
+                self.respond(503, "Temporarily unavailable")
+            else:
+                self.respond(200, "Healthy")
             return
 
         if self.path == "/metrics":
@@ -32,13 +41,15 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(200, body)
             return
 
+        status = 503 if fault.active() else (200 if self.path == "/" else 404)
         with lock:
             requests += 1
+            if status >= 400:
+                errors += 1
 
-        if self.path == "/":
-            self.respond(200, "AIOps Lab Application")
-        else:
-            self.respond(404, "Not found")
+        self.respond(status, "AIOps Lab Application" if status == 200 else
+                     "Temporarily unavailable" if status == 503 else "Not found")
 
 
-ThreadingHTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+if __name__ == "__main__":
+    ThreadingHTTPServer(("0.0.0.0", 8080), Handler).serve_forever()

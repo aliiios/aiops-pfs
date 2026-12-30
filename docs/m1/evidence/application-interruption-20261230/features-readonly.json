@@ -1,0 +1,306 @@
+{
+  "snapshot": {
+    "utc": "2026-12-30 18:59:32.420448+00:00",
+    "read_only": "on"
+  },
+  "run": {
+    "run_id": "216aa51b-be5a-4797-afb5-98d41a8a9986",
+    "target_id": "s3.lab-api",
+    "scenario": "container_failure",
+    "status": "done",
+    "start_utc": "2026-12-27 19:14:15.531769+00:00",
+    "end_utc": "2026-12-27 19:31:49.829032+00:00",
+    "config_hash": "0ec1bc2a643a23f45178411ee09f67b0292230d7ea4cf6d910cde7f8c5ae76b0"
+  },
+  "rows": [
+    {
+      "target_id": "s3.lab-api",
+      "window_end": "2026-12-27 19:15:00+00:00",
+      "quality": "valid",
+      "counts": {
+        "cpu_pct": 4,
+        "err_pct": 4,
+        "ram_pct": 4,
+        "latency_ms": 4,
+        "availability": 4
+      },
+      "cpu_pct": 0.8514996489938692,
+      "ram_pct": 5.58624267578125,
+      "latency_ms": 2.14011225,
+      "err_pct": 0.0,
+      "availability": 1
+    },
+    {
+      "target_id": "s3.lab-api",
+      "window_end": "2026-12-27 19:16:00+00:00",
+      "quality": "valid",
+      "counts": {
+        "cpu_pct": 4,
+        "err_pct": 4,
+        "ram_pct": 4,
+        "latency_ms": 4,
+        "availability": 4
+      },
+      "cpu_pct": 0.24355733005247548,
+      "ram_pct": 5.4927825927734375,
+      "latency_ms": 2.12295,
+      "err_pct": 0.0,
+      "availability": 1
+    },
+    {
+      "target_id": "s3.lab-api",
+      "window_end": "2026-12-27 19:17:00+00:00",
+      "quality": "valid",
+      "counts": {
+        "cpu_pct": 4,
+        "err_pct": 4,
+        "ram_pct": 4,
+        "latency_ms": 4,
+        "availability": 4
+      },
+      "cpu_pct": 0.22038225921774535,
+      "ram_pct": 5.487060546875,
+      "latency_ms": 2.17174425,
+      "err_pct": 0.0,
+      "availability": 1
+    },
+    {
+      "target_id": "s3.lab-api",
+      "window_end": "2026-12-27 19:18:00+00:00",
+      "quality": "valid",
+      "counts": {
+        "cpu_pct": 4,
+        "err_pct": 4,
+        "ram_pct": 4,
+        "latency_ms": 4,
+        "availability": 4
+      },
+      "cpu_pct": 0.2327485127899841,
+      "ram_pct": 5.472564697265625,
+      "latency_ms": 2.15680575,
+      "err_pct": 0.0,
+      "availability": 1
+    },
+    {
+      "target_id": "s3.lab-api",
+      "window_end": "2026-12-27 19:19:00+00:00",
+      "quality": "valid",
+      "counts": {
+        "cpu_pct": 4,
+        "err_pct": 4,
+        "ram_pct": 4,
+        "latency_ms": 4,
+        "availability": 4
+      },
+      "cpu_pct": 0.25788198696332376,
+      "ram_pct": 5.50689697265625,
+      "latency_ms": 2.044856,
+      "err_pct": 0.0,
+      "availability": 1
+    },
+    {
+      "target_id": "s3.lab-api",
+      "window_end": "2026-12-27 19:20:00+00:00",
+      "quality": "partial",
+      "counts": {
+        "cpu_pct": 2,
+        "err_pct": 2,
+        "ram_pct": 2,
+        "latency_ms": 4,
+        "availability": 4
+      },
+      "cpu_pct": 0.25647303678898936,
+      "ram_pct": 5.512237548828125,
+      "latency_ms": 1.6492795,
+      "err_pct": 0.0,
+      "availability": 0
+    },
+    {
+      "target_id": "s3.lab-api",
+      "window_end": "2026-12-27 19:21:00+00:00",
+      "quality": "partial",
+      "counts": {
+        "cpu_pct": 0,
+        "err_pct": 0,
+        "ram_pct": 0,
+        "latency_ms": 4,
+        "availability": 4
+      },
+      "cpu_pct": null,
+      "ram_pct": null,
+      "latency_ms": 1.1351795,
+      "err_pct": null,
+      "availability": 0
+    },
+    {
+      "target_id": "s3.lab-api",
+      "window_end": "2026-12-27 19:22:00+00:00",
+      "quality": "partial",
+      "counts": {
+        "cpu_pct": 0,
+        "err_pct": 0,
+        "ram_pct": 0,
+        "latency_ms": 4,
+        "availability": 4
+      },
+      "cpu_pct": null,
+      "ram_pct": null,
+      "latency_ms": 1.115193,
+      "err_pct": null,
+      "availability": 0
+    },
+    {
+      "target_id": "s3.lab-api",
+      "window_end": "2026-12-27 19:23:00+00:00",
+      "quality": "partial",
+      "counts": {
+        "cpu_pct": 0,
+        "err_pct": 0,
+        "ram_pct": 0,
+        "latency_ms": 4,
+        "availability": 4
+      },
+      "cpu_pct": null,
+      "ram_pct": null,
+      "latency_ms": 1.06387875,
+      "err_pct": null,
+      "availability": 0
+    },
+    {
+      "target_id": "s3.lab-api",
+      "window_end": "2026-12-27 19:24:00+00:00",
+      "quality": "partial",
+      "counts": {
+        "cpu_pct": 0,
+        "err_pct": 0,
+        "ram_pct": 0,
+        "latency_ms": 4,
+        "availability": 4
+      },
+      "cpu_pct": null,
+      "ram_pct": null,
+      "latency_ms": 1.064296,
+      "err_pct": null,
+      "availability": 0
+    },
+    {
+      "target_id": "s3.lab-api",
+      "window_end": "2026-12-27 19:25:00+00:00",
+      "quality": "partial",
+      "counts": {
+        "cpu_pct": 1,
+        "err_pct": 1,
+        "ram_pct": 2,
+        "latency_ms": 4,
+        "availability": 4
+      },
+      "cpu_pct": 0.9118211051491486,
+      "ram_pct": 3.39813232421875,
+      "latency_ms": 1.4497054999999999,
+      "err_pct": 0.0,
+      "availability": 0
+    },
+    {
+      "target_id": "s3.lab-api",
+      "window_end": "2026-12-27 19:26:00+00:00",
+      "quality": "valid",
+      "counts": {
+        "cpu_pct": 4,
+        "err_pct": 4,
+        "ram_pct": 4,
+        "latency_ms": 4,
+        "availability": 4
+      },
+      "cpu_pct": 0.5500617641144884,
+      "ram_pct": 5.5324554443359375,
+      "latency_ms": 2.163999,
+      "err_pct": 0.0,
+      "availability": 1
+    },
+    {
+      "target_id": "s3.lab-api",
+      "window_end": "2026-12-27 19:27:00+00:00",
+      "quality": "valid",
+      "counts": {
+        "cpu_pct": 4,
+        "err_pct": 4,
+        "ram_pct": 4,
+        "latency_ms": 4,
+        "availability": 4
+      },
+      "cpu_pct": 0.23545403865037745,
+      "ram_pct": 5.5187225341796875,
+      "latency_ms": 2.0393985,
+      "err_pct": 0.0,
+      "availability": 1
+    },
+    {
+      "target_id": "s3.lab-api",
+      "window_end": "2026-12-27 19:28:00+00:00",
+      "quality": "valid",
+      "counts": {
+        "cpu_pct": 4,
+        "err_pct": 4,
+        "ram_pct": 4,
+        "latency_ms": 4,
+        "availability": 4
+      },
+      "cpu_pct": 0.24887091227921523,
+      "ram_pct": 5.461883544921875,
+      "latency_ms": 2.114593,
+      "err_pct": 0.0,
+      "availability": 1
+    },
+    {
+      "target_id": "s3.lab-api",
+      "window_end": "2026-12-27 19:29:00+00:00",
+      "quality": "valid",
+      "counts": {
+        "cpu_pct": 4,
+        "err_pct": 4,
+        "ram_pct": 4,
+        "latency_ms": 4,
+        "availability": 4
+      },
+      "cpu_pct": 0.23357630040749697,
+      "ram_pct": 5.529022216796875,
+      "latency_ms": 2.1508545000000003,
+      "err_pct": 0.0,
+      "availability": 1
+    },
+    {
+      "target_id": "s3.lab-api",
+      "window_end": "2026-12-27 19:30:00+00:00",
+      "quality": "valid",
+      "counts": {
+        "cpu_pct": 4,
+        "err_pct": 4,
+        "ram_pct": 4,
+        "latency_ms": 4,
+        "availability": 4
+      },
+      "cpu_pct": 0.23859500853854218,
+      "ram_pct": 5.4637908935546875,
+      "latency_ms": 2.074462,
+      "err_pct": 0.0,
+      "availability": 1
+    },
+    {
+      "target_id": "s3.lab-api",
+      "window_end": "2026-12-27 19:31:00+00:00",
+      "quality": "valid",
+      "counts": {
+        "cpu_pct": 4,
+        "err_pct": 4,
+        "ram_pct": 4,
+        "latency_ms": 4,
+        "availability": 4
+      },
+      "cpu_pct": 0.22381341949047173,
+      "ram_pct": 5.5019378662109375,
+      "latency_ms": 2.08975,
+      "err_pct": 0.0,
+      "availability": 1
+    }
+  ]
+}

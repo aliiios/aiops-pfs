@@ -1,0 +1,6 @@
+# Explicit lab-only opt-in. Requires a reviewed image containing /app/fault.py.
+# Never applied by the scenario launcher; controlled image deployment is separate.
+services:
+  lab-api:
+    environment:
+      AIOPS_ALLOW_DEGRADATION: '1'

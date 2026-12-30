@@ -1,0 +1,65 @@
+---
+- name: Stage application degradation assets without image deployment or activation
+  hosts: lab:&node2
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Require explicit staging approval
+      ansible.builtin.assert:
+        that:
+          - inventory_hostname == 'node2'
+          - application_degradation_stage | default(false) | bool
+    - name: Require persistent lab storage
+      ansible.builtin.command: mountpoint -q /srv/aiops
+      changed_when: false
+    - name: Inspect dedicated paths without touching historical evidence
+      ansible.builtin.stat:
+        path: '{{ item }}'
+      loop:
+        - /usr/local/share/aiops-application-degradation
+        - /var/lib/aiops-application-degradation
+        - /var/lib/aiops-application-degradation/pending.json
+      register: app_paths
+    - name: Refuse pending recovery and unsafe directories
+      ansible.builtin.assert:
+        that:
+          - not app_paths.results[2].stat.exists
+          - not item.stat.exists or (item.stat.isdir and not item.stat.islnk and item.stat.uid == 0)
+      loop: '{{ app_paths.results[:2] }}'
+    - name: Probe current conflicts before staging
+      ansible.builtin.script:
+        cmd: files/healthy_host.py probe --duration-s 900
+        executable: /usr/bin/python3
+      register: app_probe
+      changed_when: false
+      when: not ansible_check_mode
+    - name: Refuse active or uncertain conflicts, including legacy UUIDs
+      ansible.builtin.assert:
+        that: (app_probe.stdout | from_json).findings | length == 0
+      when: not ansible_check_mode
+    - name: Create dedicated asset and pending-state directories only
+      ansible.builtin.file:
+        path: '{{ item.path }}'
+        state: directory
+        owner: root
+        group: root
+        mode: '{{ item.mode }}'
+      loop:
+        - {path: /usr/local/share/aiops-application-degradation, mode: '0755'}
+        - {path: /var/lib/aiops-application-degradation, mode: '0700'}
+    - name: Stage runner, shared guard, workload and unchanged contracts
+      ansible.builtin.copy:
+        src: '{{ item.src }}'
+        dest: '/usr/local/share/aiops-application-degradation/{{ item.name }}'
+        owner: root
+        group: root
+        mode: '0644'
+      loop:
+        - {src: ../../lab/scenarios/application_degradation.py, name: application_degradation.py}
+        - {src: healthy_host.py, name: healthy_host.py}
+        - {src: ../../lab/k6/application-degradation.js, name: application-degradation.js}
+        - {src: ../../contracts/metric.yml, name: metric.yml}
+        - {src: ../../monitoring/prometheus/rules/lab.yml, name: lab.yml}
+    - name: Explain separate image readiness gate
+      ansible.builtin.debug:
+        msg: 'Staged only. Launch refuses an image lacking the reviewed opt-in /app/fault.py. No image build, application recreation, fault, traffic change or timer activation.'

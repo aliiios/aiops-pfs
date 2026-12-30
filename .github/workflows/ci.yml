@@ -38,6 +38,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Install canonical contract parser for lab compatibility tests
+        run: python3 -m pip install PyYAML==6.0.2
+
       - name: Run mocked lab scenario tests
         run: python3 -B -m unittest discover -s tests/lab -v
 
@@ -62,6 +65,7 @@ jobs:
           NODE_PRIVATE_IP=10.10.1.3 docker compose -f infra/compose.exporters.yml config --quiet
           NODE_PRIVATE_IP=10.10.1.1 docker compose -f infra/compose.exporters.yml -f infra/compose.m2-textfile.yml config --quiet
           docker compose -f infra/compose.s3.yml config --quiet
+          docker compose -f infra/compose.s3.yml -f infra/compose.app-degradation.yml config --quiet
 
       - name: Validate Prometheus with the deployed rule layout
         run: |

@@ -452,4 +452,57 @@ tests:
     exp_samples:
     - labels: aiops:target_absent{target_id="s3.lab-api"}
       value: 1
+- name: Graceful HTTP 503 keeps all five genuine lab features while probes fail
+  interval: 15s
+  input_series:
+  - series: up{job="cadvisor",host_id="s3"}
+    values: 1 1 1 1 1
+  - series: up{job="app",target_id="s3.lab-api"}
+    values: 1 1 1 1 1
+  - series: up{job="blackbox",target_id="s3.lab-api"}
+    values: 1 1 1 1 1
+  - series: container_cpu_usage_seconds_total{job="cadvisor",host_id="s3",id="/lab",container_label_com_docker_compose_project="aiops-s3",container_label_com_docker_compose_service="lab-api",cpu="total"}
+    values: 0 11.25 0 11.25 22.5
+  - series: container_spec_cpu_quota{job="cadvisor",host_id="s3",id="/lab",container_label_com_docker_compose_project="aiops-s3",container_label_com_docker_compose_service="lab-api"}
+    values: 100000 100000 100000 100000 100000
+  - series: container_spec_cpu_period{job="cadvisor",host_id="s3",id="/lab",container_label_com_docker_compose_project="aiops-s3",container_label_com_docker_compose_service="lab-api"}
+    values: 100000 100000 100000 100000 100000
+  - series: container_memory_working_set_bytes{job="cadvisor",host_id="s3",id="/lab",container_label_com_docker_compose_project="aiops-s3",container_label_com_docker_compose_service="lab-api"}
+    values: 50 50 50 50 50
+  - series: container_spec_memory_limit_bytes{job="cadvisor",host_id="s3",id="/lab",container_label_com_docker_compose_project="aiops-s3",container_label_com_docker_compose_service="lab-api"}
+    values: 100 100 100 100 100
+  - series: app_requests_total{job="app",target_id="s3.lab-api"}
+    values: 0 450 0 450 900
+  - series: app_errors_total{job="app",target_id="s3.lab-api"}
+    values: 0 450 0 450 900
+  - series: probe_success{job="blackbox",target_id="s3.lab-api"}
+    values: 0 0 0 0 0
+  - series: probe_duration_seconds{job="blackbox",target_id="s3.lab-api"}
+    values: 0.02 0.02 0.02 0.02 0.02
+  promql_expr_test:
+  - expr: aiops:cpu_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:cpu_pct",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 50
+  - expr: aiops:ram_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:ram_pct",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 50
+  - expr: aiops:err_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:err_pct",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 100
+  - expr: aiops:availability{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:availability",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 0
+  - expr: aiops:latency_ms{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:latency_ms",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 20
 fuzzy_compare: true
