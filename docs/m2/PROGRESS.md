@@ -1,5 +1,32 @@
 # PFS AIOps M2 — suivi de conformité Niveau 1
 
+## Import et rejeu #75/#77 sur CloudLab — 30 décembre
+
+- Deux exécutions autorisées du service systemd sur node0,
+  génération `e8525085-1775-489b-a6a8-cbf4501e11de`. Avant l’import,
+  701 hashes S1/S3 et SHA-256 de l’inventaire vérifiés, zéro import
+  concurrent et backup `aiops-20261230T030000Z-3088484` vérifié sur
+  S1 et S2. Les deux exécutions ont réussi à code 0.
+- Premier passage 8 insertions et 224 inchangés. Rejeu 232 inchangés.
+  Zéro mise à jour et zéro conflit aux deux passages. Réconciliation
+  READ ONLY des huit UUID et des versions de lignes, 232 UUID
+  distincts, aucun UUID SQL hors génération. Marqueur et hashes
+  stables après le rejeu. CF6C reste en audit et le hash du catalogue
+  d’approbations est inchangé.
+- Textfile import vérifié localement. Restent la collecte Prometheus,
+  la validation du relais et l’autorisation des timers. Les deux
+  timers restent désactivés. [Reçu](evidence/ground-truth-first-import-20261230.json)
+  et [procédure](m1-validation-post-deploiement.md#activation-coordonnée-des-timers).
+- Revues M2 publiées sur #108 `5f0f13a` (APPROVE, 23 tests
+  unittest locaux), #109 `8d84bb6` (APPROVE, 31 tests) et #110
+  `bd09bc8` (REQUEST_CHANGES, 24 tests et reproduction ciblée).
+  En #110, un échec d’écriture de `SHA256SUMS` laisse une fin
+  importable et bloque le rejeu du handoff. Aucune qualification ML
+  déduite des tests.
+- #103 et #106 attendent toujours M4. M1 et M3 ont approuvé les heads
+  en cours et les checks exécutés passent. #106 reste empilée sur la
+  branche de #103.
+
 ## Premier transfert #77 — lecture seule du 30 décembre
 
 - Génération `e8525085-1775-489b-a6a8-cbf4501e11de`, marqueur

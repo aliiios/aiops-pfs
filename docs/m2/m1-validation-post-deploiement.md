@@ -2,9 +2,9 @@
 
 La PR [#77](https://github.com/aliiios/aiops-pfs/pull/77) est intégrée
 à `d11600d`. Le sender et le relais M1, ainsi que le worker et ses
-unités M2, sont installés sur CloudLab au 29 décembre 2026. Les services
-d’import et les timers restent inactifs. Le premier transfert coordonné est vérifié.
-L’autorisation SQL, l’import et le rejeu restent à réaliser.
+unités M2, sont installés sur CloudLab depuis le 29 décembre 2026.
+Le transfert coordonné, l’import et le rejeu ponctuels ont été validés.
+Les deux timers restent inactifs et désactivés.
 [Reçu du staging et de la sonde](evidence/ground-truth-staging-20261229.json).
 
 Les révisions `e63518c` de [#82](https://github.com/aliiios/aiops-pfs/pull/82)
@@ -57,24 +57,9 @@ Le scrape a été confirmé UP sur CloudLab après leur intégration.
    Exiger 0 insertion, 0 update, tous les UUID valides inchangés et
    les mêmes lignes/statuts en lecture seule. Un service terminé
    avec un événement `ground_truth_import_skipped` ne valide pas le rejeu.
-5. **M1/M2, collecte puis planification après accord.** Vérifier le
-   collecteur textfile approuvé sur node0 et node2. Sur node0, lancer
-   `sudo systemctl start aiops-m2-metrics.service` pour contrôler le
-   relais, puis activer `aiops-m2-metrics.path` après autorisation.
-   Comparer les valeurs exposées par node-exporter puis Prometheus :
-   `aiops_metadata_sync_success` et
-   `aiops_metadata_sync_last_attempt_seconds` sur node2,
-   `aiops_ground_truth_sync_complete`,
-   `aiops_ground_truth_sync_last_complete_timestamp_seconds`,
-   `aiops_ground_truth_import_last_success_timestamp_seconds`,
-   `aiops_ground_truth_import_error` et les comptes du lot sur node0.
-   Contrôler que les horodatages avancent. Après accord, lancer
-   `sudo systemctl enable --now aiops-m2-sync.timer` sur node2 et
-   `sudo systemctl enable --now aiops-m2-ground-truth-import.timer`
-   sur node0. Vérifier `systemctl list-timers` et deux cycles
-   successifs, de cadence nominale cinq minutes. Si une génération
-   reste incomplète ou diverge, arrêter les deux timers avec M1 et
-   laisser finir les unités en cours. Conserver l’inbox et les preuves.
+5. **M1/M2, planification.** Suivre la procédure
+   [d’activation coordonnée](#activation-coordonnée-des-timers)
+   après validation du one-shot et autorisation des écritures récurrentes.
 
 ## Contrôle avant la première écriture
 
@@ -229,12 +214,75 @@ valider la génération et le rejeu, puis activer le sender et l’import
 avec autorisation. Observer au moins deux cycles et suspendre la
 planification en cas de génération incomplète ou de compteur d’erreurs.
 
+### Import et rejeu du 30 décembre
+
+Le [reçu JSON](evidence/ground-truth-first-import-20261230.json) lie
+l’inventaire autorisé, les observations SQL en lecture seule, les journaux
+systemd et les deux relevés textfile. Le backup
+`aiops-20261230T030000Z-3088484` a passé quatre contrôles S1 et sa copie
+chiffrée S2 a la même empreinte.
+
+| Service `aiops-m2-ground-truth-import.service` | Heure UTC | Insérés | Inchangés | Mis à jour | Conflits |
+|---|---|---:|---:|---:|---:|
+| Import | 03:29:27 | 8 | 224 | 0 | 0 |
+| Rejeu | 03:31:11 | 0 | 232 | 0 | 0 |
+
+Les deux exécutions ont donné `Result=success`, `ExecMainStatus=0`
+et `ground_truth_import_succeeded`. Le textfile confirme 232 prêts,
+zéro en attente, zéro quarantaine, zéro backlog et zéro erreur.
+Les huit nouveaux UUID sont ceux de l’inventaire. Les 224 lignes
+existantes ont conservé toutes leurs valeurs et leur version SQL
+`xmin`. Quatre hashes connus en base ont été conservés devant des
+hashes sources `unknown`. Le rejeu a préservé les 232 lignes et leurs
+versions. L’inventaire actif est resté stable sur 701 empreintes
+vérifiées, dont celles de CF6C dans l’espace d’audit. Aucun UUID SQL
+n’était hors génération. La qualification J10 reste une décision par run.
+
+### Activation coordonnée des timers
+
+1. **M1 et M2** fixent une fenêtre UTC et conviennent du périmètre des
+   écritures récurrentes. Avant tout démarrage, confirmer les droits
+   du sender, le montage en lecture seule, les empreintes des unités
+   et l’état du backup S1/S2. Confirmer les exclusions et le mode
+   d’arrêt. Les timers restent désactivés jusqu’à cet accord explicite.
+2. **M1** coordonne le collecteur textfile node-exporter des deux nœuds.
+   **M2** teste séparément le relais sur node0 avec
+   `sudo systemctl start aiops-m2-metrics.service`. Une fois ce
+   contrôle approuvé, planifier l’activation de
+   `aiops-m2-metrics.path`. Comparer les fichiers aux séries
+   node-exporter et Prometheus, dont `aiops_metadata_sync_success`,
+   `aiops_metadata_sync_last_attempt_seconds`,
+   `aiops_ground_truth_sync_last_complete_timestamp_seconds`,
+   `aiops_ground_truth_import_last_success_timestamp_seconds` et
+   `aiops_ground_truth_import_error`. Vérifier la fraîcheur et
+   l’absence de conflit de séries.
+3. **M1** active d’abord, après accord,
+   `sudo systemctl enable --now aiops-m2-sync.timer` sur node2.
+   Surveiller le premier déclenchement, potentiellement immédiat
+   avec `Persistent=true`. **M2** vérifie sur node0 le marqueur
+   `complete`, le nouveau `sync_id`, les hashes, l’inventaire et
+   CF6C avant d’autoriser l’import récurrent.
+4. **M2** active ensuite sur node0, après accord,
+   `sudo systemctl enable --now aiops-m2-ground-truth-import.timer`.
+   Consigner le prochain déclenchement des deux timers avec
+   `systemctl list-timers`. Observer deux cycles, les journaux,
+   la progression des timestamps, les compteurs importés et le
+   nombre d’UUID SQL distincts. Un passage ignoré pendant
+   `syncing` doit être suivi d’un succès sur une génération
+   complète et stable.
+5. En cas d’écart durable, de conflit, d’échec de transfert, de
+   génération incohérente ou de métriques absentes, suspendre les
+   deux timers avec M1. Laisser l’exécution en cours se terminer.
+   Conserver l’inbox et les preuves. Vérifier PostgreSQL en lecture
+   seule avant toute reprise.
+
 ### Message préparé pour M1
 
-> The first #77 transfer is verified. S1 has 232 importable UUIDs
-> and CF6C under audit. All 701 transferred metadata checksums match
-> S3. PostgreSQL read-only reconciliation found 8 new runs and
-> 224 unchanged. The worker has not run. Both timers remain off
-> while we wait for SQL approval for this exact generation.
-> After the commit and replay, we can coordinate the textfile
-> rollout and timer activation.
+> The first #77 transfer and M2 import are validated on the same
+> generation. All 701 transferred checksums matched and CF6C stayed
+> under audit. The systemd worker inserted 8 runs and left 224
+> unchanged. The replay left all 232 unchanged, with no updates or
+> conflicts, and PostgreSQL row versions matched. Both timers are
+> still disabled. The worker textfile is present. Can we agree on a
+> UTC window to verify the node-exporter textfile collection and relay,
+> then enable the sender and importer timers in that order?
