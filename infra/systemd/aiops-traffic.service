@@ -12,6 +12,8 @@ ExecStartPre=/usr/bin/curl --fail --silent --show-error --retry 12 --retry-connr
 ExecStart=/usr/bin/bash /srv/aiops/project/lab/k6/run-cycle.sh
 ExecStop=-/usr/bin/docker stop --time 15 aiops-k6-continuous
 
+SuccessExitStatus=75
+RestartPreventExitStatus=75
 Restart=on-success
 RestartSec=5s
 

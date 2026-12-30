@@ -1,0 +1,59 @@
+---
+- name: Request a bounded pause after the admitted healthy run
+  hosts: lab:&node2
+  become: true
+  gather_facts: false
+  vars:
+    traffic_maintenance_helper: /srv/aiops/project/lab/k6/maintenance.py
+  tasks:
+    - name: Require explicit reviewed maintenance authorization and UTC cutoff
+      ansible.builtin.assert:
+        that:
+          - inventory_hostname == 'node2'
+          - traffic_maintenance_approved | default(false) | bool
+          - traffic_maintenance_token | default('') is match('^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$')
+          - traffic_maintenance_deadline | default('') is match('^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$')
+    - name: Verify reviewed maintenance and traffic files before scheduling
+      ansible.builtin.stat:
+        path: '{{ item.path }}'
+        checksum_algorithm: sha256
+      loop:
+        - {path: '{{ traffic_maintenance_helper }}', src: '{{ playbook_dir }}/../../lab/k6/maintenance.py'}
+        - {path: /srv/aiops/project/lab/k6/run-cycle.sh, src: '{{ playbook_dir }}/../../lab/k6/run-cycle.sh'}
+        - {path: /etc/systemd/system/aiops-traffic.service, src: '{{ playbook_dir }}/../systemd/aiops-traffic.service'}
+      register: maintenance_assets
+    - name: Refuse drift or unreviewed deployment
+      ansible.builtin.assert:
+        that:
+          - item.stat.exists and not item.stat.islnk
+          - item.stat.checksum == lookup('file', item.item.src, rstrip=False) | hash('sha256')
+      loop: '{{ maintenance_assets.results }}'
+    - name: Arm independent restoration before closing admission
+      ansible.builtin.command:
+        argv:
+          - /usr/bin/systemd-run
+          - '--unit=aiops-traffic-maintenance-release-{{ traffic_maintenance_token }}'
+          - '--on-calendar={{ traffic_maintenance_deadline | replace("T", " ") | replace("Z", " UTC") }}'
+          - --timer-property=AccuracySec=1s
+          - --property=Type=oneshot
+          - --property=Restart=on-failure
+          - --property=RestartSec=5s
+          - --property=StartLimitIntervalSec=86400
+          - --property=StartLimitBurst=3
+          - --property=TimeoutStartSec=70
+          - --property=TimeoutStopSec=10
+          - /usr/bin/python3
+          - -IB
+          - '{{ traffic_maintenance_helper }}'
+          - release
+          - --token
+          - '{{ traffic_maintenance_token }}'
+      when: not ansible_check_mode
+    - name: Request lease without waiting for or stopping the active run
+      ansible.builtin.command:
+        argv: [/usr/bin/python3, -IB, '{{ traffic_maintenance_helper }}', request, --token, '{{ traffic_maintenance_token }}', --deadline, '{{ traffic_maintenance_deadline }}']
+      register: maintenance_request
+      when: not ansible_check_mode
+    - name: Report admission closure only, not quiescence
+      ansible.builtin.debug:
+        msg: '{{ maintenance_request.stdout | default("not requested: check mode") }}'

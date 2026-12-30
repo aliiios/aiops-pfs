@@ -8,6 +8,9 @@ IMAGE="grafana/k6:1.8.2"
 mountpoint -q /srv/aiops
 
 RUN_ID=$(cat /proc/sys/kernel/random/uuid)
+# Serialize admission with a maintenance request before creating any evidence.
+# Exit75 is an intentional hold, never an interrupted experiment.
+/usr/bin/python3 -IB "$PROJECT/lab/k6/maintenance.py" admit --run-id "$RUN_ID" --parent "$$"
 RUN_DIR="/srv/aiops/data/runs/$RUN_ID"
 
 mkdir -p "$RUN_DIR"
@@ -65,6 +68,10 @@ finish_run() {
     mv "$RUN_DIR/run.finished.ndjson.tmp" \
         "$RUN_DIR/run.finished.ndjson"
 
+    /usr/bin/python3 -IB "$PROJECT/lab/k6/maintenance.py" complete --run-id "$RUN_ID" --parent "$$" || {
+        echo "Admission reconciliation required; preserve terminal evidence" >&2
+        exit 1
+    }
     echo "Cycle $RUN_ID finished: $status"
 
     exit "$rc"
