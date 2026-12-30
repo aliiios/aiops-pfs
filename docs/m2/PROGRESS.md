@@ -1,5 +1,49 @@
 # PFS AIOps M2 — suivi de conformité Niveau 1
 
+## Coordination du pilote et revue #112 — 30 décembre
+
+- Le propriétaire autorise deux cycles supervisés pour le lot exact
+  de 20 UUID, après confirmation du créneau UTC et du gel des producteurs
+  par M1. [Demande de créneau](https://github.com/aliiios/aiops-pfs/pull/77#issuecomment-8231246868).
+  Aucun timer activé ni écriture PostgreSQL effectuée. Le maintien
+  récurrent reste soumis à une autorisation séparée.
+- [Accord conditionnel communiqué à M1](https://github.com/aliiios/aiops-pfs/issues/6#issuecomment-8231247654)
+  pour le legacy `ad39e3fc-4a61-4342-9b0b-4b6a662692b5`. Le
+  déplacement relève de M1 après validation de la destination, des
+  références actives et des deux SHA-256. Reçu et contrôle d’admission
+  attendus. Aucun fichier déplacé par M2.
+- [#112 approuvée à `ab46ae6`](https://github.com/aliiios/aiops-pfs/pull/112#pullrequestreview-6564923569).
+  Checklist et liens J10, quatre UUID, bornes, embargo et provenance des
+  empreintes vérifiés contre main. Une fixture Bash a accepté le fichier
+  d’origine, rejeté le fichier modifié et protégé l’empreinte consignée.
+  Cinq checks principaux verts. L’attestation M3 de non-exposition du
+  held-out reste attendue avant le gel scientifique.
+- #113 toujours à `21663da`. La demande de correction M2 reste ouverte.
+
+## Préparation des timers et audit legacy — 30 décembre, 18:37 UTC
+
+- #111 fusionnée à `11d1290` après trois approbations et cinq checks
+  principaux verts. #112 et #113 ont gardé leurs heads `e3b85ef`
+  et `21663da`. Leurs demandes de corrections restent ouvertes.
+- SSH BatchMode sur les trois nœuds, contrôles systemd, Prometheus
+  et PostgreSQL READ ONLY réussis. 13 séries worker et 2 sender,
+  échantillons de moins de 7 s, zéro erreur textfile. Fichiers worker
+  et relais identiques. L’unité de surveillance du relais et les
+  deux timers restent désactivés.
+- Les 701 empreintes de la génération reçue concordent toujours.
+  PostgreSQL a conservé les 232 lignes et leurs versions. Sur S3,
+  20 autres UUID finalisés (60 fichiers) sont absents de SQL et
+  prêts pour la validation d’import, sans qualification J10.
+  Backup commun S1/S2 `aiops-20261230T183000Z-3353447` vérifié.
+- Legacy `ad39e3fc-4a61-4342-9b0b-4b6a662692b5` : 2/2 hashes
+  source identiques au reçu M1, absent de SQL, du catalogue et des
+  deux versions de dataset contrôlées sur S1 et S2. La destination
+  d’audit reste à confirmer avec M1. Aucun déplacement réalisé.
+- [Reçu, procédure et messages](sync-activation-preflight-20261230.md).
+  Relais et timers attendent un créneau M1/M2 et une autorisation
+  explicite. Aucune nouvelle preuve de qualification ou décision
+  sur les partitions J10.
+
 ## Import et rejeu #75/#77 sur CloudLab — 30 décembre
 
 - Deux exécutions autorisées du service systemd sur node0,
