@@ -77,3 +77,16 @@ class FixtureRepository:
             return [Incident.model_validate(i) for i in self._load_items("incidents.json")]
         except ValidationError as exc:
             raise SourceUnavailableError("invalid incidents.json") from exc
+
+    def live_rows(self):
+        """Les fichiers d'exemple n'ont pas de mesures par minute : vue reservee a PostgreSQL."""
+        raise SourceUnavailableError("live view requires PostgreSQL")
+
+    def history_rows(self, target_id: str, hours: int, until=None):
+        raise SourceUnavailableError("history view requires PostgreSQL")
+
+    def db_stats(self):
+        raise SourceUnavailableError("database statistics require PostgreSQL")
+
+    def episode_rows(self, days: int):
+        raise SourceUnavailableError("episodes require PostgreSQL")

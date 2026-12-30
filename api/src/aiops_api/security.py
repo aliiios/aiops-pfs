@@ -137,3 +137,39 @@ class BodySizeLimitMiddleware:
                     "headers": [(b"content-type", b"application/json"),
                                 (b"content-length", str(len(body)).encode())]})
         await send({"type": "http.response.body", "body": body})
+
+
+# Interface web : aucune ressource externe, aucun script en ligne, aucune integration dans un cadre.
+UI_HEADERS = [
+    (
+        b"content-security-policy",
+        (
+            b"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+            b"connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        ),
+    ),
+    (b"x-content-type-options", b"nosniff"),
+    (b"referrer-policy", b"no-referrer"),
+    (b"cache-control", b"no-cache"),
+]
+
+
+class UiSecurityHeadersMiddleware:
+    """Ajoute les en-tetes de securite aux reponses sous `prefix` (pages statiques de l'interface)."""
+
+    def __init__(self, app, prefix: str) -> None:
+        self.app = app
+        self.prefix = prefix
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or not scope["path"].startswith(self.prefix):
+            await self.app(scope, receive, send)
+            return
+
+        async def with_headers(message):
+            if message["type"] == "http.response.start":
+                names = {name for name, _ in UI_HEADERS}
+                message["headers"] = [h for h in message.get("headers", []) if h[0] not in names] + UI_HEADERS
+            await send(message)
+
+        await self.app(scope, receive, with_headers)

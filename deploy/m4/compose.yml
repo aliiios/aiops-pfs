@@ -35,6 +35,10 @@ services:
       AIOPS_WEBHOOK_TOKEN_FILE: /run/secrets/aiops_webhook_token
       # Jeton du role "read" (GET /api/v1/*), distinct du jeton webhook (issue #28).
       AIOPS_READ_TOKEN_FILE: /run/secrets/aiops_read_token
+      # Interface web, vue "Architecture" : etat des composants lu en interne (jamais une URL du navigateur).
+      PROMETHEUS_URL: http://prometheus:9090
+      ALERTMANAGER_URL: http://alertmanager:9093
+      GRAFANA_URL: http://grafana:3000
     secrets:
       - aiops_api_database_url
       - aiops_webhook_token

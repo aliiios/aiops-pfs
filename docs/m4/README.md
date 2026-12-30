@@ -128,6 +128,7 @@ enregistrée** (4 passages). Le délai entre le début d'une panne et l'incident
 |---|---|
 | `incident-lifecycle.md` | règles détaillées du cycle de vie (états, transitions 1 → 14) |
 | `api-guide.md` | utiliser l'API : authentification, routes, codes, exemples |
+| `interface-web.md` | interface web (Architecture en direct, Mesures, Scénarios) : ouvrir, lire, règles, limites |
 | `operator-guide.md` | exploitation : vérifications, réponse à chaque alerte, pannes, jetons |
 | `alerting.md` | Alertmanager et webhook |
 | `notification-proof.md` | preuve de notification de bout en bout, reproductible |
