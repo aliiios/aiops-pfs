@@ -1,6 +1,20 @@
 # Plan et conformité M2 — AIOps Niveau 1
 
-État au 27 décembre 2026. La référence est le PDF ENSA Marrakech du 18 décembre
+## Acceptation au 30 décembre 2026
+
+Les lots 1, 2, 3, 5 et 6 ont une livraison acceptée (#10–12, #14–15).
+Sur les quatre runs sains lab-api de #87, PostgreSQL conserve 237/237 fenêtres valides et le journal donne un lag p95 de 0 s. Les 128/177 ci-dessous décrivent une période antérieure. La [mesure datée](cloudlab-validation-20261228.md) donne les dénominateurs et la définition du lag.
+
+Le [reçu #111](evidence/ground-truth-first-import-20261230.json) établit le passage ponctuel réel et son rejeu. Le [preflight #114](sync-activation-preflight-20261230.md) documente le relais et les 13 métriques worker et 2 sender. Les prochains critères sont la qualification J10 du lot 4 et la [présentation du lot 7](presentation-16.md).
+
+**Preuves d’infrastructure à obtenir avec M1**
+- Sur S1, rapprocher limites CPU/mémoire effectives, montage et capacité du volume des budgets PDF PostgreSQL (3 vCPU, 8 Go, 40 Go) et ETL (1 vCPU, 2 Go, 2 Go). Dater le relevé et consigner tout écart accepté.
+- Sur une période saine prospective, attester cible, UUID, phases UTC et absence de maintenance. Pour host, conserver les sept séries et les fenêtres partielles. Mesurer ensuite couverture SQL et lag par cible.
+- Pour les deux cycles #77, consigner créneau UTC, arrêt du producteur, inventaire figé, backup commun S1/S2, générations, reçus, compteurs et état final des timers. L’autorisation conditionnelle porte sur 22 UUID et 66 empreintes. Le créneau et la stabilité du lot doivent être reconfirmés.
+
+## Référence et état historique au 27 décembre 2026
+
+ La référence est le PDF ENSA Marrakech du 18 décembre
 2026, 21 pages, disponible dans `~/Projects/aiops-context/`. SHA-256
 `3c0a279029f01281613082613502a2f5a28a8a605ac246c23d3a3d3f33c449a3`.
 Les seuils de la page 18 sont des objectifs d’ingénierie initiaux.

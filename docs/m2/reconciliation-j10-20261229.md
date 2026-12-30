@@ -113,3 +113,27 @@ manifest et le backup répliqué. Le lot est passé de 0/17 UUID à 17/17
 traités restent concordants. Aucun de ces 17 UUID n’a reçu d’approbation
 ML ni d’affectation. La version candidate S2 a été chargée en lecture
 avec le head courant de #97. Aucun entraînement ni gel J10.
+
+## Rapprochement par UUID au 30 décembre
+
+La [matrice CSV](evidence/matrice-j10-20261230.csv) couvre l’intégralité de
+[l’inventaire du premier transfert](evidence/ground-truth-first-transfer-inventory-20261230.csv).
+Le statut SQL est celui du passage confirmé par le reçu #111. La ligne CF6C
+désigne l’exclusion du transfert actif. Les 24 et 17 sont déjà compris dans
+les 224 inchangés de ce passage. Parmi les huit insertions, cinq sont done et trois aborted.
+
+Les colonnes valides/attendues reprennent les observations datées par UUID :
+[qualification-27](evidence/run-qualification-20261227.csv),
+[increment-28](evidence/run-qualification-increment-20261228.csv) complété
+par les [six runs suivants](evidence/cloudlab-rollout-20261228-2334.json),
+et [reconciliation-29](../m1/evidence/reconciliation-20261229/window-counts.csv)
+filtré sur new17. Une cellule vide signifie que cette matrice ne fournit pas
+de mesure agrégée. Le [relevé #87](evidence/pr87-post-import-readonly-20261228.csv)
+conserve aussi les mesures par segment.
+
+Le [catalogue v2](../../data/catalog/approvals/cloudlab-20261220.json) contient
+trois approbations saines et une approbation par phases. Les propositions des
+brouillons train/validation/test (16/3/4) sont distinctes du split du candidat
+d’intégration (10/59/8 fenêtres). Aucune affectation finale J10. Maintenir les
+bornes UTC ci-dessus et l’embargo de 660 s. Les quatre UUID du brouillon test
+restent réservés jusqu’à confirmation écrite de leur non-exposition par M3.
