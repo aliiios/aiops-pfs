@@ -3,8 +3,8 @@
 La PR [#77](https://github.com/aliiios/aiops-pfs/pull/77) est intégrée
 à `d11600d`. Le sender et le relais M1, ainsi que le worker et ses
 unités M2, sont installés sur CloudLab au 29 décembre 2026. Les services
-d’import et les timers restent inactifs. Le premier transfert coordonné,
-l’autorisation SQL et le rejeu restent à réaliser.
+d’import et les timers restent inactifs. Le premier transfert coordonné est vérifié.
+L’autorisation SQL, l’import et le rejeu restent à réaliser.
 [Reçu du staging et de la sonde](evidence/ground-truth-staging-20261229.json).
 
 Les révisions `e63518c` de [#82](https://github.com/aliiios/aiops-pfs/pull/82)
@@ -176,3 +176,65 @@ en lecture seule avec le même horodatage, la même cadence et une
 preuve indépendante de succès du cycle. Consigner le nombre de slots
 attendus, frais et absents avant le calcul du p95 ≤90 s. Les dossiers
 #91/#92 ne fournissent aucune série de lag corrélée à un run sain.
+
+
+## Premier transfert du 29 décembre
+
+Le marqueur `complete` de la génération
+`e8525085-1775-489b-a6a8-cbf4501e11de` est daté du 29 décembre
+à 21:53:34 UTC. L’observation est postérieure au transfert, donc
+l’état `syncing` n’a pas été vu. Les deux lectures de l’inbox et
+les 701 hashes concordants avec S3 fixent le périmètre réel.
+CF6C est le seul UUID sous `.audit`. Les cinq fins postérieures
+et deux dossiers non finalisés/legacy n’appartiennent pas au lot.
+
+[Inventaire exact](evidence/ground-truth-first-transfer-inventory-20261230.csv)
+et [reçu pré-import](evidence/ground-truth-first-transfer-20261230.json).
+Le SHA-256 du CSV est
+`555f97a91b06449c3f4bf4e79473f2438c30201b3f5599812d5138813f32f605`.
+Le simulateur de réconciliation reprend les comparaisons de métadonnées
+du dépôt de runs. Les 232 UUID actifs sont analysables, avec
+224 inchangés, zéro update, zéro conflit et huit insertions proposées.
+
+| UUID à insérer | Statut |
+|---|---|
+| `447a8a96-e4ec-4c7e-a604-0dedf3c291bb` | done |
+| `54521763-4fee-4ee7-809f-abeaba6d6539` | done |
+| `5ba8a188-eaf5-4dc5-b696-aaacdaa6e612` | aborted |
+| `64ed682a-d534-4cdd-bd77-4d12d9e721df` | done |
+| `83bc145d-6cbc-48cd-8d8c-9ccd3736bb8a` | done |
+| `a430b9fd-bd07-4690-b976-53fc7f6987e7` | aborted |
+| `e241ee66-e6ed-4867-bd46-f469716897f2` | aborted |
+| `fd0abefe-c696-4c1e-900a-899c3bef1a8b` | done |
+
+Après autorisation explicite, refaire le contrôle bref du marqueur,
+des empreintes, du writer et du backup. Garder le sender inactif
+et lancer une fois le service systemd M2 sur la génération autorisée.
+Contrôler `Result`, `ExecMainStatus` et le journal de l’invocation.
+Exiger l’événement `ground_truth_import_succeeded`, 8 insertions,
+224 inchangés, zéro update, zéro pending et zéro quarantaine.
+Comparer en SQL READ ONLY les huit lignes, les versions des lignes
+existantes et le nombre de UUID distincts. Rejouer une fois le même
+service sur les mêmes octets et attendre 232 inchangés.
+Ne pas relancer sur un autre marqueur ou en présence d’un conflit.
+
+Le sender a émis `aiops_metadata_sync_success=1`. Les avertissements
+`pam_limits` concernent les réglages nofile et memlock qui ont reçu
+`Operation not permitted`. Le one-shot a terminé à code 0. Garder
+ces catégories à surveiller sans changer les limites. Après succès
+du worker, vérifier son textfile privé et le journal. L’exposition
+Prometheus nécessite le relais et le collecteur textfile coordonnés
+avec M1. Pour l’activation ultérieure, convenir d’une fenêtre,
+valider la génération et le rejeu, puis activer le sender et l’import
+avec autorisation. Observer au moins deux cycles et suspendre la
+planification en cas de génération incomplète ou de compteur d’erreurs.
+
+### Message préparé pour M1
+
+> The first #77 transfer is verified. S1 has 232 importable UUIDs
+> and CF6C under audit. All 701 transferred metadata checksums match
+> S3. PostgreSQL read-only reconciliation found 8 new runs and
+> 224 unchanged. The worker has not run. Both timers remain off
+> while we wait for SQL approval for this exact generation.
+> After the commit and replay, we can coordinate the textfile
+> rollout and timer activation.

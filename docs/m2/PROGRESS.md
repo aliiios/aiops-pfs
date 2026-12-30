@@ -1,5 +1,30 @@
 # PFS AIOps M2 — suivi de conformité Niveau 1
 
+## Premier transfert #77 — lecture seule du 30 décembre
+
+- Génération `e8525085-1775-489b-a6a8-cbf4501e11de`, marqueur
+  `complete` le 29 décembre à 21:53:34 UTC. `syncing` non observé.
+  Le sender a terminé avec succès. Sender, worker, relais et timers
+  inactifs. Deux lectures S1 stables, 232 UUID actifs et CF6C sous
+  `.audit`. Les 701 empreintes concordent avec S3. Cinq fins plus
+  récentes et deux dossiers non finalisés/legacy restent hors génération.
+- Dry-run sur snapshot privé : 232 acceptés, zéro incomplet et zéro
+  invalidité à la racine. Sept hashes de configuration `unknown`,
+  tous pour des lignes déjà présentes et inchangées.
+  Réconciliation PostgreSQL READ ONLY : 8 insertions attendues
+  (5 done et 3 aborted), 224 inchangés, aucune transition ni conflit.
+  Les 24 et 17 UUID précédemment importés figurent parmi les inchangés.
+  Backup `aiops-20261230T023000Z-3080354` et copie S2 vérifiés.
+- Textfile sender présent et succès=1. Le fichier worker n’existe
+  pas encore. PAM a signalé nofile et memlock, trois occurrences de
+  chaque catégorie. Le transfert et son marqueur sont valides.
+  Aucun changement des limites ou de la configuration système.
+- [Inventaire et reçu](m1-validation-post-deploiement.md#premier-transfert-du-29-décembre).
+  Autorisation attendue pour le lancement et le rejeu ponctuels du
+  worker sur cette génération. Aucun lancement, write SQL ou timer.
+  Les revues #103 et #106 attendent `ilyasZAOUIA`. Demandes M2
+  nouvelles à traiter séparément : #108, #109, #110.
+
 ## Staging du worker ground truth — 29 décembre 21:30 UTC
 
 - S1/S2/S3 accessibles en SSH. Main `192b618`. Empreintes des aides,
