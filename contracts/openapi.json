@@ -680,6 +680,29 @@
           "flapping": {
             "type": "boolean",
             "title": "Flapping"
+          },
+          "notification": {
+            "type": "string",
+            "enum": [
+              "received",
+              "pending",
+              "late"
+            ],
+            "title": "Notification",
+            "description": "received : notification 'firing' recue depuis l'ouverture ; pending : pas encore, dans le delai normal ; late : pas de notification au-dela de ce delai"
+          },
+          "notified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notified At",
+            "description": "premiere notification 'firing' recue depuis l'ouverture"
           }
         },
         "type": "object",
@@ -690,7 +713,9 @@
           "status",
           "opened_at",
           "reopen_count",
-          "flapping"
+          "flapping",
+          "notification",
+          "notified_at"
         ],
         "title": "ActiveIncident"
       },
@@ -1456,6 +1481,13 @@
             "type": "string",
             "title": "Rule",
             "description": "Regle de reperage des episodes, en clair"
+          },
+          "basis": {
+            "type": "string",
+            "const": "operational_inference",
+            "title": "Basis",
+            "description": "Episodes DEDUITS des mesures par l'API (repere operationnel) : ni verite terrain experimentale approuvee, ni base d'une precision / d'un rappel / d'un F1 ; les scores scientifiques viennent des rapports d'evaluation qualifies de M3",
+            "default": "operational_inference"
           },
           "baselines": {
             "additionalProperties": {
@@ -2703,7 +2735,19 @@
               "$ref": "#/components/schemas/MlDecision"
             },
             "type": "array",
-            "title": "Ml"
+            "title": "Ml",
+            "description": "decision par metrique (MAD, seuil statique...)"
+          },
+          "ml_global": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MlDecision"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "decision globale de la cible (Isolation Forest, metric 'multivariate'), jamais recopiee sur les metriques individuelles ; None si la cible n'en a aucune recente"
           },
           "incident": {
             "anyOf": [
@@ -2726,6 +2770,7 @@
           "values",
           "series",
           "ml",
+          "ml_global",
           "incident"
         ],
         "title": "TargetLive"

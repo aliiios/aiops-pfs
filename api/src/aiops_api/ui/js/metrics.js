@@ -1,6 +1,6 @@
 // Vue « Mesures » : toutes les mesures d'une cible, alignées sur le même axe du temps, avec les
 // minutes jugées anormales par le modèle et les incidents. Le curseur est partagé entre graphiques.
-import { h, api, fmt, ms, METRICS, metricValue, incidentLabel, targetLabel, targetWhere, lineChart, stateStrip, niceMax, ttRow, errorText, hideTip, METHOD } from "./core.js";
+import { h, api, fmt, ms, METRICS, metricValue, incidentLabel, targetLabel, targetWhere, lineChart, stateStrip, niceMax, ttRow, errorText, hideTip, METHOD, metricName } from "./core.js";
 
 const PERIODS = [[1, "1 h"], [6, "6 h"], [24, "24 h"], [72, "3 jours"], [168, "7 jours"]];
 
@@ -49,7 +49,7 @@ export function createMeasuresView(root) {
     const t = st.targets.find((x) => x.target_id === st.target);
     const pick = h("div", { class: "targets-pick", role: "group", "aria-label": "Cible" },
       st.targets.map((x) => {
-        const inc = x.incident, anomaly = x.ml.some((d) => d.decision === "anomaly");
+        const inc = x.incident, anomaly = x.ml.some((d) => d.decision === "anomaly") || (x.ml_global && x.ml_global.decision === "anomaly");
         return h("button", { class: "tpick", type: "button", "aria-pressed": String(x.target_id === st.target),
           onclick: () => { st.target = x.target_id; st.hist = null; draw(); load(); } },
           h("span", { class: "tp-name" }, targetLabel(x),
@@ -75,16 +75,21 @@ export function createMeasuresView(root) {
     const times = hist.points.map((p) => ms(p.t) + (step > 60000 ? step / 2 : 0));
     const col = (k) => hist.points.map((p) => p[k]);
 
-    // ML : intervalles où au moins une métrique est jugée anormale ; incidents
-    const mlBy = new Map();
+    // ML : décisions par métrique (bande de sa courbe) et signal global à part (Isolation Forest)
+    const GLOBAL = "multivariate";
+    const mlBy = new Map();      // intervalle -> métriques jugées anormales (infobulle)
+    const bandsOf = new Map();   // métrique -> intervalles anormaux
+    const globalBy = new Map();  // intervalle -> { anomaly, normal, missing } du signal global
     for (const a of hist.anomalies) {
       const k = ms(a.t);
-      const cur = mlBy.get(k) || { anomaly: 0, normal: 0, metrics: [] };
-      cur.anomaly += a.anomaly; cur.normal += a.normal;
-      if (a.anomaly) cur.metrics.push(METRICS[a.metric] ? METRICS[a.metric].name : a.metric);
+      if (a.metric === GLOBAL) { globalBy.set(k, a); continue; }
+      if (!a.anomaly) continue;
+      const cur = mlBy.get(k) || [];
+      cur.push(metricName(a.metric));
       mlBy.set(k, cur);
+      if (!bandsOf.has(a.metric)) bandsOf.set(a.metric, []);
+      bandsOf.get(a.metric).push({ t0: k, t1: k + step });
     }
-    const bands = [...mlBy.entries()].filter(([, v]) => v.anomaly).map(([k]) => ({ t0: k, t1: k + step }));
     const incidents = hist.incidents.map((i) => ({ t0: ms(i.opened_at), t1: i.resolved_at ? ms(i.resolved_at) : x1, inc: i }));
 
     const s = hist.stats;
@@ -92,7 +97,7 @@ export function createMeasuresView(root) {
     const summary = h("div", { class: "chain" },
       cell("k-data", "Minutes mesurées", cov === null ? "—" : `${fmt.num(cov, 1)} %`, `${fmt.num(s.minutes_received, 0)} sur ${fmt.num(s.minutes_expected, 0)}`),
       cell("k-data", "Mesures complètes", s.minutes_received ? `${fmt.num((100 * s.minutes_valid) / s.minutes_received, 1)} %` : "—", "sans capteur manquant"),
-      cell("k-ml", "Minutes anormales", fmt.num(s.anomaly_minutes, 0), "selon le modèle (méthode prioritaire)"),
+      cell("k-ml", "Minutes anormales", fmt.num(s.anomaly_minutes, 0), "au moins une décision anormale (métrique ou global)"),
       cell("k-alert", "Incidents", fmt.num(s.incidents, 0), s.incidents ? `${s.incidents_resolved} résolu(s), durée moyenne ${fmt.dur(s.mean_incident_duration_s)}` : "aucun sur la période"),
       cell("k-alert", "Notifications", fmt.num(s.notifications, 0), "reçues par le webhook"));
 
@@ -133,7 +138,7 @@ export function createMeasuresView(root) {
         series.push({ cls: "c-metric", values: avg });
         st.charts.push(lineChart(chartHost, {
           height: 190, x0, x1, times, stepMs: step, yMax, fmtY: (v) => (card.bytes ? fmt.bytes(v) : `${fmt.num(v)} ${card.unit}`),
-          label: meta.name, series, bands, incidents, onHover: sync,
+          label: meta.name, series, bands: bandsOf.get(card.metric) || [], incidents, onHover: sync,
           tooltip: (i) => {
             const ml = mlBy.get(ms(hist.points[i].t));
             const incHere = incidents.filter((x) => times[i] >= x.t0 && times[i] <= x.t1);
@@ -141,7 +146,7 @@ export function createMeasuresView(root) {
               ttRow(card.alt ? "entrant" : "moyenne", fmtV(avg[i])),
               alt ? ttRow("sortant", fmtV(alt[i])) : null,
               max ? ttRow("maximum", fmtV(max[i])) : null,
-              ml && ml.anomaly ? h("div", { class: "tt-n", text: `Anomalie : ${[...new Set(ml.metrics)].join(", ")}` }) : null,
+              ml ? h("div", { class: "tt-n", text: `Anomalie (par métrique) : ${[...new Set(ml)].join(", ")}` }) : null,
               ...incHere.map((x) => h("div", { class: "tt-n", text: incidentLabel(x.inc.type) }))].filter(Boolean);
           },
         }));
@@ -173,6 +178,36 @@ export function createMeasuresView(root) {
       });
     }
 
+    // signal global de la cible (Isolation Forest) : sa propre bande, jamais recopié sur une métrique
+    {
+      const strip = h("div", { class: "chart" });
+      const decided = [...globalBy.values()].filter((a) => a.anomaly || a.normal);
+      const lastG = (() => { const ks = [...globalBy.keys()].sort((a, b) => a - b); return ks.length ? globalBy.get(ks[ks.length - 1]) : null; })();
+      grid.append(h("section", { class: "chart-card wide" },
+        h("div", { class: "cc-head" }, h("div", null, h("h3", { text: "Comportement global de la cible" }),
+          h("div", { class: "cc-what", text: `${METHOD.isolation_forest} juge toutes les mesures ensemble : un signal à part, qui ouvre son propre type d'incident.` })),
+          h("div", { class: "cc-now" }, h("b", { text: !lastG ? "aucune décision" : lastG.anomaly ? "anormal" : lastG.normal ? "normal" : "sans décision" }),
+            h("span", { text: decided.length ? "dernier intervalle analysé" : "le modèle global n'a rien écrit sur la période" }))),
+        strip,
+        h("div", { class: "legend" },
+          h("span", null, h("b", { class: "box lg-ko" }), "au moins une minute anormale"),
+          h("span", null, h("b", { class: "box lg-ok" }), "normal"),
+          h("span", null, h("b", { class: "box lg-none" }), "pas de décision (jamais « normal »)"))));
+      hosts.push(() => {
+        const segs = [];
+        hist.points.forEach((p) => {
+          const t0 = ms(p.t), a = globalBy.get(t0);
+          const cls = !a ? "c-unknown" : a.anomaly ? "c-crit" : a.normal ? "c-ok" : "c-unknown";
+          const last = segs[segs.length - 1];
+          if (last && last.cls === cls && Math.abs(last.t1 - t0) < 1000) { last.t1 = t0 + step; return; }
+          segs.push({ cls, t0, t1: t0 + step, tip: null });
+        });
+        for (const g of segs) g.tip = () => [h("div", { class: "tt-h", text: `${fmt.dateTime(g.t0)} → ${fmt.time(g.t1)}` }),
+          h("div", { text: g.cls === "c-crit" ? "Comportement global anormal" : g.cls === "c-ok" ? "Comportement global normal" : "Pas de décision du modèle global" })];
+        stateStrip(strip, { x0, x1, segs, height: 30 });
+      });
+    }
+
     // incidents de la période
     const incList = hist.incidents.length
       ? h("div", { class: "table-wrap" }, h("table", null,
@@ -185,7 +220,7 @@ export function createMeasuresView(root) {
       : h("div", { class: "empty-state", text: "Aucun incident sur cette période." });
 
     nodes.push(summary, grid, h("h3", { class: "section-h", text: "Incidents de la période" }), incList,
-      h("p", { class: "note", text: `Un point = ${hist.step_s >= 120 ? `la moyenne de ${Math.round(hist.step_s / 60)} minutes` : "une minute"}. Une minute sans mesure est un trou, jamais un zéro. Les minutes anormales suivent la même règle que le worker d'incidents : la méthode prioritaire exploitable (${METHOD.isolation_forest}, puis ${METHOD.mad}, puis ${METHOD.static}).` }));
+      h("p", { class: "note", text: `Un point = ${hist.step_s >= 120 ? `la moyenne de ${Math.round(hist.step_s / 60)} minutes` : "une minute"}. Une minute sans mesure est un trou, jamais un zéro. Bandes violettes d'une courbe : décisions de cette métrique seulement (méthode prioritaire exploitable, comme le worker). Le signal global d'${METHOD.isolation_forest} juge la cible entière : il a sa propre bande et n'est jamais recopié sur une métrique.` }));
     root.replaceChildren(h("div", { class: "page" }, nodes));
     for (const f of hosts) f();
   }

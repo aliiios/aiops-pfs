@@ -47,12 +47,12 @@ export function createScenariosView(root, ctx) {
     const d = st.data, sm = d.summary;
     // la chaîne de réaction : vraie séquence, d'où la numérotation
     nodes.push(h("div", { class: "chain", "aria-label": "Temps de réaction, médianes sur 7 jours" },
-      step("k-data", "1", "Pannes observées", fmt.num(sm.episodes, 0), "écarts nets dans les mesures, 7 jours"),
-      step("k-ml", "2", "Détectées par le modèle", sm.episodes ? `${sm.detected_by_ml}/${sm.episodes}` : "—", sm.median_detect_s !== null ? `en ${fmt.dur(sm.median_detect_s)} (médiane)` : "aucune détection mesurée"),
+      step("k-data", "1", "Pannes repérées", fmt.num(sm.episodes, 0), "déduites des mesures par l'API, 7 jours"),
+      step("k-ml", "2", "Signalées par le modèle", sm.episodes ? `${sm.detected_by_ml}/${sm.episodes}` : "—", sm.median_detect_s !== null ? `en ${fmt.dur(sm.median_detect_s)} (médiane)` : "aucune détection mesurée"),
       step("k-alert", "3", "Devenues incident", sm.episodes ? `${sm.with_incident}/${sm.episodes}` : "—", sm.median_incident_s !== null ? `ouvert après ${fmt.dur(sm.median_incident_s)} (médiane)` : "aucun incident"),
       step("k-alert", "4", "Notifiées", sm.with_incident ? `${sm.notified}/${sm.with_incident}` : "—", sm.median_notify_s !== null ? `${fmt.dur(sm.median_notify_s)} après l'ouverture` : "aucune notification"),
       step("k-ok", "5", "Résolues", sm.with_incident ? `${sm.resolved}/${sm.with_incident}` : "—", sm.median_resolve_s !== null ? `durée médiane ${fmt.dur(sm.median_resolve_s)}` : "—")),
-      sm.incidents_without_episode ? h("p", { class: "note", text: `En plus : ${sm.incidents_without_episode} incident(s) sans écart de mesure visible, montré(s) en gris sur la frise.` }) : null);
+      h("p", { class: "note", text: `Repère opérationnel, pas une évaluation du modèle : la précision, le rappel et le F1 viennent des rapports d'évaluation qualifiés de M3.${sm.incidents_without_episode ? ` En plus : ${sm.incidents_without_episode} incident(s) sans écart de mesure visible, montré(s) en gris sur la frise.` : ""}` }));
 
     // frise des 7 jours
     const tl = h("div", { class: "tl" });
@@ -79,7 +79,7 @@ export function createScenariosView(root, ctx) {
         delayCell(e.incident ? e.incident_s : null),
         delayCell(e.incident && e.incident.notified_at ? e.notify_s : null),
         delayCell(e.incident && e.incident.resolved_at ? e.resolve_s : null, null, e.incident && !e.incident.resolved_at ? "en cours" : null)))))));
-    nodes.push(h("p", { class: "note", text: `Repérage : ${d.rule}. Ces pannes sont les effets observés dans les mesures, pas les étiquettes officielles des expériences (table experiment_runs de M2). Délais : détection et incident depuis le début de la panne, notification depuis l'ouverture de l'incident, résolution = durée de l'incident.` }));
+    nodes.push(h("p", { class: "note", text: `Repérage : ${d.rule}. Ces pannes sont déduites des mesures par l'API (repère opérationnel) : ce n'est pas la vérité terrain approuvée des expériences, et ces chiffres ne sont ni une précision, ni un rappel, ni un F1. Les scores scientifiques du modèle viennent des rapports d'évaluation de M3. Délais : détection et incident depuis le début de la panne, notification depuis l'ouverture de l'incident, résolution = durée de l'incident.` }));
     root.replaceChildren(h("div", { class: "page" }, nodes));
     drawTimeline(tl);
     drawZoom();

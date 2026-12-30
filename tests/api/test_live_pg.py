@@ -197,3 +197,35 @@ def test_new_views_open_read_only_transactions():
 
     for fn in (live_queries.db_stats, live_queries.episode_rows):
         assert "conn.read_only = True" in inspect.getsource(fn)
+
+
+def test_review_113_coverage_global_signal_and_pending_notification(seeded):
+    """Revue M2/M3 de #113 : couverture <= 100 % meme si W est deja en base, Isolation Forest seul
+    expose a part, incident sans notification = attente (jamais "recue")."""
+    now = seeded["now"]
+    with psycopg.connect(ADMIN_URL, autocommit=True) as c:
+        # la fenetre de la minute en cours est deja ecrite (ETL en avance sur le delai de 30 s)
+        c.execute("INSERT INTO features (target_id, window_end, cpu_pct, ram_pct, disk_pct, quality)"
+                  " VALUES ('s1.host', %s, 0.5, 2.0, 6.0, 'valid')", (now,))
+        c.execute("INSERT INTO analysis_results (result_id, target_id, window_end, future_ts, model_version,"
+                  " kind, metric, method, unit, quality, score, threshold, horizon_s, is_anomaly)"
+                  " VALUES (%s,'s1.host',%s,%s,'v1','anomaly','multivariate','isolation_forest','score',"
+                  " 'valid',2.0,1.0,0,true)", (uuid.uuid4(), now - timedelta(minutes=1), now - timedelta(minutes=1)))
+        c.execute("INSERT INTO incidents (incident_id, target_id, type, severity, status, reason, opened_at,"
+                  " updated_at, reopen_count, flapping) VALUES (%s,'s1.host','anomaly:multivariate','warning',"
+                  " 'open','abnormal_detected',now() - interval '30 seconds',now(),0,false)", (uuid.uuid4(),))
+    h = api().get("/api/v1/history", params={"target_id": "s1.host", "hours": 1}).json()
+    assert h["stats"]["minutes_received"] <= h["stats"]["minutes_expected"]
+    assert h["stats"]["minutes_received"] in (29, 30)  # W comptee seulement une fois due
+
+    body = api().get("/api/v1/live").json()
+    host = next(t for t in body["targets"] if t["target_id"] == "s1.host")
+    assert (host["ml_global"]["decision"], host["ml_global"]["method"]) == ("anomaly", "isolation_forest")
+    assert all(d["decision"] == "missing" for d in host["ml"])  # jamais recopie par metrique
+    assert host["incident"]["notification"] == "pending" and host["incident"]["notified_at"] is None
+    lab = next(t for t in body["targets"] if t["target_id"] == T)
+    assert lab["incident"]["notification"] == "received" and lab["incident"]["notified_at"] is not None
+    alerting = next(s for s in body["pipeline"] if s["key"] == "alerting")
+    assert alerting["freshness"] == "late"
+    assert alerting["detail"] == ("2 incidents actifs : 1 notifié(s), "
+                                  "1 en attente de notification (délai normal 3 min)")

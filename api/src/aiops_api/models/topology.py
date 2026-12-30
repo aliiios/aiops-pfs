@@ -140,6 +140,11 @@ class Episodes(BaseModel):
     start: datetime
     end: datetime
     rule: str = Field(description="Regle de reperage des episodes, en clair")
+    basis: Literal["operational_inference"] = Field(
+        default="operational_inference",
+        description="Episodes DEDUITS des mesures par l'API (repere operationnel) : ni verite terrain "
+                    "experimentale approuvee, ni base d'une precision / d'un rappel / d'un F1 ; les "
+                    "scores scientifiques viennent des rapports d'evaluation qualifies de M3")
     baselines: dict[str, dict[str, float | None]]
     episodes: list[Episode]
     summary: EpisodeSummary

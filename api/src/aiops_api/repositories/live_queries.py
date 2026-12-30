@@ -5,13 +5,14 @@ jamais une table entiere en memoire. Droits utilises : SELECT sur targets, featu
 analysis_results, incidents, notifications et la ligne 'incident_worker' de cursors.
 """
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import psycopg
 from psycopg.rows import dict_row
 
 from aiops_api.repositories.fixture_repository import SourceUnavailableError
 
+ETL_DEADLINE_S = 30       # la fenetre W est ecrite vers W+18 s : avant W+30 s elle n'est pas encore due
 LIVE_MINUTES = 60          # profondeur des mini-courbes de la vue "En direct"
 ML_LOOKBACK_MINUTES = 15   # derniere fenetre ML recherchee dans ce delai
 MAX_HISTORY_POINTS = 360   # points maximum d'une courbe de la vue "Resultats"
@@ -31,6 +32,15 @@ _DECISION_SQL = """
              CASE method WHEN 'isolation_forest' THEN 0 WHEN 'mad' THEN 1 ELSE 2 END,
              is_anomaly DESC NULLS LAST
 """
+
+
+def due_end(now: datetime, end: datetime) -> datetime:
+    """Derniere minute DUE de la periode : la minute `end` ne l'est qu'a partir de end + 30 s.
+
+    Les minutes recues et les minutes attendues sont comptees sur la meme plage (start, due_end] :
+    une fenetre ecrite en avance (W+18 s) ne peut donc jamais faire depasser 100 %.
+    """
+    return end if (now - end).total_seconds() >= ETL_DEADLINE_S else end - timedelta(minutes=1)
 
 
 def _fetch(conn, sql: str, params: dict | None = None) -> list[dict]:
@@ -74,8 +84,10 @@ def live_rows(conninfo: str, connect_timeout: int) -> dict:
                 "active": _fetch(conn, """
                     SELECT i.incident_id::text AS incident_id, i.target_id, i.type, i.severity, i.status,
                            i.opened_at, i.reopen_count, i.flapping,
-                           (SELECT count(*) FROM notifications n
-                             WHERE n.incident_id = i.incident_id AND n.status = 'firing') AS firing
+                           -- seule une notification recue depuis cette ouverture compte (reouverture incluse)
+                           (SELECT min(n.received_at) FROM notifications n
+                             WHERE n.incident_id = i.incident_id AND n.status = 'firing'
+                               AND n.received_at >= i.opened_at) AS notified_at
                     FROM incidents i WHERE i.status IN ('open', 'unknown') ORDER BY i.opened_at"""),
                 "recent_incidents": _fetch(conn, """
                     SELECT target_id, type, status, opened_at, resolved_at FROM incidents
@@ -119,7 +131,8 @@ def history_rows(conninfo: str, connect_timeout: int, target_id: str, hours: int
             ).fetchone()["s"]
             # en mode "maintenant", les notifications de la minute en cours comptent aussi
             notif_end = now if until is None or end >= now.replace(second=0, microsecond=0) else end
-            params = {"t": target_id, "start": start, "end": end, "step": step, "notif_end": notif_end}
+            params = {"t": target_id, "start": start, "end": end, "step": step, "notif_end": notif_end,
+                      "due_end": due_end(now, end)}
             bucket = "to_timestamp(floor(extract(epoch FROM window_end) / %(step)s) * %(step)s)"
             exists = conn.execute(
                 "SELECT 1 FROM targets WHERE target_id = %(t)s", params).fetchone() is not None
@@ -144,10 +157,11 @@ def history_rows(conninfo: str, connect_timeout: int, target_id: str, hours: int
                     FROM features
                     WHERE target_id = %(t)s AND window_end > %(start)s AND window_end <= %(end)s
                     GROUP BY 1 ORDER BY 1""", params),
+                "due_end": params["due_end"],
                 "minutes": conn.execute("""
                     SELECT count(*) AS received, count(*) FILTER (WHERE quality = 'valid') AS valid
                     FROM features
-                    WHERE target_id = %(t)s AND window_end > %(start)s AND window_end <= %(end)s""",
+                    WHERE target_id = %(t)s AND window_end > %(start)s AND window_end <= %(due_end)s""",
                     params).fetchone(),
                 "anomalies": _fetch(conn, f"""
                     WITH d AS ({_DECISION_SQL})

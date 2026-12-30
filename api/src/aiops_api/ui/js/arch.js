@@ -101,8 +101,8 @@ const INFO = {
   prom: { what: "Le collecteur. Il interroge chaque capteur toutes les 15 s, garde 7 jours d'historique et évalue les règles d'alerte M4. Sa sonde Blackbox vérifie de l'extérieur que lab-api répond.", minute: "Environ 4 collectes et 4 sondes par cible et par minute. Trois minutes de sonde en échec ouvrent un incident « service indisponible »." },
   etl: { what: "Transforme les séries Prometheus en une fenêtre fermée d'une minute par cible. Une mesure absente reste absente, jamais un zéro.", minute: "La fenêtre W est écrite vers W + 18 s." },
   pg: { what: "La mémoire du pipeline : les fenêtres, les résultats du modèle, les incidents et les reçus de notification. Chaque service n'a que les droits dont il a besoin.", minute: "Une ligne par cible et par minute, puis les résultats et les décisions qui en découlent." },
-  ml: { what: "Analyse chaque fenêtre avec quatre familles de méthodes : seuil statique, MAD, Isolation Forest, et prévision du disque à +5 min. Une donnée manquante donne « inconnu », jamais « normal ».", minute: "La fenêtre W est analysée vers W + 30 s." },
-  worker: { what: "Transforme les résultats en incidents : méthode prioritaire (Isolation Forest, puis MAD, puis seuil), trois minutes de confirmation pour ouvrir comme pour résoudre, jamais résolu sans preuve.", minute: "La fenêtre W est jugée vers W + 40 s ; il attend le modèle jusqu'à 3 minutes." },
+  ml: { what: "Analyse chaque fenêtre : par métrique (seuil statique, MAD), sur la cible entière (Isolation Forest, un signal global à part), et prévision du disque à +5 min. Une donnée manquante donne « inconnu », jamais « normal ».", minute: "La fenêtre W est analysée vers W + 30 s." },
+  worker: { what: "Transforme les résultats en incidents : pour chaque métrique, la méthode prioritaire exploitable (MAD, puis seuil) ; le signal global d'Isolation Forest donne son propre type d'incident. Trois minutes de confirmation pour ouvrir comme pour résoudre, jamais résolu sans preuve.", minute: "La fenêtre W est jugée vers W + 40 s ; il attend le modèle jusqu'à 3 minutes." },
   am: { what: "Reçoit les alertes de Prometheus, les regroupe par cible et par type, et les envoie au webhook privé de l'API.", minute: "Attend 30 s pour regrouper, puis renvoie au plus toutes les 5 min." },
   api: { what: "Le point d'accès : lecture protégée par jeton, /metrics pour Prometheus, et webhook qui enregistre chaque notification une seule fois.", minute: "Prometheus la lit toutes les 15 s." },
   grafana: { what: "Les tableaux de bord pour l'exploitation : vue globale, détail d'un serveur, incidents et ML.", minute: "Relit Prometheus et PostgreSQL toutes les 30 s." },
@@ -114,8 +114,8 @@ const TOUR = [
   { on: ["host2", "host1", "host0", "lab", "prom"], edges: ["probe"], title: "Les capteurs", text: "Sur chaque serveur, node-exporter et cAdvisor mesurent la machine et les conteneurs. La sonde Blackbox vérifie de l'extérieur que lab-api répond." },
   { on: ["prom"], edges: ["scr_lab", "scr_host2", "scr_host0", "scr_host1"], title: "La collecte", text: "Prometheus interroge chaque capteur toutes les 15 s et garde 7 jours d'historique. Chaque point bleu qui circule est une collecte réelle." },
   { on: ["etl", "pg"], edges: ["query_etl", "etl_pg"], title: "Une fenêtre par minute", text: "L'ETL résume chaque minute en une fenêtre par cible et l'écrit dans PostgreSQL. Une mesure absente reste absente." },
-  { on: ["ml", "pg"], edges: ["pg_ml", "ml_pg"], title: "La détection", text: "Sur node1, le worker ML analyse chaque fenêtre : seuil, MAD, Isolation Forest et prévision du disque. Son résultat retourne dans la base." },
-  { on: ["worker", "pg"], edges: ["pg_worker", "worker_pg"], title: "La décision", text: "Le worker d'incidents applique la priorité des méthodes, demande trois minutes de confirmation, puis ouvre ou résout l'incident." },
+  { on: ["ml", "pg"], edges: ["pg_ml", "ml_pg"], title: "La détection", text: "Sur node1, le worker ML analyse chaque fenêtre : seuil et MAD par métrique, Isolation Forest sur la cible entière, prévision du disque. Ses résultats retournent dans la base." },
+  { on: ["worker", "pg"], edges: ["pg_worker", "worker_pg"], title: "La décision", text: "Le worker d'incidents prend la méthode prioritaire de chaque métrique, traite le signal global à part, demande trois minutes de confirmation, puis ouvre ou résout l'incident." },
   { on: ["prom", "am", "api", "pg"], edges: ["api_scrape", "rule_am", "am_api", "api_pg"], title: "L'alerte", text: "L'API publie les incidents actifs, Prometheus déclenche la règle, Alertmanager regroupe et appelle le webhook : chaque notification est enregistrée une seule fois." },
   { on: ["grafana", "ui"], edges: ["graf_prom", "graf_pg", "api_ui"], title: "La visualisation", text: "Grafana pour l'exploitation au quotidien, et cette interface pour voir toute la chaîne d'un coup d'œil." },
 ];
@@ -414,7 +414,7 @@ export function createArchView(root, ctx) {
     setState("ml", db.last_result === null ? "idle" : rAge <= 150 ? "ok" : rAge <= 300 ? "warn" : "crit");
     set("ml_state", db.last_result === null ? "En attente du déploiement : aucun résultat en base" : `Dernière fenêtre analysée ${fmt.time(ms(db.last_result))} (${fmt.ago(rAge)})`);
     const methods = new Set();
-    for (const t of live.targets) for (const d of t.ml) if (d.method && d.decision !== "missing") methods.add(d.method);
+    for (const t of live.targets) for (const d of [...t.ml, ...(t.ml_global ? [t.ml_global] : [])]) if (d.method && d.decision !== "missing") methods.add(d.method);
     for (const k of ["static", "mad", "isolation_forest"]) valNodes[`chip_${k}`].setAttribute("class", `c-chip${methods.has(k) ? " on" : ""}`);
     valNodes.chip_forecast.setAttribute("class", `c-chip${db.results_last_hour ? " on" : ""}`);
 
@@ -463,10 +463,12 @@ export function createArchView(root, ctx) {
     let cls = "ok", strong = "Tout le pipeline est à jour", rest = "chaque signal affiché est une vraie collecte ou écriture.";
     if (incs.length) {
       const t = incs[0], inc = t.incident;
-      const notified = live.events.some((e) => e.kind === "notification_firing" && e.target_id === t.target_id && ms(e.at) >= ms(inc.opened_at));
+      // seul l'état calculé par l'API fait foi : « reçue » uniquement si une notification est attestée
+      const note = { received: `notification reçue à ${inc.notified_at ? fmt.time(ms(inc.notified_at)) : "—"}`,
+        pending: "notification attendue (délai normal 3 min)", late: "aucune notification après 3 min : à vérifier" }[inc.notification] || "état de notification inconnu";
       cls = "crit";
       strong = `${incidentLabel(inc.type)} sur ${targetLabel(t)}`;
-      rest = `ouvert à ${fmt.time(ms(inc.opened_at))} · ${notified ? "notification reçue par l'API" : "notification en attente"}${incs.length > 1 ? ` · ${incs.length - 1} autre(s)` : ""}`;
+      rest = `ouvert à ${fmt.time(ms(inc.opened_at))} · ${note}${incs.length > 1 ? ` · ${incs.length - 1} autre(s)` : ""}`;
     } else if (!topo.prometheus.reachable) {
       cls = "warn"; strong = "Prometheus ne répond pas à l'API"; rest = "Les états affichés viennent seulement de la base.";
     } else if (topo.database.last_result === null) {
@@ -604,7 +606,9 @@ export function createArchView(root, ctx) {
       case "etl": return [["Dernière fenêtre", db.last_feature ? fmt.timeS(ms(db.last_feature)) : "—"], ["Âge du curseur", fmt.dur(prom.etl_cursor_age_s)], ["Fenêtres dans l'heure", fmt.num(db.features_last_hour, 0)]];
       case "pg": return [["Mesures (7 j)", fmt.num(db.features_7d, 0)], ["Résultats ML (7 j)", fmt.num(db.results_7d, 0)], ["Incidents (7 j)", fmt.num(db.incidents_7d, 0)], ["Notifications (24 h)", fmt.num(db.notifications_24h, 0)]];
       case "ml": return [["Dernière fenêtre analysée", db.last_result ? fmt.timeS(ms(db.last_result)) : "aucune"], ["Résultats dans l'heure", fmt.num(db.results_last_hour, 0)],
-        ...(st.live ? st.live.targets.map((t) => [targetLabel(t), t.ml.filter((d) => d.decision === "anomaly").length ? "anomalie détectée" : t.ml.some((d) => d.decision === "normal") ? "normal" : "pas de décision"]) : [])];
+        ...(st.live ? st.live.targets.flatMap((t) => [
+          [`${targetLabel(t)} · par métrique`, t.ml.filter((d) => d.decision === "anomaly").length ? `anomalie : ${t.ml.filter((d) => d.decision === "anomaly").map((d) => METRICS_NAME(d.metric)).join(", ")}` : t.ml.some((d) => d.decision === "normal") ? "normal" : "pas de décision"],
+          ...(t.ml_global ? [[`${targetLabel(t)} · comportement global`, t.ml_global.decision === "anomaly" ? "anormal (Isolation Forest)" : t.ml_global.decision === "normal" ? "normal (Isolation Forest)" : "pas de décision"]] : [])]) : [])];
       case "worker": return [["Dernière minute jugée", db.worker_cursor ? fmt.timeS(ms(db.worker_cursor)) : "—"], ["Incidents en cours", fmt.num(db.incidents_active, 0)], ["Incidents (7 j)", fmt.num(db.incidents_7d, 0)]];
       case "am": return [["Joignable", topo.alertmanager.reachable ? "oui" : "non"], ["Alertes actives", fmt.num(topo.alertmanager.active_alerts, 0)], ["Alertes", topo.alertmanager.alert_names.join(", ") || "—"]];
       case "api": return [["Lue par Prometheus", health(targetsOf("aiops-api")) === "up" ? "oui" : "non"], ["Notifications (24 h)", fmt.num(db.notifications_24h, 0)], ["Dernière notification", db.last_notification ? fmt.timeS(ms(db.last_notification)) : "—"]];

@@ -32,7 +32,7 @@ composant, son propriétaire (M1 à M4), son état et ses chiffres réels.
 |---|---|---|
 | Cartes des composants | application de lab (CPU, mémoire, réponse, dispo, 60 min de CPU), serveurs, Prometheus (cibles collectées, séries, mesures/s, règles, sonde), ETL (dernière fenêtre, curseur), PostgreSQL (volumes par table), worker ML (méthodes, dernière fenêtre), worker d'incidents, API, Alertmanager, Grafana | `GET /api/v1/topology`, `GET /api/v1/live` |
 | Signaux qui circulent | bleu = collecte (au rythme réel de chaque cible), vert = fenêtre écrite, violet = résultat du modèle, orange = incident et alerte ; un signal part **seulement** quand la base montre une nouvelle écriture | horodatages de `topology` |
-| Bandeau | une phrase : tout est à jour, une étape en retard, ou l'incident en cours avec l'heure d'ouverture et l'état de la notification | `live` |
+| Bandeau | une phrase : tout est à jour, une étape en retard, ou l'incident en cours avec l'heure d'ouverture et l'état de sa notification : **reçue** (seulement si une notification `firing` est enregistrée depuis l'ouverture), **attendue** (moins de 3 min), **en retard** (au-delà) | `live` |
 | Clic sur un composant | panneau : rôle, ce qu'il fait chaque minute, chiffres en direct | — |
 | Visite guidée | 8 étapes qui suivent une minute de bout en bout (pour le jury) | — |
 | Rejeu | depuis l'écran Scénarios : la panne rejouée sur le plan, étape par étape, aux heures réelles | `GET /api/v1/episodes` |
@@ -48,12 +48,23 @@ composant, son propriétaire (M1 à M4), son état et ses chiffres réels.
   erreur, disponibilité du service (bande d'état). Trait épais = moyenne de l'intervalle, trait fin
   = maximum ; bandes violettes = minutes jugées anormales ; zones rouges = incidents. Le curseur
   est synchronisé entre toutes les courbes. La valeur en tête est celle de la **dernière minute**.
+- Les bandes violettes d'une courbe ne montrent que les décisions **de cette métrique** (MAD, seuil
+  statique). Le **comportement global** (Isolation Forest, résultat `multivariate`) juge la cible
+  entière : il a sa propre bande (anormal, normal, pas de décision) et n'est jamais recopié sur une
+  métrique.
+- « Minutes mesurées » compte les minutes reçues et les minutes attendues sur la même plage : la
+  minute en cours n'est due qu'à partir de W + 30 s, même si l'ETL l'a déjà écrite à W + 18 s
+  (jamais plus de 100 %).
 
 ## 4. Écran « Scénarios » (actualisé toutes les 60 s)
 
-- **Chaîne de réaction** sur 7 jours : pannes observées → détectées par le modèle → devenues
+- **Chaîne de réaction** sur 7 jours : pannes repérées → signalées par le modèle → devenues
   incident → notifiées → résolues, avec les délais médians. Chaque étape compte sur les mêmes
   pannes : la chaîne ne peut que décroître.
+- **Repère opérationnel, pas une évaluation** : ces pannes sont déduites des mesures par l'API
+  (`basis: operational_inference`). Ce n'est ni la vérité terrain approuvée des expériences, ni une
+  précision, un rappel ou un F1 : les scores scientifiques du modèle viennent des rapports
+  d'évaluation qualifiés de M3.
 - **Frise** des 7 jours, une ligne par cible : couleur = type de panne, losange = détection du
   modèle, triangle = incident ouvert.
 - **Détail** d'une panne : les cinq étapes avec leur heure et leur délai, la courbe autour de la
@@ -69,7 +80,10 @@ bruit, sauf une indisponibilité. Un incident sans écart de mesure est montré 
 
 - **Une absence n'est jamais un zéro** : minute sans mesure = trou dans la courbe ; métrique sans
   décision du modèle = « sans décision », jamais « normal » ; source injoignable = dite injoignable.
-- **Même décision que le worker** : priorité isolation_forest > mad > static par métrique.
+- **Même décision que le worker** : pour chaque clé (type + métrique), la première méthode
+  exploitable dans l'ordre isolation_forest > mad > static. Isolation Forest écrit la clé
+  `multivariate` : c'est un signal global de la cible, exposé à part (`ml_global`), qui ouvre son
+  propre type d'incident.
 - **Lecture seule** : les requêtes ouvrent une transaction `read_only` avec le rôle `aiops_api` ;
   Prometheus, Alertmanager et Grafana sont lus par leurs routes de lecture (Grafana : `/api/health`,
   sans identifiant). Réponses limitées à 8 Mo, délai 2,5 s, résultat partagé 5 s (l'écran ne

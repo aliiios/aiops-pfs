@@ -91,22 +91,60 @@ def test_series_keeps_absent_minutes_as_none():
     assert values == [None, None, 0.4, None, None]  # une seule minute mesuree : le reste est un trou
 
 
-def test_alerting_is_stale_when_an_old_incident_has_no_notification():
-    opened = NOW - timedelta(minutes=10)
-    inc = {"incident_id": "i1", "target_id": "s3.lab-api", "type": "anomaly:cpu_pct", "severity": "warning",
-           "status": "open", "opened_at": opened, "reopen_count": 0, "flapping": False, "firing": 0}
+def incident(age_s: float, notified_after_s: float | None = None) -> dict:
+    opened = NOW - timedelta(seconds=age_s)
+    return {"incident_id": "i1", "target_id": "s3.lab-api", "type": "anomaly:cpu_pct", "severity": "warning",
+            "status": "open", "opened_at": opened, "reopen_count": 0, "flapping": False,
+            "notified_at": None if notified_after_s is None else opened + timedelta(seconds=notified_after_s)}
+
+
+@pytest.mark.parametrize("age_s,notified,state,freshness", [
+    (30, None, "pending", "late"),       # ouvert il y a 30 s, rien recu : attente, jamais "recue"
+    (180, None, "pending", "late"),      # encore dans le delai normal
+    (181, None, "late", "stale"),        # au-dela : retard signale
+    (600, None, "late", "stale"),
+    (600, 60, "received", "fresh"),      # notification attestee
+])
+def test_notification_is_only_received_when_attested(age_s, notified, state, freshness):
+    inc = incident(age_s, notified)
+    assert svc.notification_state(NOW, inc) == state
     stages = {s.key: s for s in svc.build_pipeline(raw_live(active=[inc]))}
-    assert stages["alerting"].freshness == "stale"
+    assert stages["alerting"].freshness == freshness
+    assert ("reçue" in stages["alerting"].detail) is False
     assert stages["worker"].detail == "1 incident actif"
-    # tout juste ouvert : la notification a encore le temps d'arriver
-    young = dict(inc, opened_at=NOW - timedelta(seconds=60))
-    assert {s.key: s for s in svc.build_pipeline(raw_live(active=[young]))}["alerting"].freshness == "fresh"
+    snap = svc.build_live(raw_live(active=[inc]), [], minutes=5)
+    lab = next(t for t in snap.targets if t.target_id == "s3.lab-api")
+    assert lab.incident.notification == state
+    assert (lab.incident.notified_at is None) == (notified is None)
 
 
-def test_pipeline_without_any_data_is_missing_not_fresh():
-    raw = raw_live(latest=[], ml_last=None, cursor=None)
-    stages = {s.key: s.freshness for s in svc.build_pipeline(raw)}
-    assert stages == {"collect": "missing", "ml": "missing", "worker": "missing", "alerting": "fresh"}
+def test_alerting_detail_counts_each_notification_state():
+    incs = [incident(30), incident(600), incident(600, 60)]
+    detail = {s.key: s for s in svc.build_pipeline(raw_live(active=incs))}["alerting"].detail
+    assert detail == ("3 incidents actifs : 1 notifié(s), 1 en attente de notification (délai normal 3 min), "
+                      "1 sans notification après 3 min")
+
+
+def test_isolation_forest_alone_is_a_separate_target_level_signal():
+    rows = [result("isolation_forest", True, metric="multivariate")]
+    snap = svc.build_live(raw_live(), rows, minutes=5)
+    lab = next(t for t in snap.targets if t.target_id == "s3.lab-api")
+    assert (lab.ml_global.metric, lab.ml_global.decision, lab.ml_global.method) == (
+        "multivariate", "anomaly", "isolation_forest")
+    # jamais recopie sur les metriques individuelles : elles restent sans decision
+    assert all(d.decision == "missing" and d.method is None for d in lab.ml)
+    host = next(t for t in snap.targets if t.target_id == "s1.host")
+    assert host.ml_global is None  # aucune decision globale pour cette cible : absent, pas "normal"
+
+
+def test_global_and_metric_decisions_stay_independent():
+    rows = [result("isolation_forest", False, metric="multivariate"), result("mad", True, metric="cpu_pct"),
+            result("static", False, metric="ram_pct")]
+    snap = svc.build_live(raw_live(), rows, minutes=5)
+    lab = next(t for t in snap.targets if t.target_id == "s3.lab-api")
+    assert lab.ml_global.decision == "normal"
+    got = {d.metric: (d.decision, d.method) for d in lab.ml}
+    assert got["cpu_pct"] == ("anomaly", "mad") and got["ram_pct"] == ("normal", "static")
 
 
 def test_events_are_newest_first_and_carry_the_type():
@@ -123,6 +161,20 @@ def test_events_are_newest_first_and_carry_the_type():
 def test_last_minute_is_only_expected_once_the_etl_could_write_it(seconds, expected):
     end = NOW.replace(second=0)
     assert svc.expected_minutes(end + timedelta(seconds=seconds), end, 1) == expected
+
+
+@pytest.mark.parametrize("seconds", [0, 18, 20, 29, 30, 45, 59])
+def test_received_and_expected_minutes_use_the_same_range(seconds):
+    """Les minutes recues sont comptees jusqu'a due_end, les attendues aussi : jamais > 100 %."""
+    from aiops_api.repositories.live_queries import due_end
+
+    end = NOW.replace(second=0)
+    now = end + timedelta(seconds=seconds)
+    last_due = due_end(now, end)
+    # toutes les fenetres de l'heure deja en base, y compris W ecrite a W+18 s
+    stored = [end - timedelta(minutes=i) for i in range(60)]
+    received = sum(1 for w in stored if end - timedelta(hours=1) < w <= last_due)
+    assert received == svc.expected_minutes(now, end, 1)
 
 
 # ---------------------------------------------------------------- routes

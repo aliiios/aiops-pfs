@@ -37,6 +37,9 @@ class MlDecision(BaseModel):
     window_end: datetime | None
 
 
+Notification = Literal["received", "pending", "late"]
+
+
 class ActiveIncident(BaseModel):
     incident_id: str
     type: str
@@ -45,6 +48,10 @@ class ActiveIncident(BaseModel):
     opened_at: datetime
     reopen_count: int
     flapping: bool
+    notification: Notification = Field(
+        description="received : notification 'firing' recue depuis l'ouverture ; pending : pas encore, "
+                    "dans le delai normal ; late : pas de notification au-dela de ce delai")
+    notified_at: datetime | None = Field(description="premiere notification 'firing' recue depuis l'ouverture")
 
 
 class TargetLive(BaseModel):
@@ -55,7 +62,10 @@ class TargetLive(BaseModel):
     quality: str | None
     values: dict[str, float | None]
     series: dict[str, list[MetricPoint]] = Field(description="60 dernieres minutes, une valeur par minute")
-    ml: list[MlDecision]
+    ml: list[MlDecision] = Field(description="decision par metrique (MAD, seuil statique...)")
+    ml_global: MlDecision | None = Field(
+        description="decision globale de la cible (Isolation Forest, metric 'multivariate'), jamais "
+                    "recopiee sur les metriques individuelles ; None si la cible n'en a aucune recente")
     incident: ActiveIncident | None
 
 

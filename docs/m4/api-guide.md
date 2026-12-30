@@ -110,6 +110,11 @@ Chaque élément suit `contracts/result.schema.json` (contrat M3 → M4) : `wind
 Les deux routes lisent PostgreSQL (les fichiers d'exemple n'ont pas de mesures par minute : `503`).
 Une valeur absente vaut `null`, jamais `0`.
 
+Dans `/api/v1/live`, chaque cible a `ml` (décisions par métrique) et `ml_global` (Isolation Forest,
+`multivariate`, ou `null` sans décision récente) ; un incident actif a `notification` = `received`
+(notification `firing` enregistrée depuis l'ouverture, `notified_at`), `pending` (moins de 3 min) ou
+`late`. Dans `/api/v1/history`, `minutes_received` et `minutes_expected` couvrent la même plage.
+
 `/api/v1/topology` n'a pas de paramètre. Elle lit Prometheus, Alertmanager et Grafana
 (`PROMETHEUS_URL`, `ALERTMANAGER_URL`, `GRAFANA_URL`) et les volumes des tables ; une source en panne
 est signalée dans sa section (`reachable: false` et `error`), jamais par un `503`. Résultat partagé
@@ -118,7 +123,9 @@ est signalée dans sa section (`reachable: false` et `error`), jamais par un `50
 `/api/v1/episodes?days=1..7` (défaut 7) : chaque panne (minutes hors habitude de la cible, règle
 exacte dans le champ `rule`) avec la première détection du modèle, l'incident rattaché, ses
 notifications et les délais (`detect_s`, `incident_s`, `notify_s`, `resolve_s`), plus un résumé dont
-les étapes comptent sur les mêmes pannes. Lit PostgreSQL (`503` sans base).
+les étapes comptent sur les mêmes pannes. `basis: operational_inference` : repère opérationnel,
+pas une vérité terrain ni une précision / un rappel / un F1 (ceux-ci viennent des rapports M3).
+Lit PostgreSQL (`503` sans base).
 
 ### 3.4 `GET /metrics` (contrat M4 → M1)
 

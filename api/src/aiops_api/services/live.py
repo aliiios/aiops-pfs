@@ -24,6 +24,7 @@ from aiops_api.models.live import (
     TargetLive,
 )
 from aiops_api.models.result import AnalysisResult
+from aiops_api.repositories.live_queries import due_end
 from aiops_api.services.method_selection import select_signal
 
 # Metriques utiles par type de cible (contrat contracts/metric.yml)
@@ -39,7 +40,15 @@ VALUES = {"host": ("cpu_pct", "ram_pct", "disk_pct", "net_rx_bps", "net_tx_bps",
 
 # Seuils (secondes) : (frais jusqu'a, en retard jusqu'a) ; au-dela : "stale".
 FRESHNESS = {"collect": (150, 300), "ml": (150, 300), "worker": (240, 420)}
-NOTIFY_GRACE_S = 180  # un incident recent peut ne pas encore etre notifie (evaluation + group_wait)
+NOTIFY_GRACE_S = 180  # delai normal entre l'ouverture et la notification (evaluation + group_wait)
+GLOBAL_METRIC = "multivariate"  # Isolation Forest juge toute la cible : signal a part, jamais par metrique
+
+
+def notification_state(now: datetime, incident: dict) -> str:
+    """'received' seulement si une notification est attestee ; sinon attente puis retard."""
+    if incident.get("notified_at") is not None:
+        return "received"
+    return "pending" if (_age(now, incident["opened_at"]) or 0) <= NOTIFY_GRACE_S else "late"
 
 
 def _incidents(n: int) -> str:
@@ -74,18 +83,21 @@ def build_pipeline(raw: dict) -> list[Stage]:
     ml_at = raw["ml_last"]
     cursor = raw["cursor"]
     active = raw["active"]
-    late_notified = [
-        i for i in active
-        if i["firing"] == 0 and (_age(now, i["opened_at"]) or 0) > NOTIFY_GRACE_S + 60
-    ]
+    states = [notification_state(now, i) for i in active]
+    received, pending, late = (states.count(k) for k in ("received", "pending", "late"))
     last_notif = raw["notifications"][0]["received_at"] if raw["notifications"] else None
-    if late_notified:
-        alert_state, alert_detail = "stale", f"{_incidents(len(late_notified))} sans notification"
-    elif active:
-        alert_state = "fresh"
-        alert_detail = f"{_incidents(len(active))}, notification reçue"
-    else:
+    if not active:
         alert_state, alert_detail = "fresh", "aucun incident actif : rien à notifier"
+    else:
+        parts = []
+        if received:
+            parts.append(f"{received} notifié(s)")
+        if pending:
+            parts.append(f"{pending} en attente de notification (délai normal {NOTIFY_GRACE_S // 60} min)")
+        if late:
+            parts.append(f"{late} sans notification après {NOTIFY_GRACE_S // 60} min")
+        alert_state = "stale" if late else "late" if pending else "fresh"
+        alert_detail = f"{_incidents(len(active))} : " + ", ".join(parts)
     return [
         Stage(key="collect", label="Collecte et agrégation par minute", owner="M1+M2",
               last_at=collect_at, age_s=_age(now, collect_at),
@@ -102,24 +114,36 @@ def build_pipeline(raw: dict) -> list[Stage]:
     ]
 
 
-def build_ml(kind: str, target_id: str, recent: list[AnalysisResult]) -> list[MlDecision]:
-    """Derniere fenetre analysee de chaque metrique, decision du worker (select_signal)."""
+def _decide(metric: str, rows: list[AnalysisResult]) -> MlDecision:
+    """Derniere fenetre analysee d'une cle metrique, decision du worker (select_signal)."""
+    if not rows:
+        return MlDecision(metric=metric, decision="missing", method=None, window_end=None)
+    last = max(r.window_end for r in rows)
+    signal, chosen = select_signal([r for r in rows if r.window_end == last])
+    decision = {"abnormal": "anomaly", "normal": "normal"}.get(signal, "missing")
+    return MlDecision(metric=metric, decision=decision, method=chosen.method if chosen else None,
+                      window_end=last)
+
+
+def _by_metric(target_id: str, recent: list[AnalysisResult]) -> dict[str, list[AnalysisResult]]:
     by_metric: dict[str, list[AnalysisResult]] = defaultdict(list)
     for r in recent:
         if r.target_id == target_id:
             by_metric[r.metric].append(r)
-    out = []
-    for metric in _metrics_for(kind):
-        rows = by_metric.get(metric, [])
-        if not rows:
-            out.append(MlDecision(metric=metric, decision="missing", method=None, window_end=None))
-            continue
-        last = max(r.window_end for r in rows)
-        signal, chosen = select_signal([r for r in rows if r.window_end == last])
-        decision = {"abnormal": "anomaly", "normal": "normal"}.get(signal, "missing")
-        out.append(MlDecision(metric=metric, decision=decision,
-                              method=chosen.method if chosen else None, window_end=last))
-    return out
+    return by_metric
+
+
+def build_ml(kind: str, target_id: str, recent: list[AnalysisResult]) -> list[MlDecision]:
+    """Decisions par metrique du profil (MAD, seuil statique...). Le signal global d'Isolation
+    Forest ('multivariate') n'y est jamais recopie : voir build_ml_global."""
+    by_metric = _by_metric(target_id, recent)
+    return [_decide(metric, by_metric.get(metric, [])) for metric in _metrics_for(kind)]
+
+
+def build_ml_global(target_id: str, recent: list[AnalysisResult]) -> MlDecision | None:
+    """Decision globale de la cible (Isolation Forest) : la meme cle 'multivariate' que le worker."""
+    rows = _by_metric(target_id, recent).get(GLOBAL_METRIC, [])
+    return _decide(GLOBAL_METRIC, rows) if rows else None
 
 
 def build_series(now: datetime, kind: str, target_id: str, rows: list[dict], minutes: int) -> dict:
@@ -175,22 +199,20 @@ def build_live(raw: dict, recent: list[AnalysisResult], minutes: int) -> LiveSna
             values={m: (None if last.get(m) is None else float(last[m])) for m in VALUES[kind]},
             series=build_series(now, kind, t["target_id"], raw["series"], minutes),
             ml=build_ml(kind, t["target_id"], recent),
+            ml_global=build_ml_global(t["target_id"], recent),
             incident=None if inc is None else ActiveIncident(
                 incident_id=inc["incident_id"], type=inc["type"], severity=inc["severity"],
                 status=inc["status"], opened_at=inc["opened_at"], reopen_count=inc["reopen_count"],
-                flapping=inc["flapping"]),
+                flapping=inc["flapping"], notification=notification_state(now, inc),
+                notified_at=inc.get("notified_at")),
         ))
     return LiveSnapshot(generated_at=now, pipeline=build_pipeline(raw), targets=targets,
                         events=build_events(raw))
 
 
-ETL_DEADLINE_S = 30  # la fenetre W est ecrite vers W+18 s : avant W+30 s elle n'est pas encore due
-
-
 def expected_minutes(now: datetime, end: datetime, hours: int) -> int:
-    """Minutes attendues sur la periode, sans compter la derniere si l'ETL n'a pas encore pu l'ecrire."""
-    not_due = 1 if (now - end).total_seconds() < ETL_DEADLINE_S else 0
-    return hours * 60 - not_due
+    """Minutes attendues sur (start, due_end] : la meme plage que les minutes recues (due_end)."""
+    return hours * 60 - int((end - due_end(now, end)).total_seconds() // 60)
 
 
 def build_history(raw: dict, target_id: str, hours: int) -> History:
