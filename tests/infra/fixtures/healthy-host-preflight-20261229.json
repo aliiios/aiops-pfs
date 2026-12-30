@@ -1,0 +1,338 @@
+{
+  "node0": {
+    "observed_utc": "2026-12-29T21:28:26.641285+00:00",
+    "units": {
+      "finalrd.service": {
+        "Id": "finalrd.service",
+        "MainPID": "0",
+        "ExecMainStartTimestamp": "Fri 2026-12-18 01:03:59 CST",
+        "ExecMainExitTimestamp": "Fri 2026-12-18 01:03:59 CST",
+        "ControlGroup": "",
+        "TasksCurrent": "[not set]",
+        "LoadState": "loaded",
+        "ActiveState": "active",
+        "SubState": "exited"
+      },
+      "systemd-update-utmp.service": {
+        "Id": "systemd-update-utmp.service",
+        "MainPID": "0",
+        "ExecMainStartTimestamp": "Fri 2026-12-18 01:03:59 CST",
+        "ExecMainExitTimestamp": "Fri 2026-12-18 01:04:00 CST",
+        "ControlGroup": "",
+        "TasksCurrent": "[not set]",
+        "LoadState": "loaded",
+        "ActiveState": "active",
+        "SubState": "exited"
+      },
+      "unattended-upgrades.service": {
+        "Id": "unattended-upgrades.service",
+        "MainPID": "1503",
+        "ExecMainStartTimestamp": "Fri 2026-12-18 01:04:01 CST",
+        "ExecMainExitTimestamp": "",
+        "ControlGroup": "/system.slice/unattended-upgrades.service",
+        "TasksCurrent": "2",
+        "LoadState": "loaded",
+        "ActiveState": "active",
+        "SubState": "running",
+        "cgroup_events": "populated 1\nfrozen 0"
+      },
+      "apt-daily.service": {
+        "Id": "apt-daily.service",
+        "MainPID": "0",
+        "ExecMainStartTimestamp": "Tue 2026-12-29 08:19:26 CST",
+        "ExecMainExitTimestamp": "Tue 2026-12-29 08:19:26 CST",
+        "ControlGroup": "",
+        "TasksCurrent": "[not set]",
+        "LoadState": "loaded",
+        "ActiveState": "inactive",
+        "SubState": "dead"
+      },
+      "apt-daily-upgrade.service": {
+        "Id": "apt-daily-upgrade.service",
+        "MainPID": "0",
+        "ExecMainStartTimestamp": "Tue 2026-12-29 06:31:57 CST",
+        "ExecMainExitTimestamp": "Tue 2026-12-29 06:31:57 CST",
+        "ControlGroup": "",
+        "TasksCurrent": "[not set]",
+        "LoadState": "loaded",
+        "ActiveState": "inactive",
+        "SubState": "dead"
+      },
+      "fstrim.service": {
+        "Id": "fstrim.service",
+        "MainPID": "0",
+        "ExecMainStartTimestamp": "Mon 2026-12-28 01:02:41 CST",
+        "ExecMainExitTimestamp": "Mon 2026-12-28 01:02:46 CST",
+        "ControlGroup": "",
+        "TasksCurrent": "[not set]",
+        "LoadState": "loaded",
+        "ActiveState": "inactive",
+        "SubState": "dead"
+      },
+      "apt-daily-upgrade.timer": {
+        "Id": "apt-daily-upgrade.timer",
+        "LoadState": "loaded",
+        "ActiveState": "active",
+        "SubState": "waiting",
+        "Triggers": "apt-daily-upgrade.service",
+        "ControlGroup": "",
+        "MainPID": "0"
+      },
+      "apt-daily.timer": {
+        "Id": "apt-daily.timer",
+        "LoadState": "loaded",
+        "ActiveState": "active",
+        "SubState": "waiting",
+        "Triggers": "apt-daily.service",
+        "ControlGroup": "",
+        "MainPID": "0"
+      },
+      "fstrim.timer": {
+        "Id": "fstrim.timer",
+        "LoadState": "loaded",
+        "ActiveState": "active",
+        "SubState": "waiting",
+        "Triggers": "fstrim.service",
+        "ControlGroup": "",
+        "MainPID": "0"
+      }
+    },
+    "idle_waiter_pid": "1503",
+    "timer_schedules": {
+      "apt-daily-upgrade.timer": "Wed 2026-12-30 06:09:21 CST",
+      "apt-daily.timer": "Tue 2026-12-29 21:05:58 CST",
+      "fstrim.timer": "Mon 2027-01-04 01:34:38 CST"
+    },
+    "source": "Read-only preflight 2026-12-29; only safe unit state and schedule fields retained"
+  },
+  "node1": {
+    "observed_utc": "2026-12-29T21:28:27.078313+00:00",
+    "units": {
+      "finalrd.service": {
+        "Id": "finalrd.service",
+        "MainPID": "0",
+        "ExecMainStartTimestamp": "Fri 2026-12-18 01:04:57 CST",
+        "ExecMainExitTimestamp": "Fri 2026-12-18 01:04:57 CST",
+        "ControlGroup": "",
+        "TasksCurrent": "[not set]",
+        "LoadState": "loaded",
+        "ActiveState": "active",
+        "SubState": "exited"
+      },
+      "systemd-update-utmp.service": {
+        "Id": "systemd-update-utmp.service",
+        "MainPID": "0",
+        "ExecMainStartTimestamp": "Fri 2026-12-18 01:04:57 CST",
+        "ExecMainExitTimestamp": "Fri 2026-12-18 01:04:57 CST",
+        "ControlGroup": "",
+        "TasksCurrent": "[not set]",
+        "LoadState": "loaded",
+        "ActiveState": "active",
+        "SubState": "exited"
+      },
+      "unattended-upgrades.service": {
+        "Id": "unattended-upgrades.service",
+        "MainPID": "1539",
+        "ExecMainStartTimestamp": "Fri 2026-12-18 01:04:59 CST",
+        "ExecMainExitTimestamp": "",
+        "ControlGroup": "/system.slice/unattended-upgrades.service",
+        "TasksCurrent": "2",
+        "LoadState": "loaded",
+        "ActiveState": "active",
+        "SubState": "running",
+        "cgroup_events": "populated 1\nfrozen 0"
+      },
+      "apt-daily.service": {
+        "Id": "apt-daily.service",
+        "MainPID": "0",
+        "ExecMainStartTimestamp": "Tue 2026-12-29 14:34:04 CST",
+        "ExecMainExitTimestamp": "Tue 2026-12-29 14:34:04 CST",
+        "ControlGroup": "",
+        "TasksCurrent": "[not set]",
+        "LoadState": "loaded",
+        "ActiveState": "inactive",
+        "SubState": "dead"
+      },
+      "apt-daily-upgrade.service": {
+        "Id": "apt-daily-upgrade.service",
+        "MainPID": "0",
+        "ExecMainStartTimestamp": "Tue 2026-12-29 06:15:00 CST",
+        "ExecMainExitTimestamp": "Tue 2026-12-29 06:15:00 CST",
+        "ControlGroup": "",
+        "TasksCurrent": "[not set]",
+        "LoadState": "loaded",
+        "ActiveState": "inactive",
+        "SubState": "dead"
+      },
+      "fstrim.service": {
+        "Id": "fstrim.service",
+        "MainPID": "0",
+        "ExecMainStartTimestamp": "Mon 2026-12-28 00:58:17 CST",
+        "ExecMainExitTimestamp": "Mon 2026-12-28 00:58:17 CST",
+        "ControlGroup": "",
+        "TasksCurrent": "[not set]",
+        "LoadState": "loaded",
+        "ActiveState": "inactive",
+        "SubState": "dead"
+      },
+      "apt-daily-upgrade.timer": {
+        "Id": "apt-daily-upgrade.timer",
+        "LoadState": "loaded",
+        "ActiveState": "active",
+        "SubState": "waiting",
+        "Triggers": "apt-daily-upgrade.service",
+        "ControlGroup": "",
+        "MainPID": "0"
+      },
+      "apt-daily.timer": {
+        "Id": "apt-daily.timer",
+        "LoadState": "loaded",
+        "ActiveState": "active",
+        "SubState": "waiting",
+        "Triggers": "apt-daily.service",
+        "ControlGroup": "",
+        "MainPID": "0"
+      },
+      "fstrim.timer": {
+        "Id": "fstrim.timer",
+        "LoadState": "loaded",
+        "ActiveState": "active",
+        "SubState": "waiting",
+        "Triggers": "fstrim.service",
+        "ControlGroup": "",
+        "MainPID": "0"
+      }
+    },
+    "idle_waiter_pid": "1539",
+    "timer_schedules": {
+      "apt-daily-upgrade.timer": "Wed 2026-12-30 06:10:38 CST",
+      "apt-daily.timer": "Wed 2026-12-30 05:27:14 CST",
+      "fstrim.timer": "Mon 2027-01-04 01:29:33 CST"
+    },
+    "source": "Read-only preflight 2026-12-29; only safe unit state and schedule fields retained"
+  },
+  "node2": {
+    "observed_utc": "2026-12-29T21:28:27.068136+00:00",
+    "units": {
+      "finalrd.service": {
+        "Id": "finalrd.service",
+        "MainPID": "0",
+        "ExecMainStartTimestamp": "Fri 2026-12-18 01:03:59 CST",
+        "ExecMainExitTimestamp": "Fri 2026-12-18 01:03:59 CST",
+        "ControlGroup": "",
+        "TasksCurrent": "[not set]",
+        "LoadState": "loaded",
+        "ActiveState": "active",
+        "SubState": "exited"
+      },
+      "systemd-update-utmp.service": {
+        "Id": "systemd-update-utmp.service",
+        "MainPID": "0",
+        "ExecMainStartTimestamp": "Fri 2026-12-18 01:04:00 CST",
+        "ExecMainExitTimestamp": "Fri 2026-12-18 01:04:00 CST",
+        "ControlGroup": "",
+        "TasksCurrent": "[not set]",
+        "LoadState": "loaded",
+        "ActiveState": "active",
+        "SubState": "exited"
+      },
+      "unattended-upgrades.service": {
+        "Id": "unattended-upgrades.service",
+        "MainPID": "1507",
+        "ExecMainStartTimestamp": "Fri 2026-12-18 01:04:02 CST",
+        "ExecMainExitTimestamp": "",
+        "ControlGroup": "/system.slice/unattended-upgrades.service",
+        "TasksCurrent": "2",
+        "LoadState": "loaded",
+        "ActiveState": "active",
+        "SubState": "running",
+        "cgroup_events": "populated 1\nfrozen 0"
+      },
+      "apt-daily.service": {
+        "Id": "apt-daily.service",
+        "MainPID": "0",
+        "ExecMainStartTimestamp": "Tue 2026-12-29 10:57:44 CST",
+        "ExecMainExitTimestamp": "Tue 2026-12-29 10:57:44 CST",
+        "ControlGroup": "",
+        "TasksCurrent": "[not set]",
+        "LoadState": "loaded",
+        "ActiveState": "inactive",
+        "SubState": "dead"
+      },
+      "apt-daily-upgrade.service": {
+        "Id": "apt-daily-upgrade.service",
+        "MainPID": "0",
+        "ExecMainStartTimestamp": "Tue 2026-12-29 06:27:06 CST",
+        "ExecMainExitTimestamp": "Tue 2026-12-29 06:27:07 CST",
+        "ControlGroup": "",
+        "TasksCurrent": "[not set]",
+        "LoadState": "loaded",
+        "ActiveState": "inactive",
+        "SubState": "dead"
+      },
+      "fstrim.service": {
+        "Id": "fstrim.service",
+        "MainPID": "0",
+        "ExecMainStartTimestamp": "Mon 2026-12-28 00:38:23 CST",
+        "ExecMainExitTimestamp": "Mon 2026-12-28 00:38:23 CST",
+        "ControlGroup": "",
+        "TasksCurrent": "[not set]",
+        "LoadState": "loaded",
+        "ActiveState": "inactive",
+        "SubState": "dead"
+      },
+      "system-aiops\\x2dcontainer\\x2dfailure.slice": {
+        "Id": "system-aiops\\x2dcontainer\\x2dfailure.slice",
+        "ControlGroup": "/system.slice/system-aiops\\x2dcontainer\\x2dfailure.slice",
+        "TasksCurrent": "0",
+        "LoadState": "loaded",
+        "ActiveState": "active",
+        "SubState": "active",
+        "cgroup_events": "populated 0\nfrozen 0"
+      },
+      "system-aiops\\x2dcontainer\\x2dfailure\\x2dvalidation.slice": {
+        "Id": "system-aiops\\x2dcontainer\\x2dfailure\\x2dvalidation.slice",
+        "ControlGroup": "/system.slice/system-aiops\\x2dcontainer\\x2dfailure\\x2dvalidation.slice",
+        "TasksCurrent": "0",
+        "LoadState": "loaded",
+        "ActiveState": "active",
+        "SubState": "active",
+        "cgroup_events": "populated 0\nfrozen 0"
+      },
+      "apt-daily-upgrade.timer": {
+        "Id": "apt-daily-upgrade.timer",
+        "LoadState": "loaded",
+        "ActiveState": "active",
+        "SubState": "waiting",
+        "Triggers": "apt-daily-upgrade.service",
+        "ControlGroup": "",
+        "MainPID": "0"
+      },
+      "apt-daily.timer": {
+        "Id": "apt-daily.timer",
+        "LoadState": "loaded",
+        "ActiveState": "active",
+        "SubState": "waiting",
+        "Triggers": "apt-daily.service",
+        "ControlGroup": "",
+        "MainPID": "0"
+      },
+      "fstrim.timer": {
+        "Id": "fstrim.timer",
+        "LoadState": "loaded",
+        "ActiveState": "active",
+        "SubState": "waiting",
+        "Triggers": "fstrim.service",
+        "ControlGroup": "",
+        "MainPID": "0"
+      }
+    },
+    "idle_waiter_pid": "1507",
+    "timer_schedules": {
+      "apt-daily-upgrade.timer": "Wed 2026-12-30 06:35:32 CST",
+      "apt-daily.timer": "Wed 2026-12-30 03:45:53 CST",
+      "fstrim.timer": "Mon 2027-01-04 00:07:34 CST"
+    },
+    "source": "Read-only preflight 2026-12-29; only safe unit state and schedule fields retained"
+  }
+}

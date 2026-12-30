@@ -13,6 +13,9 @@
     - name: Verify persistent mount
       ansible.builtin.command: mountpoint -q /srv/aiops
       changed_when: false
+    - name: Require read-only systemd timer introspection before staging
+      ansible.builtin.command: /usr/bin/busctl --version
+      changed_when: false
     - name: Inspect new paths before changing any existing ownership
       ansible.builtin.stat:
         path: '{{ item }}'

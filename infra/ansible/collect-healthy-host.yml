@@ -20,7 +20,7 @@
           - inventory_hostname in healthy_targets
     - name: Verify known fault and maintenance conflicts on every host before submission
       ansible.builtin.script:
-        cmd: files/healthy_host.py probe
+        cmd: files/healthy_host.py probe --duration-s {{ healthy_duration_s | int }}
         executable: /usr/bin/python3
       delegate_to: '{{ item }}'
       loop: "{{ groups['aiops'] }}"
