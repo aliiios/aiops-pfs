@@ -1,0 +1,273 @@
+{
+  "observation": "first sender-only generation; worker not started",
+  "generation": {
+    "version": 1,
+    "sync_id": "e8525085-1775-489b-a6a8-cbf4501e11de",
+    "started_at": "2026-12-29T21:53:32.244759Z",
+    "completed_at": "2026-12-29T21:53:34.128342Z",
+    "run_directory_count": 232,
+    "state": "complete"
+  },
+  "marker_sha256": "e0e8e2ebb622b71541683964653d74eea037bc1ca5e597d138e7034004e801f4",
+  "syncing_observed": false,
+  "receiver_observed_utc": [
+    "2026-12-30T03:01:36.060327+00:00",
+    "2026-12-30T03:04:14.090948+00:00"
+  ],
+  "receiver_hash_inventory_stable": true,
+  "receiver_units": {
+    "aiops-m2-ground-truth-import.service": {
+      "Result": "success",
+      "ExecMainStatus": "0",
+      "LoadState": "loaded",
+      "ActiveState": "inactive",
+      "SubState": "dead",
+      "UnitFileState": "static"
+    },
+    "aiops-m2-ground-truth-import.timer": {
+      "Result": "success",
+      "LoadState": "loaded",
+      "ActiveState": "inactive",
+      "SubState": "dead",
+      "UnitFileState": "disabled"
+    },
+    "aiops-m2-metrics.service": {
+      "Result": "success",
+      "ExecMainStatus": "0",
+      "LoadState": "loaded",
+      "ActiveState": "inactive",
+      "SubState": "dead",
+      "UnitFileState": "static"
+    },
+    "aiops-m2-metrics.path": {
+      "Result": "success",
+      "LoadState": "loaded",
+      "ActiveState": "inactive",
+      "SubState": "dead",
+      "UnitFileState": "disabled"
+    }
+  },
+  "active_count": 232,
+  "audit_count": 1,
+  "receiver_rsync_processes": 0,
+  "source": {
+    "utc": "2026-12-30T03:02:32.085981+00:00",
+    "sender": {
+      "Result": "success",
+      "ExecMainStartTimestamp": "",
+      "ExecMainExitTimestamp": "",
+      "ExecMainStatus": "0",
+      "LoadState": "loaded",
+      "ActiveState": "inactive",
+      "SubState": "dead",
+      "UnitFileState": "static"
+    },
+    "timer": {
+      "Result": "success",
+      "LoadState": "loaded",
+      "ActiveState": "inactive",
+      "SubState": "dead",
+      "UnitFileState": "disabled"
+    },
+    "lock_files": {},
+    "rsync_processes": 0,
+    "checked_sha256": 701,
+    "source_only": {
+      "unfinished_or_legacy": [
+        "1143040f-1172-4d39-8419-b7c77d7935ad",
+        "ad39e3fc-4a61-4342-9b0b-4b6a662692b5"
+      ],
+      "finished_after_marker_start": [
+        "427b428c-486f-42ac-b963-2ad5999d25be",
+        "8d721561-5e94-4c87-bac1-3b0efe04547c",
+        "b191679d-acb9-4785-8a53-1015bd4846e9",
+        "ccefce5c-9d3e-4386-9d9e-e795f8c67fe6",
+        "dfec914b-2516-4bdc-bb93-e200bb30e363"
+      ],
+      "finished_before_marker_start": []
+    },
+    "cf6c_in_audit": true,
+    "pam_warning_counts": {
+      "nofile": 3,
+      "memlock": 3
+    }
+  },
+  "backup": {
+    "event": "backup_verified",
+    "backup_id": "aiops-20261230T023000Z-3080354",
+    "snapshot_utc": "2026-12-30T02:30:00.491950Z",
+    "duration_s": 1,
+    "tables": 8,
+    "features": 53936,
+    "verified_files": 4,
+    "s2_verified": true,
+    "encrypted_sha256_s1_s2": "c5f3826844d6c45bfce82f4d7433e64f70f4c834da08dd5fa89ede02d1e860c6",
+    "age_s": 1924.3
+  },
+  "dry_run": {
+    "parsed": 232,
+    "done": 224,
+    "aborted": 8,
+    "unknown_config_hashes": 7,
+    "errors": 0
+  },
+  "reconciliation": {
+    "observed_db_utc": "2026-12-30T03:03:06.69564+00:00",
+    "manifest_sha256": "555f97a91b06449c3f4bf4e79473f2438c30201b3f5599812d5138813f32f605",
+    "counts": {
+      "unchanged": 224,
+      "insert": 8,
+      "excluded": 1
+    },
+    "unknown_config_hashes_by_disposition": {
+      "unchanged": 7
+    },
+    "changes": [
+      {
+        "run_id": "447a8a96-e4ec-4c7e-a604-0dedf3c291bb",
+        "target": "s3.lab-api",
+        "scenario": "healthy_variable",
+        "start_utc": "2026-12-29T20:36:55+00:00",
+        "end_utc": "2026-12-29T21:36:56+00:00",
+        "incoming_status": "done",
+        "db_status": "",
+        "disposition": "insert",
+        "reason": "absent"
+      },
+      {
+        "run_id": "54521763-4fee-4ee7-809f-abeaba6d6539",
+        "target": "s3.lab-api",
+        "scenario": "healthy_variable",
+        "start_utc": "2026-12-29T19:36:49+00:00",
+        "end_utc": "2026-12-29T20:36:50+00:00",
+        "incoming_status": "done",
+        "db_status": "",
+        "disposition": "insert",
+        "reason": "absent"
+      },
+      {
+        "run_id": "5ba8a188-eaf5-4dc5-b696-aaacdaa6e612",
+        "target": "s3.lab-api",
+        "scenario": "healthy_variable",
+        "start_utc": "2026-12-27T12:30:18+00:00",
+        "end_utc": "2026-12-27T12:30:49+00:00",
+        "incoming_status": "aborted",
+        "db_status": "",
+        "disposition": "insert",
+        "reason": "absent"
+      },
+      {
+        "run_id": "64ed682a-d534-4cdd-bd77-4d12d9e721df",
+        "target": "s3.lab-api",
+        "scenario": "healthy_variable",
+        "start_utc": "2026-12-29T16:36:30+00:00",
+        "end_utc": "2026-12-29T17:36:31+00:00",
+        "incoming_status": "done",
+        "db_status": "",
+        "disposition": "insert",
+        "reason": "absent"
+      },
+      {
+        "run_id": "83bc145d-6cbc-48cd-8d8c-9ccd3736bb8a",
+        "target": "s3.lab-api",
+        "scenario": "healthy_variable",
+        "start_utc": "2026-12-29T17:36:36+00:00",
+        "end_utc": "2026-12-29T18:36:37+00:00",
+        "incoming_status": "done",
+        "db_status": "",
+        "disposition": "insert",
+        "reason": "absent"
+      },
+      {
+        "run_id": "a430b9fd-bd07-4690-b976-53fc7f6987e7",
+        "target": "s3.lab-api",
+        "scenario": "healthy_variable",
+        "start_utc": "2026-12-27T12:09:09+00:00",
+        "end_utc": "2026-12-27T12:13:17+00:00",
+        "incoming_status": "aborted",
+        "db_status": "",
+        "disposition": "insert",
+        "reason": "absent"
+      },
+      {
+        "run_id": "e241ee66-e6ed-4867-bd46-f469716897f2",
+        "target": "s3.lab-api",
+        "scenario": "healthy_variable",
+        "start_utc": "2026-12-27T18:48:28+00:00",
+        "end_utc": "2026-12-27T19:14:16+00:00",
+        "incoming_status": "aborted",
+        "db_status": "",
+        "disposition": "insert",
+        "reason": "absent"
+      },
+      {
+        "run_id": "fd0abefe-c696-4c1e-900a-899c3bef1a8b",
+        "target": "s3.lab-api",
+        "scenario": "healthy_variable",
+        "start_utc": "2026-12-29T18:36:43+00:00",
+        "end_utc": "2026-12-29T19:36:44+00:00",
+        "incoming_status": "done",
+        "db_status": "",
+        "disposition": "insert",
+        "reason": "absent"
+      }
+    ],
+    "incomplete": [],
+    "invalid": [],
+    "prior_unchanged": {
+      "24": 24,
+      "17": 17
+    },
+    "outside_existing_count": 0,
+    "outside_existing_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "baseline_status_counts": {
+      "done": 219,
+      "aborted": 5
+    }
+  },
+  "sender_textfile": {
+    "present": true,
+    "metrics": {
+      "aiops_metadata_sync_success": 1.0,
+      "aiops_metadata_sync_last_attempt_seconds": 1798581214.0
+    },
+    "unit_limits": {
+      "LimitNOFILE": "524288",
+      "LimitNOFILESoft": "1024",
+      "LimitMEMLOCK": "8388608",
+      "LimitMEMLOCKSoft": "8388608"
+    }
+  },
+  "worker_textfile_before": {
+    "worker_textfile_present": false,
+    "exporter_collector_directory_configured": false
+  },
+  "pam_warnings": [
+    {
+      "limit": "memlock",
+      "reason": "operation_not_permitted",
+      "occurrences": 3
+    },
+    {
+      "limit": "nofile",
+      "reason": "operation_not_permitted",
+      "occurrences": 3
+    }
+  ],
+  "catalog_s1_sha256": "e939a2e36a531fb0bebca03f71912fb1257463f89ff0cbd350be8757e3a65408",
+  "expected_first_commit": {
+    "inserted": 8,
+    "updated": 0,
+    "unchanged": 224,
+    "conflicts": 0
+  },
+  "expected_replay": {
+    "inserted": 0,
+    "updated": 0,
+    "unchanged": 232,
+    "conflicts": 0
+  },
+  "postgres_write_performed": false,
+  "import_service_started": false,
+  "timer_enabled": false
+}
