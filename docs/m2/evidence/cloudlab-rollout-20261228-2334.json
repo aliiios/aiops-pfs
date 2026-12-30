@@ -1,0 +1,245 @@
+{
+  "s1": {
+    "utc": "2026-12-28T23:34:08.551117+00:00",
+    "targets_total": 11,
+    "etl_targets": [],
+    "rules": {
+      "aiops-host": {
+        "aiops:cpu_pct": "ok",
+        "aiops:ram_pct": "ok",
+        "aiops:disk_pct": "ok",
+        "aiops:net_rx_Bps": "ok",
+        "aiops:net_tx_Bps": "ok",
+        "aiops:net_err_ps": "ok",
+        "aiops:uptime_s": "ok"
+      },
+      "aiops-incidents": {
+        "AIOpsIncidentActive": "ok",
+        "AIOpsIncidentSourceDown": "ok",
+        "AIOpsApiDown": "ok"
+      },
+      "aiops-lab": {
+        "aiops:cpu_pct": "ok",
+        "aiops:ram_pct": "ok",
+        "aiops:availability": "ok",
+        "aiops:latency_ms": "ok",
+        "aiops:err_pct": "ok"
+      }
+    },
+    "alertmanagers": [
+      "http://alertmanager:9093/api/v2/alerts"
+    ],
+    "units": {
+      "aiops-m2-ground-truth-import.service": [
+        "LoadState=not-found",
+        "ActiveState=inactive"
+      ],
+      "aiops-m2-ground-truth-import.timer": [
+        "LoadState=not-found",
+        "ActiveState=inactive"
+      ],
+      "aiops-m2-metrics.path": [
+        "LoadState=not-found",
+        "ActiveState=inactive"
+      ],
+      "aiops-m2-metrics.service": [
+        "LoadState=not-found",
+        "ActiveState=inactive"
+      ]
+    },
+    "inboxes": {
+      "/srv/aiops/m2/incoming": "False False False",
+      "/srv/aiops/m2/ground-truth/incoming": "False False False"
+    },
+    "up{job=\"etl\"}": [],
+    "aiops_etl_ingestion_lag_seconds{job=\"etl\"}": [],
+    "timestamp(aiops_etl_ingestion_lag_seconds{job=\"etl\"})": [],
+    "up{job=\"aiops-api\"}": [
+      [
+        1798500848.692,
+        "1"
+      ]
+    ],
+    "alertmanager_build_info": [],
+    "etl_direct": [
+      "{\"http\": 200, \"checks\": {\"cursor\": \"fresh\", \"etl_cycle\": \"fresh\", \"postgresql\": \"up\", \"prometheus\": \"up\"}, \"stale_after_seconds\": 120}",
+      "metrics_http 200",
+      "aiops_etl_cycles_total{result=\"success\"} 1686",
+      "aiops_etl_cycles_total{result=\"error\"} 0",
+      "aiops_etl_cursor_timestamp_seconds 1798500780.0",
+      "aiops_etl_cursor_freshness_seconds 69.1315381526947",
+      "aiops_etl_ingestion_lag_seconds 0.0",
+      "aiops_etl_stale 0"
+    ]
+  },
+  "postgres": {
+    "observed_utc": "2026-12-28T23:35:48.660735+00:00",
+    "features": {
+      "rows": 47480,
+      "unique_keys": 47480
+    },
+    "cursors": [
+      {
+        "source": "incident_worker",
+        "committed_until": "2026-12-28T23:31:00+00:00",
+        "updated_at": "2026-12-28T23:34:48.94842+00:00"
+      },
+      {
+        "source": "prometheus",
+        "committed_until": "2026-12-28T23:35:00+00:00",
+        "updated_at": "2026-12-28T23:35:18.062298+00:00"
+      }
+    ],
+    "results": 0,
+    "run_counts": {
+      "aborted": 5,
+      "done": 178
+    },
+    "cf6c": 0
+  },
+  "node2_utc": "2026-12-28T23:34:52.362677+00:00",
+  "node2_inventory_counts": {
+    "healthy_variable|completed": 194,
+    "healthy_variable|failed_or_interrupted": 8,
+    "container_failure|completed": 1,
+    "cpu_pressure|completed": 3,
+    "healthy_variable|unfinished": 1,
+    "ram_pressure|completed": 3,
+    "container_failure_validation|completed": 1,
+    "invalid_metadata": 1,
+    "healthy_low_extended|completed": 1
+  },
+  "host_roots_present": [
+    false,
+    false,
+    false
+  ],
+  "sender_service": "not-found",
+  "sender_timer": "not-found",
+  "plan_uuid_count": 24,
+  "plan_absent_in_postgresql": 24,
+  "prior_candidates": 18,
+  "all_windows": {
+    "expected": 1417,
+    "valid": 1417
+  },
+  "retrospective_lag": {
+    "log_records": 363,
+    "first_log": "2026-12-28T17:32:18.074853804Z",
+    "last_log": "2026-12-28T23:34:18.073553881Z"
+  },
+  "new_candidates": [
+    {
+      "run_id": "9a65cd9c-7bb1-4e18-a657-1afa4eed5bf2",
+      "target_id": "s3.lab-api",
+      "start_utc": "2026-12-28T17:34:05Z",
+      "end_utc": "2026-12-28T18:34:06Z",
+      "expected": 59,
+      "valid": 59,
+      "partial": 0,
+      "missing": 0,
+      "absent_features": 0,
+      "sql_overlap": 0,
+      "k6_requests": 23430,
+      "k6_failures": 0,
+      "lag_slots": 59,
+      "lag_missing": 0,
+      "lag_p95_s": 0.0
+    },
+    {
+      "run_id": "fd42eda0-9515-4d52-8792-719b35beec17",
+      "target_id": "s3.lab-api",
+      "start_utc": "2026-12-28T18:34:12Z",
+      "end_utc": "2026-12-28T19:34:12Z",
+      "expected": 59,
+      "valid": 59,
+      "partial": 0,
+      "missing": 0,
+      "absent_features": 0,
+      "sql_overlap": 0,
+      "k6_requests": 23430,
+      "k6_failures": 0,
+      "lag_slots": 59,
+      "lag_missing": 0,
+      "lag_p95_s": 0.0
+    },
+    {
+      "run_id": "69d4b1c8-1d66-4b74-920c-c78ffd122ab4",
+      "target_id": "s3.lab-api",
+      "start_utc": "2026-12-28T19:34:18Z",
+      "end_utc": "2026-12-28T20:34:19Z",
+      "expected": 59,
+      "valid": 59,
+      "partial": 0,
+      "missing": 0,
+      "absent_features": 0,
+      "sql_overlap": 0,
+      "k6_requests": 23430,
+      "k6_failures": 0,
+      "lag_slots": 59,
+      "lag_missing": 0,
+      "lag_p95_s": 0.0
+    },
+    {
+      "run_id": "b9540ab4-2aac-48b5-a58e-e8911e2135eb",
+      "target_id": "s3.lab-api",
+      "start_utc": "2026-12-28T20:34:24Z",
+      "end_utc": "2026-12-28T21:34:25Z",
+      "expected": 59,
+      "valid": 59,
+      "partial": 0,
+      "missing": 0,
+      "absent_features": 0,
+      "sql_overlap": 0,
+      "k6_requests": 23429,
+      "k6_failures": 0,
+      "lag_slots": 59,
+      "lag_missing": 0,
+      "lag_p95_s": 0.0
+    },
+    {
+      "run_id": "c00fb6b3-5510-4ee5-8bbf-3a66476e3782",
+      "target_id": "s3.lab-api",
+      "start_utc": "2026-12-28T21:34:30Z",
+      "end_utc": "2026-12-28T22:34:31Z",
+      "expected": 59,
+      "valid": 59,
+      "partial": 0,
+      "missing": 0,
+      "absent_features": 0,
+      "sql_overlap": 0,
+      "k6_requests": 23430,
+      "k6_failures": 0,
+      "lag_slots": 59,
+      "lag_missing": 0,
+      "lag_p95_s": 0.0
+    },
+    {
+      "run_id": "be881744-c75a-4d77-a65f-4d1c1f3788d1",
+      "target_id": "s3.lab-api",
+      "start_utc": "2026-12-28T22:34:37Z",
+      "end_utc": "2026-12-28T23:34:37Z",
+      "expected": 59,
+      "valid": 59,
+      "partial": 0,
+      "missing": 0,
+      "absent_features": 0,
+      "sql_overlap": 0,
+      "k6_requests": 23430,
+      "k6_failures": 0,
+      "lag_slots": 59,
+      "lag_missing": 0,
+      "lag_p95_s": 0.0
+    }
+  ],
+  "alertmanager_ready": {
+    "host": true,
+    "from_prometheus_container": true
+  },
+  "import_manifest_validation": {
+    "source_parser_revision": "4b17c9c",
+    "source_runs_parsed": 24,
+    "source_checksums_verified": 96,
+    "writing_performed": false
+  }
+}
