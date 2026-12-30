@@ -1,5 +1,79 @@
 # PFS AIOps M2 — suivi de conformité Niveau 1
 
+## Vérifications CloudLab et import autorisé #104 — 29 décembre 19:32 UTC
+
+- Lecture live de #82/#88 : 12 cibles sur 12 UP, scrape `etl:9108`
+  frais, sept règles `aiops-health` et trois règles M4 saines.
+  Échantillon ETL : lag 0 s et stale 0. Pour #77, sender, worker,
+  relais, timers, inbox et marqueur de génération restent absents.
+- Candidat S2 : sommes vérifiées puis chargement par le code exact
+  de #97 `5187164`, sur une copie privée. Manifest
+  `356711682ae6ac1c5bac8b56ea7ebc3be984ccacad43c1c9df2f38118f2d403d`,
+  train 10, validation 59, test 8, profil `lab_api`. Aucun
+  entraînement ni évaluation.
+  [Relevé](evidence/cloudlab-m2-followup-20261229.json).
+- 102/102 empreintes S3 et 51/51 fichiers du snapshot. Le parseur
+  et le dry-run d’import acceptent les 17 runs. SQL READ ONLY :
+  0/17 UUID, 24/24 du lot précédent conformes, zéro import actif.
+  Backup `aiops-20261229T190000Z-2952984` vérifié sur S1 et S2.
+- Sous verrou NOWAIT, 17 insertions, zéro update, zéro conflit.
+  Rejeu après commit : 17 inchangés, zéro insertion/update et
+  lignes hors lot inchangées. L’affichage final local a échoué
+  après les deux commits. Un contrôle SQL indépendant a confirmé
+  17/17 en `done`, 219 done et 5 aborted au total, CF6C absent
+  et catalogue inchangé.
+  [Reçu](evidence/import-17-s1-20261229.json).
+- #103 et #106 sont ouvertes sur leurs heads existants, CI 5/5.
+  Aucun service ou timer modifié. Aucun ajout au catalogue,
+  aucune nouvelle version dataset ni affectation de partition.
+
+## Suivi du 29 décembre 2026
+
+- #102 fusionnée à `e5ca634` sur `432b766`, revues M1/M3/M4 et 5/5.
+  #103 retargetée vers main, six fichiers de diff, head `95de0a6`
+  conservé, M1/M3 approuvent, M4 reste demandé et CI 5/5.
+- [#104 COMMENT](https://github.com/aliiios/aiops-pfs/pull/104#pullrequestreview-6549935742)
+  à `c27b171`. Vérificateur M1 et 16/16 sommes réussis. Cohorte 17,
+  1 003/1 003 fenêtres, 398 301 requêtes sans échec, 146 références
+  host et 13 partial S2. Plan d’import prêt, préconditions live ouvertes.
+- [#105 APPROVE](https://github.com/aliiios/aiops-pfs/pull/105#pullrequestreview-6549928017)
+  à `2cb0203`. Tests ciblés 31/31 et 5/5, trois syntaxes Ansible
+  valides. Aucun test en charge CloudLab. Courtes phases et mutex
+  testés localement; la qualification reste conditionnelle.
+- [#97 COMMENT](https://github.com/aliiios/aiops-pfs/pull/97#pullrequestreview-6549928572)
+  à `5187164`. 74 tests loader, validation, training et sélection
+  réussis. Le test sur les fichiers immuables de S2 est bloqué par SSH.
+- SSH CloudLab refusé sur les trois hôtes, agent de cette session vide.
+  Le [suivi consolidé](reconciliation-j10-20261229.md) réutilise la
+  preuve M1 du reload #82/#88, les preuves de restauration et de rejeu,
+  et ajoute le [reçu réussi des 24](evidence/import-24-s1-20261228.json)
+  à la remise dataset. Aucun import, changement de partition, déploiement
+  ni lancement. #13 reste ouverte et #16 attend le reçu de présentation.
+
+## Import autorisé du lot de 24 runs — 2026-12-28 23:58 UTC
+
+- Lot exact de `95de0a6`, manifest SHA-256
+  `d0bf6c448870c6d2853c1f1ca632cd64809143d75e6209a1d47fc885446a3a0c`.
+  Vérification S3 96/96, snapshot privé 72/72 et dry-run
+  `python -m data.datasets.import_runs` passé avec 24 done, zéro hash
+  inconnu et zéro erreur. Backup `aiops-20261228T233000Z-2635193` vérifié
+  (4 sommes S1, somme chiffrée identique sur S2).
+- Prévol SQL READ ONLY à 23:58 UTC sous le compte admin puis ingest :
+  0/24 UUID, aucun verrou d’écriture ni import actif, profil `lab_api`
+  activé et CF6C absent. Worker et timer non installés. Sous verrou
+  `SHARE ROW EXCLUSIVE NOWAIT`, le dépôt de runs existant a confirmé
+  24 insertions, zéro mise à jour et zéro conflit dans une transaction.
+- Après commit, rejeu du même snapshot : 24 inchangés, zéro insertion
+  et zéro mise à jour. Versions de lignes identiques et empreinte des
+  lignes hors lot inchangée. Lecture SQL séparée : 24 UUID présents,
+  202 done et 5 aborted. Le catalogue S1 garde la même empreinte.
+  [Reçu](evidence/import-24-s1-20261228.json).
+- Aucun changement aux approbations, aux quatre UUID held-out, aux
+  bornes, à l’embargo 660 s ou aux datasets. Aucun timer activé.
+  Le lot factuel reste hors approbation ML. #102 et #103 restent
+  ouvertes sur leurs heads existants. #102 attend M3, #103 attend
+  M1/M3/M4 et leurs cinq checks sont verts.
+
 ## Reprise ciblée depuis `432b766` — 2026-12-28 23:34 UTC
 
 - `git fetch origin main` a confirmé `4b17c9c`. #77, #82, #88 et #100
