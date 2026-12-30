@@ -24,6 +24,7 @@ UTC intervals; this PR performs no new server operation.
 | Healthy traffic and metadata | [Traffic generator](traffic-generator.md) | node2; recurring traffic must be coordinated with experiments |
 | CPU / RAM experiments | [CPU](cpu-pressure.md), [RAM](ram-pressure.md) | Approved lab only; preserve UTC phases, config hashes and cleanup evidence |
 | Host CPU / RAM experiments | [Host pressure](host-cpu-ram-pressure.md) | Node2-only implementation; resource-bounded asynchronous execution and immutable M2 evidence; live acceptance pending |
+| Probe-only network degradation | [Network integration](network-degradation-integration.md) | Issue #21; pinned M3 controller/#109 guard, temporary label-preserving Blackbox routing and independent rollback; staging/pilot approval pending |
 | Prometheus activation / restore | [Alerting runbook](prometheus-alerting.md) | Existing container and TSDB; use the M1 Ansible path, not the older M4 mount/restart path |
 | Image scan / GHCR publication | [Continuous delivery](continuous-delivery.md) | Publication is separate from deployment and deployed N-1 state |
 | Restricted metadata transfer | [M1 sync](m2-sync.md), [M2 protocol](../m2/ground_truth_automation.md) | Installation, one-shot transfer, import and timer activation are distinct gates |
