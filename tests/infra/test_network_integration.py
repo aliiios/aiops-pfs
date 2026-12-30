@@ -2,6 +2,7 @@
 from contextlib import nullcontext
 from datetime import datetime, timezone, timedelta
 import json
+import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
@@ -290,7 +291,7 @@ class NetworkHandoffTests(unittest.TestCase):
         record=h.parse_run_directory(self.root)
         self.assertEqual(record.target_id,'s3.lab-api');self.assertEqual(record.scenario,'network_degradation')
         before=(self.root/'run.finished.ndjson').read_bytes()
-        with self.assertRaises(FileExistsError):h.finish(self.root)
+        self.assertEqual(h.finish(self.root),result)
         self.assertEqual((self.root/'run.finished.ndjson').read_bytes(),before)
 
     def test_missing_receipt_or_tampered_evidence_never_exposes_completion(self):
@@ -318,3 +319,167 @@ class NetworkHandoffTests(unittest.TestCase):
         terminal=self.root/'lab/role-final.json';record=json.loads(terminal.read_text())
         record['files_sha256']['controller.ndjson']=h.digest(path);h.atomic(terminal,record)
         self.assertEqual(h.finish(self.root)['status'],'aborted')
+
+
+    def source_snapshot(self):
+        return {str(p.relative_to(self.root)):(p.read_bytes(),p.stat().st_mtime_ns)
+                for role in ('core','lab') for p in (self.root/role).iterdir()}
+
+    def assert_checksums(self):
+        import hashlib
+        import subprocess
+        actual = {}
+        for line in (self.root/'SHA256SUMS').read_text().splitlines():
+            value,name = line.split('  ',1)
+            self.assertNotIn(name,actual)
+            actual[name] = value
+        expected = {name:hashlib.sha256(path.read_bytes()).hexdigest()
+                    for name,path in h.public_files(self.root).items() if name!='SHA256SUMS'}
+        self.assertEqual(actual,expected)
+        self.assertIn('run.finished.ndjson',actual)
+        self.assertIn('evidence.json',actual)
+        subprocess.run(['sha256sum','-c','SHA256SUMS'],cwd=self.root,
+                       capture_output=True,check=True,timeout=10)
+
+    def test_manifest_write_interruption_is_not_importable_and_retry_preserves_evidence(self):
+        before = self.source_snapshot()
+        write = h.atomic_text
+        def interrupt(path,text):
+            if path.name=='SHA256SUMS':raise InterruptedError('M2 reproduction: manifest not stored')
+            return write(path,text)
+        with patch.object(h,'atomic_text',side_effect=interrupt),self.assertRaises(InterruptedError):
+            h.finish(self.root)
+        self.assertFalse((self.root/'run.finished.ndjson').exists())
+        self.assertEqual(h.parse_run_directory(self.root).status,'running')
+        self.assertEqual(self.source_snapshot(),before)
+        prepared = {name:(path.read_bytes(),path.stat().st_mtime_ns)
+                    for name,path in h.public_files(self.root).items()}
+        self.assertEqual(h.finish(self.root)['status'],'done')
+        self.assert_checksums()
+        self.assertEqual(self.source_snapshot(),before)
+        for name,value in prepared.items():
+            path=self.root/name
+            self.assertEqual((path.read_bytes(),path.stat().st_mtime_ns),value)
+
+    def test_all_evidence_and_terminal_checksum_are_synced_before_visibility(self):
+        replace = h.os.replace
+        sync = h.sync_bundle
+        synced = []
+        def flush(root,files):
+            sync(root,files)
+            synced.extend(files)
+        def observe(source,destination):
+            if Path(destination)==self.root/'run.finished.ndjson':
+                self.assertFalse(Path(destination).exists())
+                files=h.verify_manifest(self.root,Path(source))
+                self.assertEqual(set(files.values())|{self.root/'SHA256SUMS'},set(synced))
+                self.assertEqual(h.parse_run_directory(self.root).status,'running')
+            return replace(source,destination)
+        with patch.object(h,'sync_bundle',side_effect=flush),patch.object(h.os,'replace',side_effect=observe):
+            self.assertEqual(h.finish(self.root)['status'],'done')
+        self.assert_checksums()
+
+    def test_interrupted_final_rename_replays_without_changing_prepared_manifest(self):
+        replace=h.os.replace
+        def interrupt(source,destination):
+            if Path(destination)==self.root/'run.finished.ndjson':raise InterruptedError('before final rename')
+            return replace(source,destination)
+        with patch.object(h.os,'replace',side_effect=interrupt),self.assertRaises(InterruptedError):h.finish(self.root)
+        self.assertFalse((self.root/'run.finished.ndjson').exists())
+        self.assertEqual(h.parse_run_directory(self.root).status,'running')
+        before={name:(path.read_bytes(),path.stat().st_mtime_ns)
+                for name,path in h.public_files(self.root).items()}
+        self.assertEqual(h.finish(self.root)['status'],'done')
+        for name,value in before.items():
+            path=self.root/name
+            self.assertEqual((path.read_bytes(),path.stat().st_mtime_ns),value)
+        self.assert_checksums()
+
+    def test_directory_sync_interruption_after_visibility_is_immutable_and_replayable(self):
+        sync=h.sync_directory
+        def interrupt(path):
+            if (self.root/'run.finished.ndjson').exists():raise InterruptedError('after rename before directory fsync')
+            return sync(path)
+        with patch.object(h,'sync_directory',side_effect=interrupt),self.assertRaises(InterruptedError):h.finish(self.root)
+        self.assert_checksums()  # Even this visibility edge exposes a complete bundle.
+        before={name:(path.read_bytes(),path.stat().st_mtime_ns)
+                for name,path in h.public_files(self.root).items()}
+        self.assertEqual(h.finish(self.root)['status'],'done')
+        self.assertEqual({name:(path.read_bytes(),path.stat().st_mtime_ns)
+                for name,path in h.public_files(self.root).items()},before)
+
+    def test_completed_bundle_with_missing_or_corrupt_checksums_is_not_rewritten(self):
+        h.finish(self.root)
+        finished=(self.root/'run.finished.ndjson').read_bytes()
+        (self.root/'SHA256SUMS').write_text('corrupt\n')
+        with self.assertRaises(ValueError):h.finish(self.root)
+        self.assertEqual((self.root/'run.finished.ndjson').read_bytes(),finished)
+        self.assertEqual((self.root/'SHA256SUMS').read_text(),'corrupt\n')
+
+    def test_failed_flush_cannot_publish_completion(self):
+        with patch.object(h,'sync_bundle',side_effect=OSError('fsync failed')),self.assertRaises(OSError):
+            h.finish(self.root)
+        self.assertFalse((self.root/'run.finished.ndjson').exists())
+        self.assertEqual(h.parse_run_directory(self.root).status,'running')
+        self.assertEqual(h.finish(self.root)['status'],'done')
+        self.assert_checksums()
+
+
+    @unittest.skipUnless(importlib.util.find_spec('psycopg'), 'M2 worker dependencies required; exercised by Data validation')
+    def test_real_m2_consumer_rejects_interrupted_publication_and_accepts_complete_replay(self):
+        from data.datasets.ground_truth_worker import validate_complete_run
+        write=h.atomic_text
+        def interrupt(path,text):
+            if path.name=='SHA256SUMS':raise InterruptedError('manifest write interrupted')
+            return write(path,text)
+        with patch.object(h,'atomic_text',side_effect=interrupt),self.assertRaises(InterruptedError):h.finish(self.root)
+        self.assertIsNone(validate_complete_run(self.root))
+        self.assertEqual(h.parse_run_directory(self.root).status,'running')
+        h.finish(self.root)
+        self.assertEqual(validate_complete_run(self.root).status,'done')
+        self.assert_checksums()
+
+    def test_killed_publisher_before_terminal_rename_can_be_replayed(self):
+        import signal
+        import subprocess
+        import sys
+        child = '''
+import os, signal, sys
+from pathlib import Path
+from infra.ansible.files import network_handoff as h
+root = Path(sys.argv[1])
+replace = os.replace
+def kill_before_terminal(source, destination):
+    if Path(destination) == root / 'run.finished.ndjson':
+        os.kill(os.getpid(), signal.SIGKILL)
+    return replace(source, destination)
+h.os.replace = kill_before_terminal
+h.finish(root)
+'''
+        result = subprocess.run([sys.executable,'-B','-c',child,str(self.root)],
+                                cwd=REPO,capture_output=True,text=True,timeout=10)
+        self.assertEqual(result.returncode,-signal.SIGKILL,result.stderr)
+        self.assertFalse((self.root/'run.finished.ndjson').exists())
+        self.assertEqual(h.parse_run_directory(self.root).status,'running')
+        before={name:(path.read_bytes(),path.stat().st_mtime_ns)
+                for name,path in h.public_files(self.root).items()}
+        self.assertEqual(h.finish(self.root)['status'],'done')
+        for name,value in before.items():
+            path=self.root/name
+            self.assertEqual((path.read_bytes(),path.stat().st_mtime_ns),value)
+        self.assert_checksums()
+
+
+    def test_changed_staged_terminal_cannot_publish_unvalidated_bytes(self):
+        validate=h.validated_terminal
+        def change_after_validation(root,pending):
+            record=validate(root,pending)
+            value=json.loads(pending.read_text());value['duration_s']=0
+            pending.write_text(json.dumps(value)+'\n')
+            return record
+        with patch.object(h,'validated_terminal',side_effect=change_after_validation),self.assertRaises(ValueError):
+            h.finish(self.root)
+        self.assertFalse((self.root/'run.finished.ndjson').exists())
+        self.assertEqual(h.parse_run_directory(self.root).status,'running')
+        self.assertEqual(h.finish(self.root)['status'],'done')
+        self.assert_checksums()

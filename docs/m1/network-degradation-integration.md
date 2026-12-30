@@ -6,14 +6,15 @@ Only existing network headers and configuration were inspected read-only.
 
 ## Dependencies and verified endpoint
 
-Reuse **unchanged** M3 [draft PR #108](https://github.com/aliiios/aiops-pfs/pull/108),
+Reuse **unchanged** M3 [merged PR #108](https://github.com/aliiios/aiops-pfs/pull/108),
 commit `5f0f13a7cc4a879b6a4d2caaf7ef098b748d3801`: `proxy.py` and `control.py`.
 Its contract is [M3's runbook](https://github.com/aliiios/aiops-pfs/blob/5f0f13a7cc4a879b6a4d2caaf7ef098b748d3801/docs/m3/network-degradation.md).
 M1 implements orchestration, not a second proxy, gate or Unix-socket protocol.
 Also requires the corrected admission guard from
 [PR #109](https://github.com/aliiios/aiops-pfs/pull/109), commit `8d84bb6`.
-Both dependencies are unmerged at preparation time. Deployment must wait for
-review/merge and explicit approval. Source paths may point to separately reviewed
+Both dependencies are merged in main `053bec6` as of 30 December 2026;
+this branch is synchronized with that main. Deployment still requires review/merge
+of this integration and explicit approval. Source paths may point to separately reviewed
 checkouts; stage and launch verify exact SHA-256 fingerprints from
 `infra/ansible/vars/network-degradation.yml`. There is no remote Git fetch or
 implicit checkout of a moving branch. Changed dependency contents need new review
@@ -109,21 +110,19 @@ Prerequisites before any launch:
 
 Commands below are **prepared, not executed**. Run from the reviewed integration
 checkout, replacing the coordination reference with an actually approved window.
-The shown dependency checkouts must contain the pinned bytes; after merge the
-source overrides can be omitted if the clean checkout matches.
+The merged checkout contains both pinned dependencies, so source overrides are
+unnecessary when its bytes match. Alternate reviewed source paths remain supported
+and must pass the same fingerprint checks.
 
 ```bash
 ansible-playbook -i infra/ansible/inventory.ini \
   infra/ansible/deploy-network-degradation.yml --limit node0,node2 \
-  -e network_stage=true \
-  -e network_m3_source_dir=/tmp/aiops-m3-network-5f0f13a \
-  -e network_guard_source_dir=/tmp/aiops-healthy-admission
+  -e network_stage=true
 
 ansible-playbook -i infra/ansible/inventory.ini \
   infra/ansible/launch-network-degradation.yml --limit node0,node2 \
   -e network_launch=true -e network_window_confirmed=true \
   -e network_source_reverified=true -e network_profile=pilot \
-  -e network_guard_source_dir=/tmp/aiops-healthy-admission \
   -e "network_coordination_ref=${NETWORK_COORDINATION_REF:?Set approved window reference}"
 ```
 
@@ -169,16 +168,42 @@ ansible-playbook -i infra/ansible/inventory.ini \
 ```
 
 The single locked local publisher verifies source hashes, matching launch specs,
-controller fault acknowledgement, phase sequence and direct-probe recovery, then
-atomically publishes M2-compatible start/config/end metadata and SHA256SUMS.
-Failed evidence stays aborted/unqualified. Pre-admission failures without an
-actual observation start stay operational audit evidence and are not synthesized
-into experiment runs. Missing/uncertain recovery never becomes approved data.
-A partial fetch is preserved: retry into a fresh parent, never overwrite it.
-No PostgreSQL write, approval, labeling, partition change or transfer to M2 occurs.
+controller fault acknowledgement, phase sequence and direct-probe recovery. It
+prepares the terminal bytes privately, validates them with M2's real parser in a
+hidden validation view, then durably writes `SHA256SUMS` with every public artifact
+including the digest of the prospective `run.finished.ndjson`. The checksum file
+cannot hash itself. All source/derived files and the manifest are checked and
+fsynced; the source directories are fsynced too. Only then is the staged terminal
+atomically renamed into place, followed by the final directory fsync. There are
+no subsequent evidence writes. Before that rename M2's consumer sees no complete
+run; a failed preparation is not an importable failed/completed placeholder.
+
+Retry after a pre-publication interruption validates the original role evidence
+and regenerates any missing preparation. Matching bytes are reused without
+changing their timestamps. After publication, retry validates all checksums,
+repeats the durability flush and returns the same result without changing evidence;
+this also handles interruption immediately after rename but before directory fsync.
+An already visible bundle with missing/corrupt checksums fails inspection and is
+never silently rewritten. No source/historical metadata is repaired or altered.
+
+Failed experiment outcomes stay aborted/unqualified. Pre-admission failures
+without an actual observation start stay operational audit evidence and are not
+synthesized into experiment runs. Missing/uncertain recovery never becomes
+approved data. A partial fetch is preserved: retry fetch into a fresh parent;
+publication retry within an already fetched intact source bundle is safe. No
+PostgreSQL write, approval, labeling, partition change or transfer to M2 occurs.
 Preserve J10 chronological boundaries, held-out runs and embargo during review.
 
 ## Validation scope
+
+Review correction on main `053bec6` (30 December): 33 network integration/handoff
+tests pass, including the real M2 consumer, a SIGKILL before final rename, checksum
+and fsync failures, interrupted final directory fsync and immutable replay. The
+full M1 infrastructure suite runs 160 tests (one environment skip), the offline
+M2 suite runs 241 (10 opt-in database skips), and all 93 M1/M3 lab tests pass.
+All three network Ansible playbooks pass syntax checks. Data validation CI also
+runs the handoff tests with M2's installed dependencies, without connecting to a
+database. Deployment, pilot execution and per-run qualification remain pending.
 
 At merged-main base `192b618`, 24 M1 orchestration/handoff regressions pass; the
 infrastructure suite runs 135 tests with two environment-dependent skips, all 70
