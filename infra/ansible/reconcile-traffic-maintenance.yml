@@ -1,0 +1,87 @@
+---
+- name: Reconcile durable maintenance after reboot without enabling scheduling
+  hosts: lab:&node2
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Require explicit M2 source-batch approval and matching maintenance token
+      ansible.builtin.assert:
+        that:
+          - traffic_reconcile_approved | default(false) | bool
+          - traffic_maintenance_token | default('') is match('^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$')
+          - traffic_m2_approval_ref | default('') | length > 0
+          - traffic_m2_approved_inventory_sha256 | default('') is match('^[0-9a-f]{64}$')
+    - name: Read local sender scheduling before collecting remote shutdown proof
+      ansible.builtin.command:
+        argv: [systemctl, show, '{{ item }}', '-p', LoadState, '-p', ActiveState, '-p', UnitFileState]
+      loop: [aiops-m2-sync.timer, aiops-m2-sync.service]
+      changed_when: false
+      register: sender_state
+    - name: Require local sender timer disabled and service idle
+      ansible.builtin.assert:
+        that:
+          - "'LoadState=loaded' in sender_state.results[0].stdout_lines"
+          - "'LoadState=loaded' in sender_state.results[1].stdout_lines"
+          - "'ActiveState=inactive' in sender_state.results[0].stdout_lines"
+          - "'ActiveState=inactive' in sender_state.results[1].stdout_lines"
+          - "'UnitFileState=disabled' in sender_state.results[0].stdout_lines"
+    - name: Read importer timer and service state on node0
+      ansible.builtin.command:
+        argv: [systemctl, show, '{{ item }}', '-p', LoadState, '-p', ActiveState, '-p', UnitFileState]
+      loop: [aiops-m2-ground-truth-import.timer, aiops-m2-ground-truth-import.service]
+      delegate_to: node0
+      changed_when: false
+      register: importer_state
+    - name: Require importer disabled and idle before acknowledging reboot recovery
+      ansible.builtin.assert:
+        that:
+          - "'LoadState=loaded' in importer_state.results[0].stdout_lines"
+          - "'LoadState=loaded' in importer_state.results[1].stdout_lines"
+          - "'ActiveState=inactive' in importer_state.results[0].stdout_lines"
+          - "'ActiveState=inactive' in importer_state.results[1].stdout_lines"
+          - "'UnitFileState=disabled' in importer_state.results[0].stdout_lines"
+    - name: Read complete incoming generation marker twice
+      ansible.builtin.slurp:
+        src: /srv/aiops/m2/incoming/.sync-state.json
+      loop: [first, second]
+      delegate_to: node0
+      register: reboot_generation
+    - name: Refuse concurrent or incomplete generation
+      ansible.builtin.assert:
+        that:
+          - reboot_generation.results[0].content == reboot_generation.results[1].content
+          - (reboot_generation.results[0].content | b64decode | from_json).state == 'complete'
+    - name: Read current node2 boot identity and observation UTC
+      ansible.builtin.command:
+        argv: [cat, /proc/sys/kernel/random/boot_id]
+      register: maintenance_boot
+      changed_when: false
+    - name: Timestamp fresh control-plane proof
+      ansible.builtin.command: date -u +%Y-%m-%dT%H:%M:%SZ
+      delegate_to: node0
+      changed_when: false
+      register: maintenance_observation
+    - name: Preserve the root-only M2 reconciliation handoff outside run evidence
+      ansible.builtin.copy:
+        dest: '/var/lib/aiops-traffic-maintenance/m2-reconcile-{{ traffic_maintenance_token }}-{{ maintenance_boot.stdout }}.json'
+        owner: root
+        group: root
+        mode: '0600'
+        content: >-
+          {{ {'token':traffic_maintenance_token,'node2_boot':maintenance_boot.stdout,
+              'observed_utc':maintenance_observation.stdout,'m2_approval_ref':traffic_m2_approval_ref,
+              'approved_source_inventory_sha256':traffic_m2_approved_inventory_sha256,
+              'node0_importer_timer':{'ActiveState':'inactive','UnitFileState':'disabled'},
+              'node0_importer_service':'inactive',
+              'generation':reboot_generation.results[0].content | b64decode | from_json} | to_nice_json }}
+    - name: Validate fresh proof and exact source inventory while keeping traffic and timers closed
+      ansible.builtin.command:
+        argv:
+          - /usr/bin/python3
+          - -IB
+          - /srv/aiops/project/lab/k6/maintenance.py
+          - reconcile-reboot
+          - --token
+          - '{{ traffic_maintenance_token }}'
+          - --m2-receipt
+          - '/var/lib/aiops-traffic-maintenance/m2-reconcile-{{ traffic_maintenance_token }}-{{ maintenance_boot.stdout }}.json'

@@ -187,6 +187,11 @@ jobs:
         run: |
           "$RUNNER_TEMP/etl-venv/bin/python" -m unittest discover -s tests/data -p 'test_*.py' -v
 
+      - name: Verify traffic maintenance with the real M2 consumer
+        run: |
+          "$RUNNER_TEMP/etl-venv/bin/python" -c 'import psycopg; from data.datasets.ground_truth_worker import validate_complete_run'
+          "$RUNNER_TEMP/etl-venv/bin/python" -m unittest discover -s tests/lab -p test_traffic_maintenance.py -v
+
       - name: Test independent offsite restore path
         run: python3 tests/data/test_offsite_restore.py -v
 

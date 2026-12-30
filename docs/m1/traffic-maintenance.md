@@ -13,7 +13,7 @@ completion time can interrupt the successor. There was no reviewed maintenance
 control before this change.
 
 The new root-owned `lab/k6/maintenance.py` serializes requests and admissions with
-one short flock under private `/run/aiops-traffic-maintenance`:
+one short flock under private persistent `/var/lib/aiops-traffic-maintenance`:
 
 1. A cycle allocates an in-memory UUID, then calls `admit` **before mkdir/config/start
    evidence**. The guard records the admitted UUID and shell PID. A concurrent
@@ -41,13 +41,17 @@ one short flock under private `/run/aiops-traffic-maintenance`:
    the complete bounded attempt budget; persistent host/systemd failure requires
    operator recovery, never a fabricated successful restoration claim.
 6. A stale token cannot release a newer lease. Expired/corrupt controls remain
-   fail-closed if the independent recovery action fails. A reboot clears `/run` and
-   the already-enabled traffic service resumes through normal boot. The common
+   fail-closed if the independent recovery action fails. **A reboot never clears
+   the lease/admission/release intent:** these live on persistent storage, and the
+   service requires that mount. A changed boot identity blocks automatic release,
+   including an old `admission_open` release intent. The transient restoration timer
+   may be lost, but that cannot authorize a new experiment. M2 must first reconcile
+   the frozen batch and both schedules using the procedure below. The common
    healthy-host conflict helper recognizes both lease and release-intent markers,
    so reviewed collectors/scenarios using its updated copy reject maintenance.
 
-No historical run files are changed by the maintenance helper; its only evidence
-operation on terminal files is fsync. Leases/control files live outside run roots.
+No historical run files are changed by the maintenance helper; its only mutation-free terminal operation is fsync. Failed preparation is handled
+by control-state receipts, without creating terminal records. Leases/control files live outside run roots.
 Installation updates the existing deployment playbook and service without adding
 a restart operation. Deploying a reviewed version still needs explicit approval.
 
@@ -57,6 +61,14 @@ After the current run finishes, request `inventory` once. It refuses a current
 admission, any running k6 generator, a running/unknown sender, an expired lease,
 unresolved canonical runs, symlinks, identity/status errors or config-hash drift.
 It takes the existing scenario flock while taking two identical metadata reads.
+It runs the **unchanged #77 `m2_sync.capture` selector** on private disposable copies,
+then calls the **real M2 `ground_truth_worker.validate_complete_run`** for every
+active/importable run. M2 code and pinned dependencies are staged read-only in a
+dedicated asset directory/venv; no connection or import function is executed.
+The report includes the parsed M2 record for importable UUIDs, the exact `.audit/`
+transport path for CF6C/validation/profile/exclude flags, and null transport paths
+for legacy/unstarted directories. Audit-only runs are never presented as worker
+inputs. An M2 rejection or incomplete canonical record prevents publication.
 The report contains exact per-UUID config/start/finish/timeline SHA-256 values,
 legacy noncanonical evidence explicitly marked excluded, the lease deadline and
 SHA-256 of the canonical inventory JSON. It publishes atomically and durably to a
@@ -81,7 +93,10 @@ release the lease and choose a new window.
 1. After review/merge and explicit deployment approval, stage the updated traffic
    files using existing `deploy-traffic.yml` with `traffic_start=false`. This copies
    files and reloads systemd; it does not restart the active service. Do this well
-   before its completion. Confirm the helper/unit/script hashes, loaded exit75
+   before its completion. The deployment refuses any old volatile or persistent
+   transaction/admission markers: reconcile them first, never erase or silently
+   migrate them. It stages unchanged M1/M2 modules and existing pinned M2 dependencies
+   in an isolated venv before the wrapper. Confirm the helper/unit/script hashes, loaded exit75
    settings, root-owned paths, normal traffic enabled/active and fresh monitoring.
    An already-running pre-change cycle may have no admission ledger; Docker/process
    checks still block inventory until it finishes. Never invoke ordinary stop to
@@ -170,9 +185,69 @@ mismatch and no-overwrite reports. Shell/systemd/Ansible syntax and existing com
 admission/scenario suites are run before publication. Live pause/restoration and
 coordinated two-cycle synchronization remain pending separate approval.
 
-Local validation:17 new maintenance regressions pass; the full lab run before the
-last added overlap regression passed109 tests. All31 common admission tests pass.
-Both Ansible playbooks, Bash and systemd service syntax pass. The restoration UTC
-calendar format was checked with systemd-analyze; source ISO8601 is explicitly
-converted to the accepted space-separated UTC calendar syntax. No production
-state was queried or changed for these implementation tests.
+## Failed preparation and reboot reconciliation (M2 review)
+
+The EXIT/TERM/INT traps now precede mkdir, workload copy, Compose rendering and
+image inspection. If preparation fails before canonical start publication, the
+trap calls `recover-preparation` as the verified owning shell. There is no invented
+start, finish, duration or failed experiment. Its leftover files are preserved
+byte-for-byte and remain non-importable. A durable control receipt records their
+hashes before admission is cleared. PID plus process-start ticks and boot identity
+prevent PID-reuse confusion.
+
+After SIGKILL/host loss, an operator may call the same command without `--parent`:
+
+```text
+/usr/bin/python3 -IB /srv/aiops/project/lab/k6/maintenance.py recover-preparation --run-id UUID
+```
+
+It refuses a live owner, any generator, any other process FD/cwd/root/argv reference,
+changing files, symlinks, a foreign UUID, or canonical start/finish evidence. If a
+canonical experiment started, preserve it and use coordinated scenario recovery;
+this path is deliberately unable to turn an unfinished experiment into a valid
+terminal. Repeated recovery uses the durable control receipt and does not rewrite
+source files. Normal `complete` still requires the actual terminal record.
+
+After a reboot, keep traffic, relay and both schedules closed. Recover a dead
+preparer only if the above checks pass. Use `inventory ... --reboot-review` to
+publish a fresh **review-only** inventory under the matching durable lease with
+the local sender timer/service disabled and inactive. This does not open admission
+or renew the old window. M2 must approve its exact inventory digest and reconcile
+the node0 generation and SQL state without bypassing normal import/approval rules.
+
+The dedicated controller playbook obtains live node0 importer timer/service state,
+reads the complete generation marker twice, and writes a fresh root-only receipt
+binding the current node2 boot, token and **M2-provided** approved source digest:
+
+```bash
+ansible-playbook -i infra/ansible/inventory.ini infra/ansible/reconcile-traffic-maintenance.yml \
+  --private-key ~/.ssh/project1 --ssh-common-args='-o IdentitiesOnly=yes' \
+  -e traffic_reconcile_approved=true -e traffic_maintenance_token=MAINTENANCE_UUID \
+  -e traffic_m2_approval_ref=ACTUAL_M2_BATCH_APPROVAL \
+  -e traffic_m2_approved_inventory_sha256=M2_APPROVED_SOURCE_DIGEST
+```
+
+The helper independently verifies local sender scheduling/service shutdown, current
+boot, complete generation UUID, node0 importer shutdown proof, receipt freshness
+(max120s), and the actual M2-validated source inventory digest. A proof of approval
+cannot be generated by merely computing an inventory digest: M2 must supply the
+reference and approved digest. Reconciliation authorizes only a later explicit
+release; it starts no service and activates no timer. Release rechecks the source
+digest against that proof. Another reboot invalidates the boot-bound proof again.
+An expired UTC window is not extended: restore traffic explicitly after accepted
+reconciliation, or coordinate an entirely new pilot.
+
+The dependency environment is for validation only, with no PostgreSQL credentials
+or database calls needed. Infrastructure CI covers the standard-library lifecycle;
+Data CI reruns these same regressions with installed M2 dependencies, mandatorily
+exercising the real worker consumer and its subprocess adapter. Source metadata,
+contracts, transport implementation and M2 importer code are unchanged.
+
+Review-fix validation:35 maintenance tests pass with M2 dependencies installed,
+including real-consumer rejection/acceptance, subprocess validation, exact audit
+flags, rebooted open intents, both-schedule/source-proof failures, real Bash
+preparation failures and uncertain-process refusal. Full offline suites pass:
+128 lab,127 infrastructure (one environment skip),241 M2 (ten opt-in database
+skips), plus31 reused admission regressions after the compatibility-marker update.
+All three Ansible playbooks, Bash and systemd syntax checks pass. Live deployment,
+reboot/recovery acceptance and pilot qualification remain separately approved work.
