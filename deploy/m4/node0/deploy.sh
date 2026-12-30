@@ -155,13 +155,32 @@ fi
 step "6. demarrage des services M4"
 cd "$ROOT/deploy/m4"
 sudo -n docker compose --env-file .env -f compose.yml config --quiet
-sudo -n docker compose --env-file .env -f compose.yml up -d
+# --force-recreate : le kit vient d'etre REMPLACE (ancien dossier renomme en .prev-...). Un conteneur
+# deja en marche garde ses montages sur l'ANCIEN dossier (Grafana verrait les anciens tableaux,
+# Alertmanager l'ancienne configuration). Recreer les 4 services est sans risque : le worker
+# reprend a son curseur, l'API et Grafana redemarrent en quelques secondes.
+sudo -n docker compose --env-file .env -f compose.yml up -d --force-recreate
 wait_ok() { for _ in $(seq 1 40); do curl -fsS "$1" >/dev/null 2>&1 && return 0; sleep 3; done; return 1; }
 show_logs() { sudo -n docker compose --env-file .env -f compose.yml logs --no-color --tail 30; }
 wait_ok http://127.0.0.1:8000/ready || { show_logs; die "API pas prete (base ?)"; }
 wait_ok http://127.0.0.1:9093/-/ready || { show_logs; die "Alertmanager pas pret"; }
 wait_ok http://127.0.0.1:3000/api/health || { show_logs; die "Grafana pas pret"; }
 echo "API /ready : $(curl -s http://127.0.0.1:8000/ready)"
+# Preuve que les conteneurs lisent bien les fichiers de CETTE version (et non un ancien dossier).
+check_mount() {  # $1 = conteneur, $2 = fichier dans le conteneur, $3 = fichier du kit deploye
+    local inside expected
+    [ -f "$3" ] || { show_logs; die "fichier du kit absent : $3"; }
+    inside=$(sudo -n docker exec "$1" cat "$2" 2>/dev/null | sha256sum | cut -d' ' -f1) \
+        || { show_logs; die "$1 ne peut pas lire $2 (montage manquant ?)"; }
+    expected=$(sha256sum < "$3" | cut -d' ' -f1)
+    [ "$inside" = "$expected" ] || { show_logs; die "$1 lit une autre version de $2 que le kit deploye"; }
+}
+check_mount aiops-m4-alertmanager-1 /etc/alertmanager/alertmanager.yml "$ROOT/alerts/alertmanager.yml"
+for f in "$ROOT"/dashboards/dashboards/*.json; do
+    [ -e "$f" ] || die "aucun tableau .json dans $ROOT/dashboards/dashboards"
+    check_mount aiops-m4-grafana-1 "/var/lib/grafana/dashboards/$(basename "$f")" "$f"
+done
+echo "fichiers montes = version deployee (Alertmanager + $(find "$ROOT/dashboards/dashboards" -name '*.json' | wc -l) tableaux)"
 # Identifiants Grafana passes a curl par l'entree standard (-K -) : jamais visibles dans ps.
 gcurl() { printf 'user = "admin:%s"\n' "$(cat "$SECRETS/grafana_admin_password")" | curl -fsS -K - "http://127.0.0.1:3000$1"; }
 echo "Grafana : $(gcurl '/api/search?type=dash-db&tag=aiops' | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))') tableaux de bord AIOps"
