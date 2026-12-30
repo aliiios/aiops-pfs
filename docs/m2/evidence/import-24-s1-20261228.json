@@ -1,0 +1,118 @@
+{
+  "operation": "authorized 24-run factual import",
+  "manifest_source_commit": "95de0a60edc72d86945b883a9e402b87c1f90309",
+  "manifest_path": "docs/m2/evidence/import-plan-24-20261228.csv",
+  "manifest_sha256": "d0bf6c448870c6d2853c1f1ca632cd64809143d75e6209a1d47fc885446a3a0c",
+  "source_checked_at": "2026-12-28T17:56:25.342911-06:00",
+  "source_checksums_verified": 96,
+  "snapshot_files_verified": 72,
+  "runs_parsed": 24,
+  "dry_run": {
+    "done": 24,
+    "unknown_config_hashes": 0,
+    "errors": 0
+  },
+  "backup_s1": {
+    "event": "backup_verified",
+    "backup_id": "aiops-20261228T233000Z-2635193",
+    "snapshot_utc": "2026-12-28T23:30:00.489960Z",
+    "duration_s": 1,
+    "tables": 8,
+    "features": 47456,
+    "verified_files": 4
+  },
+  "backup_encrypted_sha256_s1_s2": "afa98a18951d75ddb1c599d00cf3e6ad92cac2e24f3e07af1be884647b4c40fa",
+  "backup_s2_verified": true,
+  "admin_readonly_preflight": {
+    "observed_utc": "2026-12-28T23:58:28.706183+00:00",
+    "matching_rows": 0,
+    "cf6c": 0,
+    "counts": {
+      "aborted": 5,
+      "done": 178
+    },
+    "writer_locks": 0,
+    "active_import_activity": 0,
+    "target": {
+      "target_id": "s3.lab-api",
+      "enabled": true,
+      "profile": "lab_api"
+    }
+  },
+  "transaction_lock": "public.experiment_runs SHARE ROW EXCLUSIVE NOWAIT",
+  "transaction_events": [
+    {
+      "backup_id": "aiops-20261228T233000Z-2635193",
+      "counts": {
+        "aborted": 5,
+        "done": 178
+      },
+      "event": "ingest_readonly_preflight",
+      "manifest_sha256": "d0bf6c448870c6d2853c1f1ca632cd64809143d75e6209a1d47fc885446a3a0c",
+      "matching_rows": 0,
+      "observed_utc": "2026-12-28T23:58:32.496063+00:00",
+      "snapshot_metadata_verified": 72
+    },
+    {
+      "conflicts": 0,
+      "counts_after": {
+        "aborted": 5,
+        "done": 202
+      },
+      "counts_before": {
+        "aborted": 5,
+        "done": 178
+      },
+      "event": "import_committed",
+      "matching_rows": 24,
+      "observed_utc": "2026-12-28T23:58:32.516967+00:00",
+      "result": {
+        "inserted": 24,
+        "unchanged": 0,
+        "updated": 0
+      }
+    },
+    {
+      "conflicts": 0,
+      "event": "replay_committed",
+      "identical_row_versions": true,
+      "observed_utc": "2026-12-28T23:58:32.539975+00:00",
+      "outside_rows_unchanged": true,
+      "result": {
+        "inserted": 0,
+        "unchanged": 24,
+        "updated": 0
+      }
+    },
+    {
+      "cf6c_present": false,
+      "counts": {
+        "aborted": 5,
+        "done": 202
+      },
+      "event": "post_commit_readonly",
+      "matching_done": 24,
+      "observed_utc": "2026-12-28T23:58:32.546116+00:00",
+      "outside_rows_sha256": "49561dcaafd2bb9e7762dac4eb8666b1c61e81f86e3360f0d55d6a936fe36aff"
+    }
+  ],
+  "admin_readonly_post_commit": {
+    "observed_utc": "2026-12-28T23:58:48.971812+00:00",
+    "matching_rows": 24,
+    "cf6c": 0,
+    "counts": {
+      "aborted": 5,
+      "done": 202
+    },
+    "writer_locks": 0,
+    "active_import_activity": 0,
+    "target": {
+      "target_id": "s3.lab-api",
+      "enabled": true,
+      "profile": "lab_api"
+    }
+  },
+  "catalog_s1_sha256_before_after": "e939a2e36a531fb0bebca03f71912fb1257463f89ff0cbd350be8757e3a65408",
+  "approval_entries_added": 0,
+  "dataset_versions_changed": 0
+}

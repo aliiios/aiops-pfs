@@ -1,5 +1,246 @@
 # PFS AIOps M2 — suivi de conformité Niveau 1
 
+## Coordination du pilote et revue #112 — 30 décembre
+
+- Le propriétaire autorise deux cycles supervisés pour le lot exact
+  de 20 UUID, après confirmation du créneau UTC et du gel des producteurs
+  par M1. [Demande de créneau](https://github.com/aliiios/aiops-pfs/pull/77#issuecomment-8231246868).
+  Aucun timer activé ni écriture PostgreSQL effectuée. Le maintien
+  récurrent reste soumis à une autorisation séparée.
+- [Accord conditionnel communiqué à M1](https://github.com/aliiios/aiops-pfs/issues/6#issuecomment-8231247654)
+  pour le legacy `ad39e3fc-4a61-4342-9b0b-4b6a662692b5`. Le
+  déplacement relève de M1 après validation de la destination, des
+  références actives et des deux SHA-256. Reçu et contrôle d’admission
+  attendus. Aucun fichier déplacé par M2.
+- [#112 approuvée à `ab46ae6`](https://github.com/aliiios/aiops-pfs/pull/112#pullrequestreview-6564923569).
+  Checklist et liens J10, quatre UUID, bornes, embargo et provenance des
+  empreintes vérifiés contre main. Une fixture Bash a accepté le fichier
+  d’origine, rejeté le fichier modifié et protégé l’empreinte consignée.
+  Cinq checks principaux verts. L’attestation M3 de non-exposition du
+  held-out reste attendue avant le gel scientifique.
+- #113 toujours à `21663da`. La demande de correction M2 reste ouverte.
+
+## Préparation des timers et audit legacy — 30 décembre, 18:37 UTC
+
+- #111 fusionnée à `11d1290` après trois approbations et cinq checks
+  principaux verts. #112 et #113 ont gardé leurs heads `e3b85ef`
+  et `21663da`. Leurs demandes de corrections restent ouvertes.
+- SSH BatchMode sur les trois nœuds, contrôles systemd, Prometheus
+  et PostgreSQL READ ONLY réussis. 13 séries worker et 2 sender,
+  échantillons de moins de 7 s, zéro erreur textfile. Fichiers worker
+  et relais identiques. L’unité de surveillance du relais et les
+  deux timers restent désactivés.
+- Les 701 empreintes de la génération reçue concordent toujours.
+  PostgreSQL a conservé les 232 lignes et leurs versions. Sur S3,
+  20 autres UUID finalisés (60 fichiers) sont absents de SQL et
+  prêts pour la validation d’import, sans qualification J10.
+  Backup commun S1/S2 `aiops-20261230T183000Z-3353447` vérifié.
+- Legacy `ad39e3fc-4a61-4342-9b0b-4b6a662692b5` : 2/2 hashes
+  source identiques au reçu M1, absent de SQL, du catalogue et des
+  deux versions de dataset contrôlées sur S1 et S2. La destination
+  d’audit reste à confirmer avec M1. Aucun déplacement réalisé.
+- [Reçu, procédure et messages](sync-activation-preflight-20261230.md).
+  Relais et timers attendent un créneau M1/M2 et une autorisation
+  explicite. Aucune nouvelle preuve de qualification ou décision
+  sur les partitions J10.
+
+## Import et rejeu #75/#77 sur CloudLab — 30 décembre
+
+- Deux exécutions autorisées du service systemd sur node0,
+  génération `e8525085-1775-489b-a6a8-cbf4501e11de`. Avant l’import,
+  701 hashes S1/S3 et SHA-256 de l’inventaire vérifiés, zéro import
+  concurrent et backup `aiops-20261230T030000Z-3088484` vérifié sur
+  S1 et S2. Les deux exécutions ont réussi à code 0.
+- Premier passage 8 insertions et 224 inchangés. Rejeu 232 inchangés.
+  Zéro mise à jour et zéro conflit aux deux passages. Réconciliation
+  READ ONLY des huit UUID et des versions de lignes, 232 UUID
+  distincts, aucun UUID SQL hors génération. Marqueur et hashes
+  stables après le rejeu. CF6C reste en audit et le hash du catalogue
+  d’approbations est inchangé.
+- Textfile import vérifié localement. Restent la collecte Prometheus,
+  la validation du relais et l’autorisation des timers. Les deux
+  timers restent désactivés. [Reçu](evidence/ground-truth-first-import-20261230.json)
+  et [procédure](m1-validation-post-deploiement.md#activation-coordonnée-des-timers).
+- Revues M2 publiées sur #108 `5f0f13a` (APPROVE, 23 tests
+  unittest locaux), #109 `8d84bb6` (APPROVE, 31 tests) et #110
+  `bd09bc8` (REQUEST_CHANGES, 24 tests et reproduction ciblée).
+  En #110, un échec d’écriture de `SHA256SUMS` laisse une fin
+  importable et bloque le rejeu du handoff. Aucune qualification ML
+  déduite des tests.
+- #103 et #106 attendent toujours M4. M1 et M3 ont approuvé les heads
+  en cours et les checks exécutés passent. #106 reste empilée sur la
+  branche de #103.
+
+## Premier transfert #77 — lecture seule du 30 décembre
+
+- Génération `e8525085-1775-489b-a6a8-cbf4501e11de`, marqueur
+  `complete` le 29 décembre à 21:53:34 UTC. `syncing` non observé.
+  Le sender a terminé avec succès. Sender, worker, relais et timers
+  inactifs. Deux lectures S1 stables, 232 UUID actifs et CF6C sous
+  `.audit`. Les 701 empreintes concordent avec S3. Cinq fins plus
+  récentes et deux dossiers non finalisés/legacy restent hors génération.
+- Dry-run sur snapshot privé : 232 acceptés, zéro incomplet et zéro
+  invalidité à la racine. Sept hashes de configuration `unknown`,
+  tous pour des lignes déjà présentes et inchangées.
+  Réconciliation PostgreSQL READ ONLY : 8 insertions attendues
+  (5 done et 3 aborted), 224 inchangés, aucune transition ni conflit.
+  Les 24 et 17 UUID précédemment importés figurent parmi les inchangés.
+  Backup `aiops-20261230T023000Z-3080354` et copie S2 vérifiés.
+- Textfile sender présent et succès=1. Le fichier worker n’existe
+  pas encore. PAM a signalé nofile et memlock, trois occurrences de
+  chaque catégorie. Le transfert et son marqueur sont valides.
+  Aucun changement des limites ou de la configuration système.
+- [Inventaire et reçu](m1-validation-post-deploiement.md#premier-transfert-du-29-décembre).
+  Autorisation attendue pour le lancement et le rejeu ponctuels du
+  worker sur cette génération. Aucun lancement, write SQL ou timer.
+  Les revues #103 et #106 attendent `ilyasZAOUIA`. Demandes M2
+  nouvelles à traiter séparément : #108, #109, #110.
+
+## Staging du worker ground truth — 29 décembre 21:30 UTC
+
+- S1/S2/S3 accessibles en SSH. Main `192b618`. Empreintes des aides,
+  unité sender, timer et relais M1 conformes à main. Clés publiques
+  sender et S1 épinglée concordantes. Inbox restreinte en lecture
+  pour `rssp`, zéro UUID et aucun marqueur de génération. Les répertoires
+  privés sont accessibles au worker.
+- Trois fichiers manquants installés sur S1 depuis main : module
+  `ground_truth_worker.py`, service d’import et timer. Dépendances et
+  Compose existants préservés. `systemd-analyze verify` et
+  `daemon-reload` réussis. Service statique inactif, timer inactif et
+  désactivé. Les unités M1 restent inactives.
+- Une sonde jetable Compose avec les montages réels a importé le module
+  Python sans appeler son worker. `psycopg` 3.2.10, inbox et code en
+  lecture seule, répertoires privés accessibles en écriture sous UID
+  non root. Transaction READ ONLY sous `aiops_ingest_svc`. SELECT,
+  INSERT et UPDATE présents, DELETE et TRUNCATE refusés par les droits.
+  La première commande de sonde utilisait `--no-build`, option absente
+  du Compose installé. La relance sans cette option a passé.
+- Aucun événement de redémarrage des conteneurs protégés lors du staging.
+  Zéro transfert, lancement du service d’import, activation de timer
+  ou écriture SQL. Les deux exporters n’exposent pas encore le textfile
+  collector. M1 doit coordonner cette activation séparément.
+  [Reçu des unités et de la sonde](evidence/ground-truth-staging-20261229.json).
+- [Procédure](m1-validation-post-deploiement.md) prête pour le one-shot,
+  le snapshot stable, le dry-run et l’autorisation SQL par génération.
+  #103 attend `ilyasZAOUIA`. #106 a reçu l’approbation d’`aliiios`
+  et attend les deux autres revues. Aucun changement sur leurs heads.
+
+## Vérifications CloudLab et import autorisé #104 — 29 décembre 19:32 UTC
+
+- Lecture live de #82/#88 : 12 cibles sur 12 UP, scrape `etl:9108`
+  frais, sept règles `aiops-health` et trois règles M4 saines.
+  Échantillon ETL : lag 0 s et stale 0. Pour #77, sender, worker,
+  relais, timers, inbox et marqueur de génération restent absents.
+- Candidat S2 : sommes vérifiées puis chargement par le code exact
+  de #97 `5187164`, sur une copie privée. Manifest
+  `356711682ae6ac1c5bac8b56ea7ebc3be984ccacad43c1c9df2f38118f2d403d`,
+  train 10, validation 59, test 8, profil `lab_api`. Aucun
+  entraînement ni évaluation.
+  [Relevé](evidence/cloudlab-m2-followup-20261229.json).
+- 102/102 empreintes S3 et 51/51 fichiers du snapshot. Le parseur
+  et le dry-run d’import acceptent les 17 runs. SQL READ ONLY :
+  0/17 UUID, 24/24 du lot précédent conformes, zéro import actif.
+  Backup `aiops-20261229T190000Z-2952984` vérifié sur S1 et S2.
+- Sous verrou NOWAIT, 17 insertions, zéro update, zéro conflit.
+  Rejeu après commit : 17 inchangés, zéro insertion/update et
+  lignes hors lot inchangées. L’affichage final local a échoué
+  après les deux commits. Un contrôle SQL indépendant a confirmé
+  17/17 en `done`, 219 done et 5 aborted au total, CF6C absent
+  et catalogue inchangé.
+  [Reçu](evidence/import-17-s1-20261229.json).
+- #103 et #106 sont ouvertes sur leurs heads existants, CI 5/5.
+  Aucun service ou timer modifié. Aucun ajout au catalogue,
+  aucune nouvelle version dataset ni affectation de partition.
+
+## Suivi du 29 décembre 2026
+
+- #102 fusionnée à `e5ca634` sur `432b766`, revues M1/M3/M4 et 5/5.
+  #103 retargetée vers main, six fichiers de diff, head `95de0a6`
+  conservé, M1/M3 approuvent, M4 reste demandé et CI 5/5.
+- [#104 COMMENT](https://github.com/aliiios/aiops-pfs/pull/104#pullrequestreview-6549935742)
+  à `c27b171`. Vérificateur M1 et 16/16 sommes réussis. Cohorte 17,
+  1 003/1 003 fenêtres, 398 301 requêtes sans échec, 146 références
+  host et 13 partial S2. Plan d’import prêt, préconditions live ouvertes.
+- [#105 APPROVE](https://github.com/aliiios/aiops-pfs/pull/105#pullrequestreview-6549928017)
+  à `2cb0203`. Tests ciblés 31/31 et 5/5, trois syntaxes Ansible
+  valides. Aucun test en charge CloudLab. Courtes phases et mutex
+  testés localement; la qualification reste conditionnelle.
+- [#97 COMMENT](https://github.com/aliiios/aiops-pfs/pull/97#pullrequestreview-6549928572)
+  à `5187164`. 74 tests loader, validation, training et sélection
+  réussis. Le test sur les fichiers immuables de S2 est bloqué par SSH.
+- SSH CloudLab refusé sur les trois hôtes, agent de cette session vide.
+  Le [suivi consolidé](reconciliation-j10-20261229.md) réutilise la
+  preuve M1 du reload #82/#88, les preuves de restauration et de rejeu,
+  et ajoute le [reçu réussi des 24](evidence/import-24-s1-20261228.json)
+  à la remise dataset. Aucun import, changement de partition, déploiement
+  ni lancement. #13 reste ouverte et #16 attend le reçu de présentation.
+
+## Import autorisé du lot de 24 runs — 2026-12-28 23:58 UTC
+
+- Lot exact de `95de0a6`, manifest SHA-256
+  `d0bf6c448870c6d2853c1f1ca632cd64809143d75e6209a1d47fc885446a3a0c`.
+  Vérification S3 96/96, snapshot privé 72/72 et dry-run
+  `python -m data.datasets.import_runs` passé avec 24 done, zéro hash
+  inconnu et zéro erreur. Backup `aiops-20261228T233000Z-2635193` vérifié
+  (4 sommes S1, somme chiffrée identique sur S2).
+- Prévol SQL READ ONLY à 23:58 UTC sous le compte admin puis ingest :
+  0/24 UUID, aucun verrou d’écriture ni import actif, profil `lab_api`
+  activé et CF6C absent. Worker et timer non installés. Sous verrou
+  `SHARE ROW EXCLUSIVE NOWAIT`, le dépôt de runs existant a confirmé
+  24 insertions, zéro mise à jour et zéro conflit dans une transaction.
+- Après commit, rejeu du même snapshot : 24 inchangés, zéro insertion
+  et zéro mise à jour. Versions de lignes identiques et empreinte des
+  lignes hors lot inchangée. Lecture SQL séparée : 24 UUID présents,
+  202 done et 5 aborted. Le catalogue S1 garde la même empreinte.
+  [Reçu](evidence/import-24-s1-20261228.json).
+- Aucun changement aux approbations, aux quatre UUID held-out, aux
+  bornes, à l’embargo 660 s ou aux datasets. Aucun timer activé.
+  Le lot factuel reste hors approbation ML. #102 et #103 restent
+  ouvertes sur leurs heads existants. #102 attend M3, #103 attend
+  M1/M3/M4 et leurs cinq checks sont verts.
+
+## Reprise ciblée depuis `432b766` — 2026-12-28 23:34 UTC
+
+- `git fetch origin main` a confirmé `4b17c9c`. #77, #82, #88 et #100
+  sont intégrées. #102 conserve son head `432b766`, la CI 5/5 et les
+  approbations M1/M4. Revue M3 toujours demandée lors du contrôle initial.
+  Les remarques M4 sont intégrées à ce suivi distinct, sans push sur #102.
+- [#93 APPROVE](https://github.com/aliiios/aiops-pfs/pull/93#pullrequestreview-6537895573)
+  à `4008c3a`. `test_network_acl.py` 20/20. Le timer reste actif en cas
+  d’échec de promotion. Le fsync précède le désarmement. Les interruptions,
+  le rejeu et les anciens tokens sont couverts. Les règles rendues et les
+  flux PostgreSQL/ETL/M3 sont inchangés. Le budget de ressources reste une
+  preuve d’acceptation séparée.
+- [#96 APPROVE](https://github.com/aliiios/aiops-pfs/pull/96#pullrequestreview-6537896014)
+  à `7cd608f`. `test_disk_saturation.py` 15/15. Un nettoyage repris après
+  publication ne change aucun fichier de preuve. Les octets, timestamps
+  et inodes de l’allowlist #77 sont stables. Aucun franchissement de 80 %.
+- [#101 APPROVE](https://github.com/aliiios/aiops-pfs/pull/101#pullrequestreview-6537896526)
+  à `9f04620`. `test_healthy_host.py` 15/15,
+  `test_run_importer.py` 13/13 et syntaxe Ansible du fetch passée.
+  Alias S1 configurable, host key stricte et nom node0 vérifié.
+  Réservation UUID exclusive et reprise dans une nouvelle destination.
+  La disponibilité de sept métriques est testée hors CloudLab. Aucun
+  run host qualifié.
+- [#69 APPROVE](https://github.com/aliiios/aiops-pfs/pull/69#pullrequestreview-6537900447)
+  à `6b808ed`. `pytest -q tests/ml/test_model_registry.py`, 22/22.
+  Contrôle complémentaire sur deux artefacts de test réépinglés :
+  scaler et forêt entraînés avec un mauvais nombre de features rejetés.
+  Ordre M2, empreintes et seuils MAD vérifiés. #97 reste à `181e0c5`.
+- [Relevé CloudLab](cloudlab-rollout-20261228.md). HTTP 200 côté ETL,
+  aucun scrape ETL et aucun groupe santé chargé. Les trois règles incidents,
+  la cible API et Alertmanager sont sains. #77 reste sans unités ni inbox.
+  PostgreSQL : 47 480 clés distinctes sur 47 480 features et deux cursors
+  en progression. `analysis_results` vide, ce qui explique le délai
+  d’environ trois minutes du worker incidents. Le futur rollout
+  inclut le script de vérification M4 avant et après reload/rollback.
+- [Plan d’import](import-plan-24-20261228.md). SQL READ ONLY : 0/24 UUID
+  présents. Parseur M2 et 96 sommes source vérifiés en lecture seule sur S3.
+  Les six nouvelles fins couvrent 354/354 fenêtres valides et lag p95
+  au commit 0 s sur 354 créneaux. Les 18 précédentes restent hors de
+  PostgreSQL. Aucun import, transfert, rollout, test de panne ni nouveau
+  dataset. Quatre approbations historiques, bornes et held-out conservés.
+
 ## Reprise CloudLab et nouveautés GitHub — 2026-12-28 18:30 UTC
 
 - `git fetch origin main` confirme `e60fc9b`. #93 `0d10165` et #96

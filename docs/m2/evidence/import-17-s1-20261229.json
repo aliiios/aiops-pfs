@@ -1,0 +1,132 @@
+{
+  "operation": "authorized factual import of fixed #104 batch",
+  "manifest_commit": "e43f6ca57fb32f611a7e6ed87e945a6b65165db9",
+  "manifest_path": "docs/m2/evidence/import-plan-17-20261229.csv",
+  "manifest_sha256": "b8f3e12da0d42fdfe246ecce4c5471458cbabe61f8921b3ec0a484e898a2573f",
+  "source_checked_at": "2026-12-29T19:30:28.094044+00:00",
+  "source_sha256_verified": 102,
+  "snapshot_sha256_verified": 51,
+  "dry_run": {
+    "done": 17,
+    "unknown_config_hashes": 0,
+    "errors": 0
+  },
+  "backup": {
+    "event": "backup_verified",
+    "backup_id": "aiops-20261229T190000Z-2952984",
+    "snapshot_utc": "2026-12-29T19:00:00.498004Z",
+    "duration_s": 1,
+    "tables": 8,
+    "features": 52136,
+    "verified_files": 4,
+    "s2_verified": true,
+    "encrypted_sha256_s1_s2": "12f76784d92ae9d0893bf2091c13f5e7fcb2be45ee8f18342b7e89ec5bf0c7cb"
+  },
+  "admin_readonly_preflight": {
+    "observed_utc": "2026-12-29T19:32:10.823836+00:00",
+    "run_audit": [
+      {
+        "cohort": "new",
+        "input_runs": 17,
+        "present": 0,
+        "exact_done": 0
+      },
+      {
+        "cohort": "prior",
+        "input_runs": 24,
+        "present": 24,
+        "exact_done": 24
+      }
+    ],
+    "new_windows": {
+      "expected": 1003,
+      "valid": 1003
+    },
+    "cf6c_present": false,
+    "run_counts": {
+      "aborted": 5,
+      "done": 202
+    },
+    "target": {
+      "enabled": true,
+      "profile": "lab_api"
+    },
+    "writer_locks": 0,
+    "active_imports": 0
+  },
+  "transaction_lock": "public.experiment_runs SHARE ROW EXCLUSIVE NOWAIT",
+  "commit_events": [
+    {
+      "event": "ingest_readonly_preflight",
+      "utc": "2026-12-29T19:32:15.128998+00:00",
+      "present": 0,
+      "staged_files_verified": 51
+    },
+    {
+      "event": "import_committed",
+      "utc": "2026-12-29T19:32:15.150296+00:00",
+      "counts_before": {
+        "aborted": 5,
+        "done": 202
+      },
+      "counts_after": {
+        "aborted": 5,
+        "done": 219
+      },
+      "result": {
+        "inserted": 17,
+        "updated": 0,
+        "unchanged": 0
+      },
+      "conflicts": 0
+    },
+    {
+      "event": "replay_committed",
+      "utc": "2026-12-29T19:32:15.173711+00:00",
+      "result": {
+        "inserted": 0,
+        "updated": 0,
+        "unchanged": 17
+      },
+      "conflicts": 0,
+      "row_versions_unchanged": true,
+      "outside_rows_unchanged": true
+    }
+  ],
+  "after_commit_output_error": "Final reporting called counts(conn) although counts takes no arguments; both commits had already succeeded.",
+  "independent_admin_readonly_post_commit": {
+    "observed_utc": "2026-12-29T19:32:36.650248+00:00",
+    "run_audit": [
+      {
+        "cohort": "new",
+        "input_runs": 17,
+        "present": 17,
+        "exact_done": 17
+      },
+      {
+        "cohort": "prior",
+        "input_runs": 24,
+        "present": 24,
+        "exact_done": 24
+      }
+    ],
+    "new_windows": {
+      "expected": 1003,
+      "valid": 1003
+    },
+    "cf6c_present": false,
+    "run_counts": {
+      "aborted": 5,
+      "done": 219
+    },
+    "target": {
+      "enabled": true,
+      "profile": "lab_api"
+    },
+    "writer_locks": 0,
+    "active_imports": 0
+  },
+  "catalog_sha256_before_after": "e939a2e36a531fb0bebca03f71912fb1257463f89ff0cbd350be8757e3a65408",
+  "approval_entries_added": 0,
+  "dataset_versions_changed": 0
+}
