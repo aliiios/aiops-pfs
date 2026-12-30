@@ -77,3 +77,33 @@ Le pipeline est implemente et teste.
 
 Le passage au registre CloudLab valide reste conditionne
 par le dataset J10, l'evaluation et l'approbation finale.
+
+## Interface avec M4
+
+Le worker M4 regroupe les resultats par cible
+et par combinaison kind:metric.
+
+La priorite est appliquee dans chaque groupe :
+
+- Anomalies : isolation_forest > mad > static.
+- Previsions : linear > persistence.
+
+Seuls les resultats valides avec une decision
+exploitable participent a la selection.
+
+Isolation Forest utilise metric=multivariate.
+
+Le scenario E2E conserve deux types d'incidents :
+
+- anomaly:multivariate : anomalie globale.
+- anomaly:<metrique> : anomalie individuelle MAD/static.
+
+La selection actuellement autorisee pour la promotion
+est Isolation Forest pour host et lab_api, et linear
+pour la prevision disque.
+
+Toute modification de cette politique doit etre
+coordonnee avec M4.
+
+Une fusion future des incidents par cible relevera
+d'une PR M4 distincte, apres accord collectif.
