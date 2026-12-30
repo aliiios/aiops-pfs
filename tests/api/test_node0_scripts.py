@@ -57,7 +57,8 @@ def test_read_only_scripts_change_nothing(name):
     forbidden = [
         r"network\s+(dis)?connect",                                  # reseau des conteneurs
         r"compose\b[^\n]*\s(restart|up|down|stop|start|rm)\b",       # services M4
-        r"(\$DOCKER|docker)\s+(stop|kill|rm|restart|start|exec\s+(?!-i aiops-m4-aiops-api-1 python))",
+        # exec autorise seulement pour lire : python de l'API (SELECT) ou cat d'un fichier monte
+        r"(\$DOCKER|docker)\s+(stop|kill|rm|restart|start|exec\s+(?!-i aiops-m4-aiops-api-1 python|\"\$c\" cat ))",
         r"\b(INSERT|UPDATE|DELETE|TRUNCATE|DROP|ALTER|CREATE)\s",    # SQL en ecriture
     ]
     for pattern in forbidden:
@@ -190,3 +191,93 @@ def test_live_check_checks_the_exact_alertmanager_destination(tmp_path, urls, ex
     assert "OK      3 regles M4 chargees et saines" in section
     assert expected in section, section
     assert proc.returncode == 1  # l'API et Alertmanager sont absents dans ce test
+
+
+def test_deploy_recreates_containers_and_proves_mounted_files():
+    """Le kit est remplace a chaque deploiement : sans --force-recreate, Grafana et Alertmanager
+    gardaient l'ANCIEN dossier monte (tableaux et configuration d'avant). Constate sur node0 le 28/12."""
+    body = text("deploy.sh")
+    assert "up -d --force-recreate" in body
+    assert "check_mount aiops-m4-alertmanager-1 /etc/alertmanager/alertmanager.yml" in body
+    assert "check_mount aiops-m4-grafana-1 \"/var/lib/grafana/dashboards/" in body
+
+
+FAKE_DOCKER = """#!/usr/bin/env bash
+# faux docker : inspect -> running ; exec <c> cat <chemin> -> contenu de $FAKE_ROOT/<c><chemin>
+case "$1" in
+  inspect) echo "running restarts=0" ;;
+  exec) cat "$FAKE_ROOT/$2$4" ;;
+  *) exit 1 ;;
+esac
+"""
+
+
+def mount_check_output(tmp_path, stale: bool, remove: tuple[str, ...] = ()):
+    root = tmp_path / "project"
+    (root / "alerts").mkdir(parents=True)
+    (root / "dashboards" / "dashboards").mkdir(parents=True)
+    (root / "alerts" / "alertmanager.yml").write_text("route: v2\n")
+    for name in ("a.json", "b.json"):
+        (root / "dashboards" / "dashboards" / name).write_text('{"v": 2}\n')
+    fake = tmp_path / "fake"
+    am = fake / "aiops-m4-alertmanager-1" / "etc" / "alertmanager"
+    gr = fake / "aiops-m4-grafana-1" / "var" / "lib" / "grafana" / "dashboards"
+    am.mkdir(parents=True)
+    gr.mkdir(parents=True)
+    (am / "alertmanager.yml").write_text("route: v2\n")
+    (gr / "a.json").write_text('{"v": 2}\n')
+    (gr / "b.json").write_text('{"v": 1}\n' if stale else '{"v": 2}\n')   # ancien tableau monte
+    for rel in remove:  # fichier attendu absent (kit ou conteneur)
+        (tmp_path / rel).unlink()
+    docker = tmp_path / "docker"
+    docker.write_text(FAKE_DOCKER)
+    docker.chmod(0o755)
+    secrets = tmp_path / "secrets"
+    secrets.mkdir()
+    (secrets / "aiops_read_token").write_text("read-token-value-0123456789abcdef")
+    closed = "http://127.0.0.1:9"
+    env = {**os.environ, "API_URL": closed, "PROM_URL": closed, "AM_URL": closed, "PYRUN": "",
+           "DOCKER": str(docker), "FAKE_ROOT": str(fake), "ROOT": str(root), "SECRETS": str(secrets)}
+    proc = subprocess.run(["bash", str(NODE0 / "live-check.sh")], env=env, capture_output=True, text=True, timeout=120)
+    return proc.stdout[proc.stdout.index("== 1."):proc.stdout.index("== 2.")]
+
+
+@pytest.mark.skipif(not POSIX, reason="bash, curl et python3 requis (Linux)")
+def test_live_check_detects_a_stale_mounted_dashboard(tmp_path):
+    assert "OK      Alertmanager et Grafana lisent les fichiers de la version deployee (configuration + 2 tableaux)" \
+        in mount_check_output(tmp_path, False)
+    stale = mount_check_output(tmp_path / "stale", True)
+    assert "ECHEC   fichiers montes differents de la version deployee : b.json" in stale
+
+
+@pytest.mark.skipif(not POSIX, reason="bash, curl et python3 requis (Linux)")
+@pytest.mark.parametrize("remove,expected", [
+    (("project/alerts/alertmanager.yml",), "kit:"),                                        # kit incomplet
+    (("project/dashboards/dashboards/b.json",
+      "fake/aiops-m4-grafana-1/var/lib/grafana/dashboards/b.json"), None),                 # tableau retire partout : coherent
+    (("fake/aiops-m4-grafana-1/var/lib/grafana/dashboards/a.json",),
+     "aiops-m4-grafana-1:/var/lib/grafana/dashboards/a.json"),                              # montage manquant
+    (("fake/aiops-m4-alertmanager-1/etc/alertmanager/alertmanager.yml",),
+     "aiops-m4-alertmanager-1:/etc/alertmanager/alertmanager.yml"),                         # conteneur illisible
+    (("project/dashboards/dashboards/a.json", "project/dashboards/dashboards/b.json"),
+     "aucun-tableau-dans-"),                                                                 # aucun tableau dans le kit
+])
+def test_live_check_fails_when_an_expected_file_is_missing(tmp_path, remove, expected):
+    """Revue de #98 : un fichier attendu absent ne doit jamais etre ignore (faux OK)."""
+    out = mount_check_output(tmp_path, False, remove)
+    if expected is None:
+        assert "OK      Alertmanager et Grafana lisent les fichiers de la version deployee (configuration + 1 tableaux)" in out
+        assert "ECHEC" not in out
+    else:
+        assert "ECHEC   fichiers attendus absents :" in out and expected in out
+        assert "OK      Alertmanager et Grafana" not in out
+
+
+def test_deploy_never_skips_a_missing_mounted_file():
+    """Meme regle dans deploy.sh : kit incomplet, montage illisible ou aucun tableau -> ARRET."""
+    body = text("deploy.sh")
+    assert "set -euo pipefail" in body
+    assert '[ -f "$3" ] || { show_logs; die "fichier du kit absent' in body
+    assert 'ne peut pas lire $2 (montage manquant ?)' in body
+    assert '[ -e "$f" ] || die "aucun tableau .json' in body
+    assert "|| continue" not in text("live-check.sh")

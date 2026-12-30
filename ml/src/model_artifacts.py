@@ -56,7 +56,11 @@ def save_frozen_model(
     status: str = "synthetic_provisional",
 ):
     """Save a versioned model without overwriting existing artifacts."""
-    if status not in ("synthetic_provisional", "cloudlab_validated"):
+    if status not in (
+        "synthetic_provisional",
+        "cloudlab_candidate",
+        "cloudlab_validated",
+    ):
         raise ValueError("Invalid model status")
 
     if not isfinite(bundle.threshold):

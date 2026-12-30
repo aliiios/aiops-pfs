@@ -1,0 +1,31 @@
+{
+  "base_commit": "192b61808dcdf4ae53b6e3c2590e853d15a010a2",
+  "collector_sha256": "155fdbd2c20ea8123b708d262b3484624bcf8ba6e28225674c34753e6ec2fc2e",
+  "method": "Candidate Python streamed to memory over trusted management SSH; only conflicts(3720) called; no install, collection, lock acquisition, file writes or historical metadata mutation on nodes.",
+  "checks": [
+    {
+      "host": "node0",
+      "utc": "2026-12-29T21:50:24.860598Z",
+      "horizon_s": 3720,
+      "findings": []
+    },
+    {
+      "host": "node1",
+      "utc": "2026-12-29T21:50:24.859747Z",
+      "horizon_s": 3720,
+      "findings": []
+    },
+    {
+      "host": "node2",
+      "utc": "2026-12-29T21:50:25.071162Z",
+      "horizon_s": 3720,
+      "findings": [
+        {
+          "surface": "unresolved_run",
+          "run_id": "ad39e3fc-4a61-4342-9b0b-4b6a662692b5"
+        }
+      ]
+    }
+  ],
+  "scope": "Known inspected conflicts only; not qualification or a reserved future maintenance window. Legacy protection remains blocking on node2."
+}

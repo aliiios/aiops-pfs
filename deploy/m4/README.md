@@ -127,7 +127,7 @@ Grafana : tunnel `ssh -N -L 3000:localhost:3000 ...` puis http://127.0.0.1:3000 
 |---|---|
 | Journaux | `sudo docker compose -f compose.yml logs -f --tail 50 <service>` |
 | Redémarrer un service | `sudo docker compose -f compose.yml restart <service>` |
-| Mettre à jour | recopier le kit (section 1 bis, `.env` conservé), puis `sudo docker compose --env-file .env -f compose.yml up -d --build` |
+| Mettre à jour | de préférence `deploy/m4/node0/deploy.sh` (section 8). À la main : recopier le kit (section 1 bis, `.env` conservé), puis `sudo docker compose --env-file .env -f compose.yml up -d --build --force-recreate` (sans `--force-recreate`, Grafana et Alertmanager peuvent garder l'ancien fichier monté) |
 | Arrêter (garde les données) | `sudo docker compose -f compose.yml down` |
 
 - Le worker est **unique** : un 2e lancé par erreur reste en `standby` (verrou PostgreSQL), il n'écrit rien.

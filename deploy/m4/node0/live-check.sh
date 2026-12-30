@@ -49,6 +49,38 @@ if [ -n "$DOCKER" ]; then
         state=$($DOCKER inspect -f '{{.State.Status}} restarts={{.RestartCount}}' "$c" 2>/dev/null || echo absent)
         case "$state" in running*) ok "$c : $state" ;; *) ko "$c : $state" ;; esac
     done
+    # Fichiers lus par les conteneurs = ceux de la version deployee (sinon : ancien dossier monte).
+    # Un fichier attendu ABSENT (kit incomplet, montage manquant, conteneur illisible) est un ECHEC :
+    # l'ignorer donnerait un faux "OK" (revue de #98).
+    ROOT="${ROOT:-/srv/aiops/m4/project}"
+    expected="aiops-m4-alertmanager-1|/etc/alertmanager/alertmanager.yml|$ROOT/alerts/alertmanager.yml"
+    n_dash=0
+    for f in "$ROOT"/dashboards/dashboards/*.json; do
+        [ -e "$f" ] || break    # aucun tableau : le motif reste tel quel, compte = 0 -> ECHEC plus bas
+        expected="$expected
+aiops-m4-grafana-1|/var/lib/grafana/dashboards/${f##*/}|$f"
+        n_dash=$((n_dash + 1))
+    done
+    stale=""
+    missing=""
+    [ "$n_dash" -gt 0 ] || missing="$missing aucun-tableau-dans-$ROOT/dashboards/dashboards"
+    while IFS='|' read -r c inside host; do
+        if [ ! -f "$host" ]; then
+            missing="$missing kit:$host"
+            continue
+        fi
+        if ! a=$(set -o pipefail; $DOCKER exec "$c" cat "$inside" 2>/dev/null | sha256sum | cut -d' ' -f1); then
+            missing="$missing $c:$inside"
+            continue
+        fi
+        b=$(sha256sum < "$host" | cut -d' ' -f1)
+        [ "$a" = "$b" ] || stale="$stale ${host##*/}"
+    done <<< "$expected"
+    [ -z "$missing" ] || ko "fichiers attendus absents :$missing (kit incomplet ou montage manquant : redeployer avec deploy.sh)"
+    [ -z "$stale" ] || ko "fichiers montes differents de la version deployee :$stale (redeployer avec deploy.sh)"
+    if [ -z "$missing" ] && [ -z "$stale" ]; then
+        ok "Alertmanager et Grafana lisent les fichiers de la version deployee (configuration + $n_dash tableaux)"
+    fi
 else
     info "controle des conteneurs saute (DOCKER vide)"
 fi
