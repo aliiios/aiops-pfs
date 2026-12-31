@@ -1,5 +1,11 @@
 # PFS AIOps M2 — suivi de conformité Niveau 1
 
+## Remise documentaire du 30 décembre — base main 0488441
+
+Rapprochement hors ligne des CSV et reçus fusionnés dans #103, #106, #111 et #114. Le contrôle par UUID retrouve 232 runs importés et CF6C en audit, quatre entrées au catalogue, 23 propositions de partition dont quatre réservées au test. Les 24 et 17 insertions sont deux cohortes distinctes, avec 1 417 et 1 003 fenêtres valides respectivement. Voir la [matrice](evidence/matrice-j10-20261230.csv). Présentation #16 à dater après réalisation.
+
+Le preflight historique à 20 UUID ci-dessous a été remplacé par l’autorisation conditionnelle à 22 UUID / 66 empreintes. #117 documente l’archivage du legacy. La reprise après redémarrage de #116 attend un correctif. Sur #113 à 63a9466, 228 tests API ciblés passent sur fixtures ; en cas de réouverture, une notification de l’ouverture initiale reste comptée. Revue M2 en attente de correction.
+
 ## Coordination du pilote et revue #112 — 30 décembre
 
 - Le propriétaire autorise deux cycles supervisés pour le lot exact

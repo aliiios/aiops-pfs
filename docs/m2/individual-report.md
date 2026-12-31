@@ -1,5 +1,11 @@
 # Bilan individuel technique — Membre 2
 
+## Complément du 30 décembre 2026
+
+J’ai rapproché les sources des lots de 24 et 17 runs de leurs reçus transactionnels, puis vérifié le transfert et les deux passages du service installé. Le premier a inséré huit runs et laissé 224 lignes inchangées. Le second a retrouvé 232 lignes inchangées, sans conflit ni mise à jour. La [matrice](reconciliation-j10-20261229.md#rapprochement-par-uuid-au-30-décembre) relie ces imports aux mesures de qualité et au catalogue.
+
+Les quatre runs sains lab-api documentés ont atteint 237/237 fenêtres SQL valides et un lag p95 de 0 s. La mesure host prospective et le pilote automatique restent ouverts. La répétition isolée et le reçu opérationnel sont prêts pour la [présentation collective](presentation-16.md).
+
 **Auteur :** Andahmou-Mouatassime
 
 **Projet :** PFS AIOps — Niveau 1

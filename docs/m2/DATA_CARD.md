@@ -93,3 +93,12 @@ candidate were preserved. The imported cohort has no J10 partition
 assignment or ML approval. The
 [December 29 qualification handoff](reconciliation-j10-20261229.md)
 records the pending cohort and remaining experimental coverage.
+
+### Subsequent operational receipts
+
+The [17-run receipt](evidence/import-17-s1-20261229.json) records the next
+transaction. The [systemd receipt](evidence/ground-truth-first-import-20261230.json)
+records eight further inserts and a replay with 232 unchanged UUIDs.
+The [qualification matrix](evidence/matrice-j10-20261230.csv) lists catalog
+membership and proposed partitions separately. The integration candidate uses
+its original [version and manifest checksum](dataset-candidate-20261227.md).
