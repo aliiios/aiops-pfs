@@ -5,6 +5,9 @@ services:
 
   postgres:
     image: postgres:17
+    # M2 #118: 8 Go expressed as an 8,000,000,000-byte RAM ceiling.
+    cpus: 3.0
+    mem_limit: 8000000000
     restart: unless-stopped
 
     environment:
@@ -36,6 +39,9 @@ services:
 
   etl:
     image: aiops-etl:s1
+    # M2 #118: 2 Go expressed as a 2,000,000,000-byte RAM ceiling.
+    cpus: 1.0
+    mem_limit: 2000000000
 
     build:
       context: ..

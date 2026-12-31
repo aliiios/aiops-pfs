@@ -195,5 +195,8 @@ and external source scopes; all confirmed core addresses (the current guard
 covers only the matrix's two private IPv4 addresses, not unknown public paths);
 IPv6 policy/disabled-state verification; production boot persistence/order;
 and approved live denial/allowed-flow/rollback/reboot tests. Full Issue #3
-acceptance remains incomplete. PostgreSQL/ETL CPU, memory, process and persistent
-storage quotas await M2 requirements, unchanged from the reviewed matrix.
+acceptance remains incomplete. M2 #118 now supplies PostgreSQL/ETL CPU, memory
+and storage budgets; the
+[31 December resource audit](s1-resource-budget-20261231.md) proposes the
+CPU/RAM correction. Activation, swap/process policy and enforceable storage
+allocation remain pending.

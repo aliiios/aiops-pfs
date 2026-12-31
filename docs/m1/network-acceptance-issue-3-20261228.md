@@ -115,6 +115,13 @@ ports, upstream ACLs, external interfaces, UDP or IPv6.
 
 ## PostgreSQL and ETL quotas: M2 coordination request
 
+Follow-up: M2 #118 supplied the numeric project budgets. The
+[31 December resource audit](s1-resource-budget-20261231.md) verifies current
+Docker/ancestor-cgroup limits, storage capacity and usage, and proposes local
+CPU/RAM corrections. Live activation, swap/PIDs policy and enforceable storage
+allocation remain pending. The following measurements retain their 28 December
+historical scope.
+
 Effective Docker inspection reports `Memory=0`, `NanoCpus=0`, `CpuQuota=0`
 and no explicit PIDs limit for both PostgreSQL and ETL. `data/compose.s1.yml`
 also declares no CPU/memory limits for either. Host-sized memory in stats is

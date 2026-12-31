@@ -71,6 +71,7 @@ jobs:
           NODE_PRIVATE_IP=10.10.1.1 docker compose -f infra/compose.exporters.yml -f infra/compose.m2-textfile.yml config --quiet
           docker compose -f infra/compose.s3.yml config --quiet
           docker compose -f infra/compose.s3.yml -f infra/compose.app-degradation.yml config --quiet
+          POSTGRES_PASSWORD=offline-validation ETL_DB_PASSWORD=offline-validation docker compose --env-file /dev/null -f data/compose.s1.yml --profile etl config --quiet
 
       - name: Validate Prometheus with the deployed rule layout
         run: |
