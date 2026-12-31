@@ -1,0 +1,119 @@
+{
+  "utc_before": "2026-12-30T21:13:07.573400+00:00",
+  "source": "/srv/aiops/data/runs/ad39e3fc-4a61-4342-9b0b-4b6a662692b5",
+  "destination": "/srv/aiops/data/run-audit/ad39e3fc-4a61-4342-9b0b-4b6a662692b5",
+  "before": {
+    "directory": {
+      "uid": 20098,
+      "gid": 20098,
+      "mode": "0o775",
+      "device": 2081,
+      "inode": 13369347,
+      "size": 4096,
+      "mtime_ns": 1797711173246900481,
+      "atime_ns": 1798655840047052716,
+      "ctime_ns": 1797711173246900481
+    },
+    "files": {
+      "k6.log": {
+        "uid": 20098,
+        "gid": 20098,
+        "mode": "0o664",
+        "device": 2081,
+        "inode": 13369348,
+        "size": 157196,
+        "mtime_ns": 1797711172963895836,
+        "atime_ns": 1798655840047052716,
+        "ctime_ns": 1797711172963895836,
+        "sha256": "8ccfe774c7f4fa8d8ee2ab17a81786ae446a1e080cd5f74769197a65e448a0f1"
+      },
+      "run.ndjson": {
+        "uid": 20098,
+        "gid": 20098,
+        "mode": "0o664",
+        "device": 2081,
+        "inode": 13369349,
+        "size": 265,
+        "mtime_ns": 1797711173246900481,
+        "atime_ns": 1798655840048052733,
+        "ctime_ns": 1797711173246900481,
+        "sha256": "bc46fdc4c989468191d67a3b81deba9427f1eb76d517d5da182d0d5b55085fc2"
+      }
+    }
+  },
+  "references": {
+    "active_references": [],
+    "read_only_ancestor_mounts": [
+      {
+        "container": "/aiops-exporters-node-exporter-1",
+        "source": "/",
+        "rw": false
+      },
+      {
+        "container": "/aiops-exporters-cadvisor-1",
+        "source": "/",
+        "rw": false
+      }
+    ]
+  },
+  "sender": {
+    "ActiveState": "inactive",
+    "SubState": "dead",
+    "UnitFileState": "static"
+  },
+  "timer": {
+    "ActiveState": "inactive",
+    "SubState": "dead",
+    "UnitFileState": "disabled"
+  },
+  "scanned_roots_excluded": [
+    "/srv/aiops/data/runs",
+    "/srv/aiops/data/host-runs",
+    "/srv/aiops/m2/incoming"
+  ],
+  "utc_after": "2026-12-30T21:13:07.737484+00:00",
+  "after": {
+    "directory": {
+      "uid": 20098,
+      "gid": 20098,
+      "mode": "0o775",
+      "device": 2081,
+      "inode": 13369347,
+      "size": 4096,
+      "mtime_ns": 1797711173246900481,
+      "atime_ns": 1798655840047052716,
+      "ctime_ns": 1798665187734587912
+    },
+    "files": {
+      "k6.log": {
+        "uid": 20098,
+        "gid": 20098,
+        "mode": "0o664",
+        "device": 2081,
+        "inode": 13369348,
+        "size": 157196,
+        "mtime_ns": 1797711172963895836,
+        "atime_ns": 1798655840047052716,
+        "ctime_ns": 1797711172963895836,
+        "sha256": "8ccfe774c7f4fa8d8ee2ab17a81786ae446a1e080cd5f74769197a65e448a0f1"
+      },
+      "run.ndjson": {
+        "uid": 20098,
+        "gid": 20098,
+        "mode": "0o664",
+        "device": 2081,
+        "inode": 13369349,
+        "size": 265,
+        "mtime_ns": 1797711173246900481,
+        "atime_ns": 1798655840048052733,
+        "ctime_ns": 1797711173246900481,
+        "sha256": "bc46fdc4c989468191d67a3b81deba9427f1eb76d517d5da182d0d5b55085fc2"
+      }
+    }
+  },
+  "operation": "renameat2 RENAME_NOREPLACE, same filesystem",
+  "source_absent": true,
+  "directory_ctime_change": "expected filesystem rename effect; not rewritten",
+  "file_metadata_and_bytes_preserved": true,
+  "remote_receipt": "/srv/aiops/data/run-audit/archival-ad39e3fc-4a61-4342-9b0b-4b6a662692b5-20261230.json"
+}

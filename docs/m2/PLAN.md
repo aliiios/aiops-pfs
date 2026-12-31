@@ -62,3 +62,15 @@ La [qualification J10](j10-qualification-20261227.md) propose neuf runs
 à qualifier pour un sous-ensemble lab_api et indique les collectes
 manquantes pour #70. Le [protocole sain](etl-healthy-validation.md) fixe
 la mesure des seuils PDF sur des périodes qualifiées.
+
+
+## Point de déploiement ground truth du 29 décembre
+
+Le lot ground truth est prêt pour le premier transfert. #77 est
+installée côté M1. Le worker #75 et ses unités sont installés sur S1
+et la sonde Compose a validé les montages et la connexion READ ONLY.
+L’acceptation opérationnelle exige encore une génération conforme,
+un dry-run rapproché de PostgreSQL, une autorisation SQL et un rejeu
+sans modification. Les timers restent désactivés. L’export textfile
+vers Prometheus dépend de la fenêtre de maintenance M1. Le gel J10
+reste indépendant. [Procédure et reçu](m1-validation-post-deploiement.md).

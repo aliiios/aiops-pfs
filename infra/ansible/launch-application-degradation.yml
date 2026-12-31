@@ -15,6 +15,11 @@
       application-degradation.js: '{{ playbook_dir }}/../../lab/k6/application-degradation.js'
       metric.yml: '{{ playbook_dir }}/../../contracts/metric.yml'
       lab.yml: '{{ playbook_dir }}/../../monitoring/prometheus/rules/lab.yml'
+      consumer/data/datasets/__init__.py: '{{ playbook_dir }}/../../data/datasets/__init__.py'
+      consumer/data/datasets/ground_truth_worker.py: '{{ playbook_dir }}/../../data/datasets/ground_truth_worker.py'
+      consumer/data/datasets/run_importer.py: '{{ playbook_dir }}/../../data/datasets/run_importer.py'
+      consumer/data/datasets/run_repository.py: '{{ playbook_dir }}/../../data/datasets/run_repository.py'
+      consumer/requirements.txt: '{{ playbook_dir }}/../../data/etl/requirements.txt'
   tasks:
     - name: Require approval and coordinated scientific window
       ansible.builtin.assert:
@@ -40,9 +45,19 @@
         url: 'http://127.0.0.1:9090/api/v1/query?query={{ app_query | urlencode }}'
         return_content: true
       vars:
-        app_query: '{__name__=~"aiops:(cpu_pct|ram_pct|availability|latency_ms|err_pct)",target_id="s3.lab-api"} and (time() - timestamp({__name__=~"aiops:(cpu_pct|ram_pct|availability|latency_ms|err_pct)",target_id="s3.lab-api"}) < 60)'
+        app_query: 'aiops:{{ item }}{target_id="s3.lab-api"} and (time() - timestamp(aiops:{{ item }}{target_id="s3.lab-api"}) < 60)'
+      loop: [cpu_pct, ram_pct, availability, latency_ms, err_pct]
       delegate_to: node0
       register: app_metrics
+      when: not ansible_check_mode
+    - name: Require exactly one fresh series per canonical metric
+      ansible.builtin.assert:
+        that:
+          - item.json.status == 'success'
+          - item.json.data.resultType == 'vector'
+          - item.json.data.result | length == 1
+          - item.json.data.result[0].metric.__name__ == 'aiops:' + item.item
+      loop: '{{ app_metrics.results }}'
       when: not ansible_check_mode
     - name: Allocate a fresh UUID and preserve reviewed hashes
       ansible.builtin.set_fact:
@@ -61,7 +76,7 @@
               '--fault-s',application_fault_s | string,'--recovery-s',application_recovery_s | string,
               '--coordination-ref',application_coordination_ref,
               '--global-preflight',app_probes.results | map(attribute='stdout') | map('from_json') | list | to_json,
-              '--canonical-preflight',app_metrics.json.data.result | to_json,
+              '--canonical-preflight',app_metrics.results | map(attribute='json.data.result') | flatten | to_json,
               '--assets',app_hashes | to_json,
               '--app-control-sha',lookup('file',playbook_dir + '/../../lab/app/fault.py',rstrip=False) | hash('sha256')] }}
       when: not ansible_check_mode
@@ -80,7 +95,7 @@
               '--property=MemorySwapMax=0','--property=NoNewPrivileges=yes',
               '--property=ProtectSystem=strict','--property=ProtectHome=yes',
               '--property=ReadWritePaths=/srv/aiops/data/runs /var/lib/aiops-application-degradation /run/lock',
-              '--property=TimeoutStopSec=90',
+              '--property=TimeoutStopSec=180',
               '--property=RuntimeMaxSec=' + ((application_baseline_s | int + application_fault_s | int + application_recovery_s | int + 300) | string),
               '--property=ExecStopPost=/usr/bin/python3 -IB ' + app_worker + ' recover --run-id ' + app_run_id,
               '/usr/bin/python3','-IB',app_worker,'run'] + app_args }}

@@ -10,6 +10,8 @@ from pathlib import Path
 import signal
 import socket
 import subprocess
+import shutil
+import tempfile
 import sys
 import time
 import urllib.error
@@ -25,6 +27,11 @@ except ModuleNotFoundError:
 ROOT = Path('/srv/aiops/data/runs')
 PENDING = Path('/var/lib/aiops-application-degradation/pending.json')
 ASSET = Path('/usr/local/share/aiops-application-degradation')
+CONSUMER_ROOT = ASSET / 'consumer'
+CONSUMER_PYTHON = CONSUMER_ROOT / 'venv/bin/python'
+CONSUMER_FILES = ('data/datasets/__init__.py', 'data/datasets/ground_truth_worker.py',
+                  'data/datasets/run_importer.py', 'data/datasets/run_repository.py',
+                  'requirements.txt')
 LOCK = shared.LOCK
 APP = 'aiops-s3-lab-api-1'
 TRAFFIC = 'aiops-traffic.service'
@@ -150,11 +157,17 @@ def plan(args):
         raise ValueError('at least 1GiB evidence reserve required')
     current = canonical(args.canonical_preflight)
     required = {'application_degradation.py', 'healthy_host.py', 'application-degradation.js', 'metric.yml', 'lab.yml'}
-    if set(args.assets) != {str(ASSET / f) for f in required}:
+    paths = {str(ASSET / f) for f in required} | {str(CONSUMER_ROOT / f) for f in CONSUMER_FILES}
+    if set(args.assets) != paths:
         raise ValueError('complete source/contract evidence required')
     for file, sha in args.assets.items():
         if Path(file).is_symlink() or digest(Path(file)) != sha:
             raise ValueError('staged source differs from reviewed assets')
+    subprocess.check_output(
+        [str(CONSUMER_PYTHON), '-IB', '-c',
+         'import sys; sys.path.insert(0,sys.argv[1]); '
+         'from data.datasets.ground_truth_worker import validate_complete_run',
+         str(CONSUMER_ROOT)], text=True, timeout=30)
     info = identity()
     state = gate()
     if not state['enabled'] or state['active'] or state['state'] is not None:
@@ -217,6 +230,56 @@ def recount(log, phases):
     return result
 
 
+def validate_terminal(folder, terminal, state=None):
+    """Validate actual bytes and the real M2 consumer before making a terminal visible.
+
+    The private view never appears as a completed run in a scanned root. The
+    isolated consumer only calls its validator; no database operation is invoked.
+    """
+    config = folder / 'config.json'
+    started = folder / 'run.started.ndjson'
+    for file in (config, started, terminal, folder / 'timeline.ndjson'):
+        if file.is_symlink() or not file.is_file():
+            raise ValueError('unsafe or absent canonical metadata')
+    start = json.loads(started.read_text())
+    end = json.loads(terminal.read_text())
+    actual = digest(config)
+    configuration = json.loads(config.read_text())
+    if (configuration.get('scenario') != 'application_degradation'
+            or configuration.get('target_id') != 's3.lab-api'):
+        raise ValueError('configuration scenario/target mismatch')
+    for source, sha in configuration.get('assets_sha256', {}).items():
+        archived = folder / Path(source).name
+        if archived.exists() and (archived.is_symlink() or digest(archived) != sha):
+            raise ValueError('archived source hash mismatch')
+        if end.get('status') == 'completed' and not archived.is_file():
+            raise ValueError('missing archived source')
+    if (start.get('config_hash') != actual or end.get('config_hash') != actual
+            or start.get('run_id') != folder.name or end.get('run_id') != folder.name
+            or start.get('scenario') != 'application_degradation'
+            or start.get('target_id') != 's3.lab-api'
+            or state is not None and (state.get('config_hash') != actual
+                or state.get('run_id') != folder.name
+                or state.get('start_utc') != start.get('start_utc'))):
+        raise ValueError('configuration or terminal provenance mismatch')
+    with tempfile.TemporaryDirectory(prefix='.m2-validation-', dir=folder) as temp:
+        view = Path(temp) / folder.name
+        view.mkdir(mode=0o700)
+        for member in ('config.json', 'run.started.ndjson', 'timeline.ndjson'):
+            shutil.copyfile(folder / member, view / member)
+        shutil.copyfile(terminal, view / 'run.finished.ndjson')
+        code = ('import sys; sys.path.insert(0,sys.argv[1]); '
+                'from pathlib import Path; '
+                'from data.datasets.ground_truth_worker import validate_complete_run; '
+                'run=validate_complete_run(Path(sys.argv[2])); '
+                'assert run is not None; print(run.status)')
+        result = subprocess.check_output(
+            [str(CONSUMER_PYTHON), '-IB', '-c', code, str(CONSUMER_ROOT), str(view)],
+            text=True, timeout=30).strip()
+        if result != ('done' if end['status'] == 'completed' else 'aborted'):
+            raise ValueError('M2 consumer rejected terminal outcome')
+
+
 def verify_bundle(folder):
     lines = (folder / 'SHA256SUMS').read_text().splitlines()
     listed = [line.split('  ', 1)[1] for line in lines]
@@ -234,6 +297,7 @@ def verify_bundle(folder):
         sha, file = line.split('  ', 1)
         if Path(file).name != file or digest(folder / file) != sha:
             raise ValueError('immutable completion evidence mismatch')
+    validate_terminal(folder, folder / 'run.finished.ndjson')
 
 
 def publish(folder, state, success):
@@ -263,6 +327,7 @@ def publish(folder, state, success):
         record = json.loads(staged.read_text())
         if record['run_id'] != state['run_id']:
             raise ValueError('foreign staged completion')
+    validate_terminal(folder, staged, state)
     hashes = {}
     for file in sorted(folder.iterdir()):
         if file.name.startswith('.') or file.name == 'SHA256SUMS':
@@ -324,13 +389,35 @@ def recover(run_id, success=False):
                     break
             else:
                 raise ValueError('normal requests not recovered')
-        if interrupted_log is not None and not (folder / '.terminal').exists():
+        if not (folder / 'run.started.ndjson').exists():
+            if not state.get('preparation_only') or (folder / '.terminal').exists():
+                raise ValueError('uncertain missing start; retain pending for investigation')
+            files = {}
+            for file in folder.iterdir():
+                if file.is_symlink() or not file.is_file():
+                    raise ValueError('unsafe interrupted preparation evidence')
+                files[file.name] = digest(file)
+            if files.get('config.json') != state['config_hash']:
+                raise ValueError('interrupted preparation config mismatch')
+            receipt = {'run_id': run_id, 'state': 'preparation_recovered_not_started',
+                       'files_sha256': files, 'identity': state['identity']}
+            path = PENDING.parent / ('preparation-recovery-' + run_id + '.json')
+            if path.is_symlink():
+                raise ValueError('unsafe preparation recovery receipt')
+            if path.exists():
+                if json.loads(path.read_text()) != receipt:
+                    raise ValueError('preparation recovery receipt mismatch')
+            else:
+                atomic(path, receipt)
+            # No start/terminal/timeline fabrication: retain all preparation bytes.
+        elif interrupted_log is not None and not (folder / '.terminal').exists():
             shared.atomic_text(folder / 'k6-interrupted.log', interrupted_log + '\n')
         # A staged terminal was computed after all recovery checks already succeeded.
         # On retry do not append timeline or alter its bound bytes.
-        if not (folder / '.terminal').exists():
+        if (folder / 'run.started.ndjson').exists() and not (folder / '.terminal').exists():
             event(folder, 'cleanup_verified', identity=identity(), gate=gate(), counters=raw())
-        publish(folder, state, success)
+        if (folder / 'run.started.ndjson').exists():
+            publish(folder, state, success)
     PENDING.unlink()
     fd = os.open(PENDING.parent, os.O_RDONLY | os.O_DIRECTORY)
     try:
@@ -349,9 +436,10 @@ def run(args):
               'rate': 2, 'coordination_ref': args.coordination_ref,
               'assets_sha256': args.assets, **details}
     atomic(folder / 'config.json', config)
+    shared.atomic_text(folder / 'timeline.ndjson', '')
     start = utc()
     state = {'run_id': args.run_id, 'start_utc': start, 'config_hash': digest(folder / 'config.json'),
-             **details, 'traffic_pause_intent': True}
+             **details, 'traffic_pause_intent': False, 'preparation_only': True}
     # Publish recovery intent before any traffic or application mutation.
     atomic(PENDING, state)
     success = False
@@ -364,6 +452,8 @@ def run(args):
         atomic(folder / 'coordination.json', args.global_preflight)
         for file in args.assets:
             shared.atomic_text(folder / Path(file).name, Path(file).read_text())
+        state.update(preparation_only=False, traffic_pause_intent=True)
+        atomic(PENDING, state)  # Durable pause intent before the first service mutation.
         command('systemctl', 'stop', TRAFFIC, timeout=60)
         if generators():
             raise ValueError('overlapping traffic')

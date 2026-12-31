@@ -1,7 +1,7 @@
 # Application interruption: missing features and controlled HTTP degradation
 
 Implemented for review; **not deployed or executed on CloudLab**. Baseline main:
-`aa4b6a9`. This adds `application_degradation`, not another `container_failure`
+`0fb3bee` (synchronized with merged network integration and archival evidence). This adds `application_degradation`, not another `container_failure`
 run, and does not qualify, relabel or repair historical data.
 
 ## Why the previous fault windows are partial
@@ -48,9 +48,9 @@ values, host-to-application relabelling or profile relaxation is introduced.
 During the fault, the original process/container keeps running:
 
 - `/` returns actual HTTP **503**; each business request increments the real
-  request counter, and each 4xx/5xx response increments the real error counter.
-  The existing app's never-incremented error counter is corrected for actual
-  error responses, including 404. No metric is set to a desired ratio.
+  request counter, and only HTTP **5xx** responses increment the server-error
+  counter. A normal 404 increments requests only; an injected 503 increments
+  both counters. No metric is set to a desired ratio.
 - `/health` returns actual **503**, so unchanged Blackbox measures availability=0.
 - `/metrics` stays **200**, reports only actual accumulated counters, and is
   excluded from request/error counting, as is `/health`.
@@ -74,7 +74,12 @@ scientifically equivalent to `container_failure` or assign any dataset labels.
 ## Reused infrastructure, execution bounds and recovery
 
 `deploy-application-degradation.yml` stages only the runner, **existing #101/#109
-healthy-host conflict/admission helper**, workload, metric contract and rules.
+healthy-host conflict/admission helper**, workload, metric contract and rules,
+and an unchanged copy of the real M2 consumer modules. The consumer uses its own
+virtual environment with the existing pinned `data/etl/requirements.txt`; staging
+requires Python venv/pip support and dependency availability. Only
+`validate_complete_run` is called: no DB connection, import or approval. Launch
+checks the consumer imports before touching traffic.
 It neither deploys the app image nor arms a gate. Existing uncommitted container
 failure drafts/worktrees are untouched; the dedicated k6 observation format is
 adapted from that M1 draft, with a distinct `AD` prefix and scenario name.
@@ -88,6 +93,10 @@ adapted from that M1 draft, with a distinct `AD` prefix and scenario name.
 - Readiness requires the exact reviewed app-control hash, opt-in enabled, empty
   gate, original running 1-CPU/256MiB app, all five unique fresh canonical series,
   synchronized clock, 1GiB free evidence reserve, and only normal traffic active.
+  Each canonical metric is queried separately with a <60s recording timestamp
+  check; `timestamp()` drops the metric name and cannot safely process all five
+  otherwise identical labelsets together. Each response must contain exactly one
+  named series; missing, stale, ambiguous or unhealthy input blocks launch.
 - Normal recurring traffic is paused; a dedicated 2 requests/s k6 generator uses
   cached image ID, 0.5 CPU/256MiB, no capabilities, a bounded duration and bounded
   10MiB logs. Unexpected generators abort. Normal traffic and observed requests
@@ -109,6 +118,26 @@ adapted from that M1 draft, with a distinct `AD` prefix and scenario name.
   atomic `run.finished.ndjson` publication. Failed recovery leaves pending state
   and no terminal record. Interrupted/repeated publication preserves evidence;
   after publication only external pending state may be removed.
+- Before the terminal rename, the actual `config.json` SHA-256 must match start,
+  pending and terminal records. Archived sources must match the configuration's
+  hash map. A private hidden snapshot passes the **real M2**
+  `ground_truth_worker.validate_complete_run` parser/hash validation, including
+  failure outcomes. Missing consumer dependencies or any disagreement retains
+  pending state and leaves the public terminal absent. Retry preserves a staged
+  outcome/timeline; after publication checksum and M2 validation run again.
+- Recovery intent explicitly distinguishes preparation from traffic-pause intent.
+  An interruption after pending publication but before `run.started.ndjson`
+  verifies app/gate safety and writes a durable, replay-safe receipt under
+  `/var/lib/aiops-application-degradation/preparation-recovery-UUID.json`.
+  Preparation files stay byte-for-byte unchanged: **no start, finish or execution
+  timeline is fabricated**, and M2 returns no completed run. The directory remains
+  audit evidence, cannot be reused, and may still block admission until separately
+  reviewed disposition; recovery never hides or moves it. A missing start without
+  persisted preparation intent, invalid config or uncertain recovery stays blocked.
+  Receipt/unlink interruption is replayable. Started failed attempts use the real
+  start and verified cleanup, yielding M2's `aborted`, never `done`.
+- `TimeoutStopSec=180` bounds physical recovery plus both bounded consumer checks;
+  the gate's independent monotonic expiry and original resource limits remain.
 
 A completed run means the application/traffic experiment and cleanup passed,
 not that Prometheus coverage or formal ML qualification is already satisfied.
@@ -118,8 +147,9 @@ importer, approval or partition assignment is invoked by these playbooks.
 ## Proposed deployment/collection procedure — requires later approval
 
 1. Review the app change, bounded scenario and M2/M3 semantics. Resolve the
-   existing node2 legacy UUID through its separately approved audit procedure;
-   this implementation never bypasses or modifies it.
+   legacy UUID admission against the [merged archival receipt](legacy-archival-20261230.md);
+   this implementation never bypasses or modifies historical evidence. Other
+   unfinished or uncertain UUIDs remain blocking.
 2. Through the existing [controlled image release/N-1 procedure](continuous-delivery-issue7.md),
    deploy a digest-pinned reviewed image containing `fault.py` and explicitly
    include `infra/compose.app-degradation.yml` in the lab app's Compose file list.
@@ -170,20 +200,25 @@ importer, approval or partition assignment is invoked by these playbooks.
 
 ## Validation completed locally
 
-- 114 offline/local lab tests passed, including 21 new gate/admission/recovery,
+- 127 offline/local lab tests passed, including 34 gate/admission/recovery,
   M2 importer, M3 validator and immutable-publication regressions. The HTTP test
   uses only a loopback ephemeral port; no CloudLab scenario was executed.
-- 31 existing shared admission tests, 12 M2 normalization tests, 13 importer tests,
-  two recording-contract tests and 33 existing M3 input-validation tests passed.
+- 95 selected compatibility tests passed: 31 shared admission, 33 network
+  integration, 16 M2 normalization, 13 importer and two recording-contract tests.
+  The 15 real M2 transfer/worker regressions and 33 M3 input-validation tests pass.
 - Pinned, SHA-256-verified promtool3.17.0 passes the complete recording-rule suite,
-  including the new real-503 fixture and existing absent-target/zero-traffic cases.
+  including real-503 and 55 single-metric admission checks across fresh, stale
+  and missing inputs with identical canonical labelsets, plus existing
+  absent-target/zero-traffic cases.
   Full configuration syntax passes with all four rule files (19 recordings,
   three M4 alerts). No Prometheus configuration/rule source is changed.
 - Both new Ansible playbooks pass syntax checks. A controller-only rendering test
-  verifies all five asset hashes and separately quoted typed arguments, executing
+  verifies all ten asset hashes, five metric responses and separately quoted
+  typed arguments, executing
   only set_fact/assert on localhost. Compose base+opt-in override validates.
 - The Infrastructure CI job runs the new regressions with the pinned existing
-  contract parser dependency and validates the opt-in Compose model. Existing
+  contract/consumer dependencies and validates the opt-in Compose model. The
+  existing Data ETL job also runs the real-consumer publication/recovery tests. Existing
   branch-protection check names, security/publication stages and controlled CD
   remain unchanged. PR CI status is reported separately from these local results.
 - Historical feature evidence and read-only query script have matching SHA-256
@@ -191,9 +226,9 @@ importer, approval or partition assignment is invoked by these playbooks.
 
 ## M2/M3 decision still required
 
-Accept or reject **graceful HTTP503 with telemetry alive** as a separate
-`application_degradation` evaluation category for the application-interruption
-coverage objective. Decide its approved anomalous/transition intervals and
+M3's PR review accepts **graceful HTTP503 with telemetry alive** as the separate
+`application_degradation` mechanism, contingent on live telemetry and phase
+qualification. M2/M3 must still approve actual anomalous/transition intervals and
 repetition/window qualification; preserve it separately from the historical
 process-death run. The implementation is compatible with v1 but does not answer
 that scientific-equivalence question on their behalf.

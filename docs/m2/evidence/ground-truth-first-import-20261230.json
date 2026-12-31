@@ -1,0 +1,343 @@
+{
+  "backup": {
+    "age_at_first_pass_seconds": 1767.1,
+    "age_s": 1656.5,
+    "backup_id": "aiops-20261230T030000Z-3088484",
+    "duration_s": 1,
+    "encrypted_sha256_s1_s2": "47bc1ed5ae888017781d479a0398cbddb716b792aa361f6b6705c1c3ff071140",
+    "event": "backup_verified",
+    "features": 54056,
+    "s2_verified": true,
+    "snapshot_utc": "2026-12-30T03:00:00.497050Z",
+    "tables": 8,
+    "verified_files": 4
+  },
+  "final_read_only_checks": {
+    "approval_catalog_sha256_before_and_after": "e939a2e36a531fb0bebca03f71912fb1257463f89ff0cbd350be8757e3a65408",
+    "import_timer": {
+      "ActiveState": "inactive",
+      "LoadState": "loaded",
+      "Result": "success",
+      "SubState": "dead",
+      "UnitFileState": "disabled"
+    },
+    "inbox_observed_utc": "2026-12-30T03:32:13.616830+00:00",
+    "no_rsync_processes": true,
+    "postgresql_metrics_textfile_observed": true,
+    "prometheus_textfile_collection": "pending coordination",
+    "relay_path": {
+      "ActiveState": "inactive",
+      "LoadState": "loaded",
+      "Result": "success",
+      "SubState": "dead",
+      "UnitFileState": "disabled"
+    },
+    "relay_service": {
+      "ActiveState": "inactive",
+      "ExecMainStatus": "0",
+      "LoadState": "loaded",
+      "Result": "success",
+      "SubState": "dead",
+      "UnitFileState": "static"
+    },
+    "sender": {
+      "ActiveState": "inactive",
+      "ExecMainExitTimestamp": "",
+      "ExecMainStartTimestamp": "",
+      "ExecMainStatus": "0",
+      "LoadState": "loaded",
+      "Result": "success",
+      "SubState": "dead",
+      "UnitFileState": "static"
+    },
+    "sender_timer": {
+      "ActiveState": "inactive",
+      "LoadState": "loaded",
+      "Result": "success",
+      "SubState": "dead",
+      "UnitFileState": "disabled"
+    },
+    "source_observed_utc": "2026-12-30T03:32:18.206950+00:00"
+  },
+  "generation": {
+    "completed_at": "2026-12-29T21:53:34.128342Z",
+    "run_directory_count": 232,
+    "started_at": "2026-12-29T21:53:32.244759Z",
+    "state": "complete",
+    "sync_id": "e8525085-1775-489b-a6a8-cbf4501e11de",
+    "version": 1
+  },
+  "generation_marker_sha256": "e0e8e2ebb622b71541683964653d74eea037bc1ca5e597d138e7034004e801f4",
+  "inventory": {
+    "active_uuid_count": 232,
+    "audit_only_uuid_count": 1,
+    "cf6c_audit_only": true,
+    "complete_marker_and_hashes_stable": true,
+    "path": "ground-truth-first-transfer-inventory-20261230.csv",
+    "sha256": "555f97a91b06449c3f4bf4e79473f2438c30201b3f5599812d5138813f32f605",
+    "verified_file_count": 701
+  },
+  "passes": {
+    "first": {
+      "ended_utc": "2026-12-30T03:29:29.884075+00:00",
+      "events": [
+        {
+          "backlog_runs": 0,
+          "event": "ground_truth_import_succeeded",
+          "inserted": 8,
+          "pending_runs": 0,
+          "quarantined_runs": 0,
+          "ready_runs": 232,
+          "unchanged": 224,
+          "updated": 0
+        }
+      ],
+      "postgresql": {
+        "active_import_sessions": 0,
+        "conflicts": 0,
+        "counts": {
+          "backlog_runs": 0,
+          "inserted": 8,
+          "pending_runs": 0,
+          "quarantined_runs": 0,
+          "ready_runs": 232,
+          "unchanged": 224,
+          "updated": 0
+        },
+        "db_read_utc": "2026-12-30T03:30:05.22777+00:00",
+        "distinct_run_ids": 232,
+        "inserted_run_ids": [
+          "447a8a96-e4ec-4c7e-a604-0dedf3c291bb",
+          "54521763-4fee-4ee7-809f-abeaba6d6539",
+          "5ba8a188-eaf5-4dc5-b696-aaacdaa6e612",
+          "64ed682a-d534-4cdd-bd77-4d12d9e721df",
+          "83bc145d-6cbc-48cd-8d8c-9ccd3736bb8a",
+          "a430b9fd-bd07-4690-b976-53fc7f6987e7",
+          "e241ee66-e6ed-4867-bd46-f469716897f2",
+          "fd0abefe-c696-4c1e-900a-899c3bef1a8b"
+        ],
+        "known_config_hashes_preserved": [
+          "3f24a63d-5e77-46d2-8517-e51d860ca3da",
+          "91918a28-1e4d-486e-bd25-9ef64cdaf124",
+          "ac175b6f-f463-4588-b8a8-1a4f77fde2a8",
+          "f218e4a8-2b38-4ddf-8e9b-c5d876e758f9"
+        ],
+        "outside_generation_rows_after": 0,
+        "outside_generation_rows_before": 0,
+        "prior_rows_and_versions_preserved": 224,
+        "rows_sha256": "c89c59347b37b7e8706498be4ad1693a4b3ad408ae6fdbc8c8ac9f40ece27317",
+        "verified": true,
+        "writer_locks": 0
+      },
+      "start_returncode": 0,
+      "started_utc": "2026-12-30T03:29:27.619604+00:00",
+      "textfile": {
+        "aiops_ground_truth_import_backlog_runs": 0.0,
+        "aiops_ground_truth_import_error": 0.0,
+        "aiops_ground_truth_import_inserted": 8.0,
+        "aiops_ground_truth_import_last_attempt_timestamp_seconds": 1798601368.930827,
+        "aiops_ground_truth_import_last_success_timestamp_seconds": 1798601369.480879,
+        "aiops_ground_truth_import_pending_runs": 0.0,
+        "aiops_ground_truth_import_quarantined_runs": 0.0,
+        "aiops_ground_truth_import_ready_runs": 232.0,
+        "aiops_ground_truth_import_unchanged": 224.0,
+        "aiops_ground_truth_import_updated": 0.0,
+        "aiops_ground_truth_sync_age_seconds": 20154.802484989166,
+        "aiops_ground_truth_sync_complete": 1.0,
+        "aiops_ground_truth_sync_last_complete_timestamp_seconds": 1798581214.128342
+      },
+      "timer": {
+        "ActiveState": "inactive",
+        "LoadState": "loaded",
+        "Result": "success",
+        "SubState": "dead",
+        "UnitFileState": "disabled"
+      },
+      "unit": {
+        "ActiveState": "inactive",
+        "ExecMainStatus": "0",
+        "LoadState": "loaded",
+        "Result": "success",
+        "SubState": "dead",
+        "UnitFileState": "static"
+      }
+    },
+    "second": {
+      "ended_utc": "2026-12-30T03:31:14.273583+00:00",
+      "events": [
+        {
+          "backlog_runs": 0,
+          "event": "ground_truth_import_succeeded",
+          "inserted": 0,
+          "pending_runs": 0,
+          "quarantined_runs": 0,
+          "ready_runs": 232,
+          "unchanged": 232,
+          "updated": 0
+        }
+      ],
+      "postgresql": {
+        "active_import_sessions": 0,
+        "conflicts": 0,
+        "counts": {
+          "backlog_runs": 0,
+          "inserted": 0,
+          "pending_runs": 0,
+          "quarantined_runs": 0,
+          "ready_runs": 232,
+          "unchanged": 232,
+          "updated": 0
+        },
+        "db_read_utc": "2026-12-30T03:31:20.614864+00:00",
+        "distinct_run_ids": 232,
+        "inserted_run_ids": [],
+        "known_config_hashes_preserved": [
+          "3f24a63d-5e77-46d2-8517-e51d860ca3da",
+          "91918a28-1e4d-486e-bd25-9ef64cdaf124",
+          "ac175b6f-f463-4588-b8a8-1a4f77fde2a8",
+          "f218e4a8-2b38-4ddf-8e9b-c5d876e758f9"
+        ],
+        "outside_generation_rows_after": 0,
+        "outside_generation_rows_before": 0,
+        "prior_rows_and_versions_preserved": 232,
+        "rows_sha256": "c89c59347b37b7e8706498be4ad1693a4b3ad408ae6fdbc8c8ac9f40ece27317",
+        "verified": true,
+        "writer_locks": 0
+      },
+      "start_returncode": 0,
+      "started_utc": "2026-12-30T03:31:11.985104+00:00",
+      "textfile": {
+        "aiops_ground_truth_import_backlog_runs": 0.0,
+        "aiops_ground_truth_import_error": 0.0,
+        "aiops_ground_truth_import_inserted": 0.0,
+        "aiops_ground_truth_import_last_attempt_timestamp_seconds": 1798601473.345725,
+        "aiops_ground_truth_import_last_success_timestamp_seconds": 1798601473.884604,
+        "aiops_ground_truth_import_pending_runs": 0.0,
+        "aiops_ground_truth_import_quarantined_runs": 0.0,
+        "aiops_ground_truth_import_ready_runs": 232.0,
+        "aiops_ground_truth_import_unchanged": 232.0,
+        "aiops_ground_truth_import_updated": 0.0,
+        "aiops_ground_truth_sync_age_seconds": 20259.217383146286,
+        "aiops_ground_truth_sync_complete": 1.0,
+        "aiops_ground_truth_sync_last_complete_timestamp_seconds": 1798581214.128342
+      },
+      "timer": {
+        "ActiveState": "inactive",
+        "LoadState": "loaded",
+        "Result": "success",
+        "SubState": "dead",
+        "UnitFileState": "disabled"
+      },
+      "unit": {
+        "ActiveState": "inactive",
+        "ExecMainStatus": "0",
+        "LoadState": "loaded",
+        "Result": "success",
+        "SubState": "dead",
+        "UnitFileState": "static"
+      }
+    }
+  },
+  "preflight": {
+    "active_import_sessions": 0,
+    "already_present": 224,
+    "expected_new_records": [
+      {
+        "db_status": "",
+        "disposition": "insert",
+        "end_utc": "2026-12-29T21:36:56+00:00",
+        "incoming_status": "done",
+        "reason": "absent",
+        "run_id": "447a8a96-e4ec-4c7e-a604-0dedf3c291bb",
+        "scenario": "healthy_variable",
+        "start_utc": "2026-12-29T20:36:55+00:00",
+        "target": "s3.lab-api"
+      },
+      {
+        "db_status": "",
+        "disposition": "insert",
+        "end_utc": "2026-12-29T20:36:50+00:00",
+        "incoming_status": "done",
+        "reason": "absent",
+        "run_id": "54521763-4fee-4ee7-809f-abeaba6d6539",
+        "scenario": "healthy_variable",
+        "start_utc": "2026-12-29T19:36:49+00:00",
+        "target": "s3.lab-api"
+      },
+      {
+        "db_status": "",
+        "disposition": "insert",
+        "end_utc": "2026-12-27T12:30:49+00:00",
+        "incoming_status": "aborted",
+        "reason": "absent",
+        "run_id": "5ba8a188-eaf5-4dc5-b696-aaacdaa6e612",
+        "scenario": "healthy_variable",
+        "start_utc": "2026-12-27T12:30:18+00:00",
+        "target": "s3.lab-api"
+      },
+      {
+        "db_status": "",
+        "disposition": "insert",
+        "end_utc": "2026-12-29T17:36:31+00:00",
+        "incoming_status": "done",
+        "reason": "absent",
+        "run_id": "64ed682a-d534-4cdd-bd77-4d12d9e721df",
+        "scenario": "healthy_variable",
+        "start_utc": "2026-12-29T16:36:30+00:00",
+        "target": "s3.lab-api"
+      },
+      {
+        "db_status": "",
+        "disposition": "insert",
+        "end_utc": "2026-12-29T18:36:37+00:00",
+        "incoming_status": "done",
+        "reason": "absent",
+        "run_id": "83bc145d-6cbc-48cd-8d8c-9ccd3736bb8a",
+        "scenario": "healthy_variable",
+        "start_utc": "2026-12-29T17:36:36+00:00",
+        "target": "s3.lab-api"
+      },
+      {
+        "db_status": "",
+        "disposition": "insert",
+        "end_utc": "2026-12-27T12:13:17+00:00",
+        "incoming_status": "aborted",
+        "reason": "absent",
+        "run_id": "a430b9fd-bd07-4690-b976-53fc7f6987e7",
+        "scenario": "healthy_variable",
+        "start_utc": "2026-12-27T12:09:09+00:00",
+        "target": "s3.lab-api"
+      },
+      {
+        "db_status": "",
+        "disposition": "insert",
+        "end_utc": "2026-12-27T19:14:16+00:00",
+        "incoming_status": "aborted",
+        "reason": "absent",
+        "run_id": "e241ee66-e6ed-4867-bd46-f469716897f2",
+        "scenario": "healthy_variable",
+        "start_utc": "2026-12-27T18:48:28+00:00",
+        "target": "s3.lab-api"
+      },
+      {
+        "db_status": "",
+        "disposition": "insert",
+        "end_utc": "2026-12-29T19:36:44+00:00",
+        "incoming_status": "done",
+        "reason": "absent",
+        "run_id": "fd0abefe-c696-4c1e-900a-899c3bef1a8b",
+        "scenario": "healthy_variable",
+        "start_utc": "2026-12-29T18:36:43+00:00",
+        "target": "s3.lab-api"
+      }
+    ],
+    "known_hash_policy": "Preserve persistent known hashes when incoming hash is unknown",
+    "previous_lots_unchanged": {
+      "17": 17,
+      "24": 24
+    },
+    "writer_locks": 0
+  },
+  "sender_integration": "d11600d",
+  "worker_install_main": "192b618"
+}

@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import tempfile
 import threading
+import sys
 import unittest
 from unittest.mock import patch
 from http.server import ThreadingHTTPServer
@@ -88,18 +89,21 @@ class Gate(unittest.TestCase):
             except HTTPError as response:
                 return response.code, response.read().decode()
         self.assertEqual(get('/')[0], 200)
+        self.assertEqual(get('/not-found')[0], 404)
+        self.assertEqual(app.requests, 2)
+        self.assertEqual(app.errors, 0)
         fault.control('arm', UUID, 10)
         self.assertEqual(get('/')[0], 503)
         self.assertEqual(get('/health')[0], 503)
         status, metrics = get('/metrics')
         self.assertEqual(status, 200)
-        self.assertIn('app_requests_total 2\n', metrics)
+        self.assertIn('app_requests_total 3\n', metrics)
         self.assertIn('app_errors_total 1\n', metrics)
         fault.control('clear', UUID)
         self.assertEqual(get('/health')[0], 200)
         self.assertEqual(get('/')[0], 200)
         self.assertEqual(app.errors, 1)
-        self.assertEqual(app.requests, 3)
+        self.assertEqual(app.requests, 4)
 
 
 class Contract(unittest.TestCase):
@@ -127,6 +131,17 @@ class Contract(unittest.TestCase):
         rows[0]['value'][1] = 'NaN'
         with self.assertRaises(ValueError): runner.canonical(rows)
 
+    def test_ansible_freshness_expressions_match_executed_promtool_regressions(self):
+        import yaml
+        repo = Path(__file__).resolve().parents[2]
+        launch = yaml.safe_load((repo / 'infra/ansible/launch-application-degradation.yml').read_text())[0]
+        task = next(t for t in launch['tasks'] if t['name'] == 'Read unique fresh canonical application features')
+        tests = yaml.safe_load((repo / 'tests/prometheus/rules.test.yml').read_text())['tests']
+        fresh = next(t for t in tests if t['name'] == 'Application admission freshness fresh')
+        self.assertEqual(set(task['loop']), set(runner.METRICS))
+        self.assertEqual([task['vars']['app_query'].replace('{{ item }}', name) for name in task['loop']],
+                         [t['expr'] for t in fresh['promql_expr_test']])
+
     def test_phase_k6_503_observations_are_distinct_from_transport_failures(self):
         start = datetime(2026, 12, 30, tzinfo=timezone.utc)
         phases = [{'phase': phase, 'start_utc': (start + timedelta(seconds=i * 10)).isoformat(),
@@ -148,15 +163,20 @@ class Publication(unittest.TestCase):
         self.state = {'run_id': UUID, 'start_utc': (datetime.now(timezone.utc) - timedelta(seconds=1800)).isoformat(),
                       'config_hash': 'a'*64, 'identity': {'id': 'original'}, 'k6_image': 'image',
                       'traffic_pause_intent': False}
-        self.pending = self.root / 'pending.json'
+        runner.atomic(self.folder/'config.json', {'scenario': 'application_degradation',
+                                                'target_id': 's3.lab-api'})
+        self.state['config_hash'] = runner.digest(self.folder/'config.json')
+        self.pending = self.root / 'control' / 'pending.json'
+        self.pending.parent.mkdir()
         runner.atomic(self.pending, self.state)
-        for attr, value in [('ROOT', self.root), ('PENDING', self.pending)]:
+        for attr, value in [('ROOT', self.root), ('PENDING', self.pending),
+                            ('CONSUMER_ROOT', Path(__file__).resolve().parents[2]),
+                            ('CONSUMER_PYTHON', Path(sys.executable))]:
             p = patch.object(runner, attr, value); p.start(); self.addCleanup(p.stop)
         self.started = {'run_id': UUID, 'target_id': 's3.lab-api', 'scenario': 'application_degradation',
-                        'start_utc': self.state['start_utc'], 'status': 'running', 'config_hash': 'a'*64,
+                        'start_utc': self.state['start_utc'], 'status': 'running', 'config_hash': self.state['config_hash'],
                         'expected_symptoms': ['http_503']}
         runner.atomic(self.folder/'run.started.ndjson', self.started)
-        runner.atomic(self.folder/'config.json', {})
         runner.shared.atomic_text(self.folder/'timeline.ndjson', '')
         for member in ['phases.json','phase-results.json','k6-summary.log','source-samples.ndjson',
                        'coordination.json','application_degradation.py','healthy_host.py',
@@ -220,6 +240,155 @@ class Publication(unittest.TestCase):
         runner.publish(self.folder, self.state, True)
         (self.folder/'timeline.ndjson').write_text('tampered')
         with self.assertRaises(ValueError): runner.recover(UUID)
+        self.assertTrue(self.pending.exists())
+
+    def test_actual_m2_consumer_accepts_published_bundle(self):
+        from data.datasets.ground_truth_worker import validate_complete_run
+        runner.recover(UUID, True)
+        result = validate_complete_run(self.folder)
+        self.assertEqual(result.status, 'done')
+        self.assertEqual(result.config_hash, runner.digest(self.folder / 'config.json'))
+
+    def test_staged_real_consumer_layout_without_repository_on_pythonpath(self):
+        import shutil
+        repo = Path(__file__).resolve().parents[2]
+        staged = self.root / 'isolated-consumer'
+        for relative in runner.CONSUMER_FILES:
+            source = repo / ('data/etl/requirements.txt' if relative == 'requirements.txt' else relative)
+            destination = staged / relative
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, destination)
+        with patch.object(runner, 'CONSUMER_ROOT', staged):
+            runner.recover(UUID, True)
+            runner.verify_bundle(self.folder)
+
+    def test_config_hash_mismatches_never_expose_terminal(self):
+        for member in ('config.json', 'run.started.ndjson', 'pending.json'):
+            with self.subTest(member=member):
+                path = self.pending if member == 'pending.json' else self.folder / member
+                original = path.read_bytes()
+                value = json.loads(original)
+                value['config_hash' if member != 'config.json' else 'tampered'] = 'b'*64
+                runner.atomic(path, value)
+                with self.assertRaises(ValueError): runner.recover(UUID, True)
+                self.assertFalse((self.folder / 'run.finished.ndjson').exists())
+                self.assertTrue(self.pending.exists())
+                path.write_bytes(original)
+                staged = self.folder / '.terminal'
+                if staged.exists(): staged.unlink()
+
+    def test_invalid_terminal_rejected_by_real_m2_consumer_before_rename(self):
+        runner.publish(self.folder, self.state, True)
+        terminal = self.folder / 'run.finished.ndjson'
+        value = json.loads(terminal.read_text())
+        terminal.unlink(); value['end_utc'] = 'invalid'
+        runner.atomic(self.folder / '.terminal', value)
+        with self.assertRaises(runner.subprocess.CalledProcessError): runner.publish(self.folder, self.state, True)
+        self.assertFalse(terminal.exists())
+
+    def test_real_consumer_unavailable_never_publishes_and_retry_succeeds(self):
+        with patch.object(runner, 'CONSUMER_PYTHON', self.root / 'missing-python'):
+            with self.assertRaises(FileNotFoundError): runner.recover(UUID, True)
+        from data.datasets.ground_truth_worker import validate_complete_run
+        self.assertIsNone(validate_complete_run(self.folder))
+        timeline = (self.folder / 'timeline.ndjson').read_bytes()
+        runner.recover(UUID, False)
+        self.assertEqual(validate_complete_run(self.folder).status, 'done')
+        self.assertEqual((self.folder / 'timeline.ndjson').read_bytes(), timeline)
+
+    def prepare_interrupted(self):
+        (self.folder / 'run.started.ndjson').unlink()
+        self.state['preparation_only'] = True
+        runner.atomic(self.pending, self.state)
+        return self.snapshots()
+
+    def test_interrupted_preparation_recovers_without_inventing_run_records(self):
+        from data.datasets.ground_truth_worker import validate_complete_run
+        before = self.prepare_interrupted()
+        runner.recover(UUID)
+        self.assertEqual(self.snapshots(), before)
+        self.assertIsNone(validate_complete_run(self.folder))
+        self.assertFalse(self.pending.exists())
+        receipt = self.pending.parent / ('preparation-recovery-' + UUID + '.json')
+        self.assertEqual(json.loads(receipt.read_text())['state'], 'preparation_recovered_not_started')
+        runner.recover(UUID)
+        self.assertEqual(self.snapshots(), before)
+
+    def test_interrupted_preparation_receipt_replays_after_pending_unlink_failure(self):
+        before = self.prepare_interrupted()
+        unlink = Path.unlink
+        def interrupted(path, *args, **kwargs):
+            if path == self.pending: raise InterruptedError()
+            return unlink(path, *args, **kwargs)
+        with patch.object(Path, 'unlink', interrupted):
+            with self.assertRaises(InterruptedError): runner.recover(UUID)
+        receipt = self.pending.parent / ('preparation-recovery-' + UUID + '.json')
+        receipt_before = (receipt.read_bytes(), receipt.stat().st_mtime_ns)
+        runner.recover(UUID)
+        self.assertEqual((receipt.read_bytes(), receipt.stat().st_mtime_ns), receipt_before)
+        self.assertEqual(self.snapshots(), before)
+        self.assertFalse(self.pending.exists())
+
+    def test_interrupted_preparation_receipt_publication_retains_pending_and_replays(self):
+        before = self.prepare_interrupted()
+        atomic = runner.atomic
+        def interrupted(path, value):
+            if path.name.startswith('preparation-recovery-'): raise InterruptedError()
+            return atomic(path, value)
+        with patch.object(runner, 'atomic', interrupted):
+            with self.assertRaises(InterruptedError): runner.recover(UUID)
+        self.assertTrue(self.pending.exists())
+        self.assertEqual(self.snapshots(), before)
+        runner.recover(UUID)
+        self.assertFalse(self.pending.exists())
+        self.assertEqual(self.snapshots(), before)
+
+    def test_missing_start_without_preparation_intent_stays_fail_closed(self):
+        (self.folder / 'run.started.ndjson').unlink()
+        before = self.snapshots()
+        with self.assertRaises(ValueError): runner.recover(UUID)
+        self.assertEqual(self.snapshots(), before)
+        self.assertTrue(self.pending.exists())
+
+    def test_run_interrupted_after_pending_before_start_recovers_exact_preparation(self):
+        from types import SimpleNamespace
+        from data.datasets.ground_truth_worker import validate_complete_run
+        args = SimpleNamespace(run_id=OTHER, baseline_s=600, fault_s=600, recovery_s=600,
+                               coordination_ref='offline regression', assets={}, global_preflight=[])
+        details = {'identity': self.state['identity'], 'k6_image': 'image'}
+        atomic = runner.atomic
+        snapshot = {}
+        def interrupted(path, value):
+            if path.name == 'run.started.ndjson':
+                self.assertTrue(self.pending.exists())
+                snapshot.update({p.name: (p.read_bytes(), p.stat().st_mtime_ns)
+                                 for p in path.parent.iterdir()})
+                raise InterruptedError('crash before start publication')
+            return atomic(path, value)
+        with patch.object(runner, 'plan', return_value=details), patch.object(runner, 'atomic', interrupted):
+            with self.assertRaises(InterruptedError): runner.run(args)
+        folder = self.root / OTHER
+        self.assertEqual({p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in folder.iterdir()}, snapshot)
+        self.assertIsNone(validate_complete_run(folder))
+        self.assertFalse(self.pending.exists())
+
+    def test_archived_configuration_source_hash_mismatch_blocks_completion(self):
+        config = json.loads((self.folder / 'config.json').read_text())
+        config['assets_sha256'] = {'/staged/lab.yml': 'b'*64}
+        runner.atomic(self.folder / 'config.json', config)
+        self.state['config_hash'] = runner.digest(self.folder / 'config.json')
+        self.started['config_hash'] = self.state['config_hash']
+        runner.atomic(self.folder / 'run.started.ndjson', self.started)
+        runner.atomic(self.pending, self.state)
+        with self.assertRaisesRegex(ValueError, 'archived source hash mismatch'):
+            runner.recover(UUID, True)
+        self.assertFalse((self.folder / 'run.finished.ndjson').exists())
+
+    def test_failed_preparation_recovery_never_discards_pending(self):
+        before = self.prepare_interrupted()
+        with patch.object(runner, 'http', return_value=(503, 'bad')):
+            with self.assertRaises(ValueError): runner.recover(UUID)
+        self.assertEqual(self.snapshots(), before)
         self.assertTrue(self.pending.exists())
 
     def test_foreign_run_never_recovers_original(self):

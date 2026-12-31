@@ -60,6 +60,41 @@
         - {src: ../../lab/k6/application-degradation.js, name: application-degradation.js}
         - {src: ../../contracts/metric.yml, name: metric.yml}
         - {src: ../../monitoring/prometheus/rules/lab.yml, name: lab.yml}
+    - name: Create isolated M2 consumer package directories
+      ansible.builtin.file:
+        path: '/usr/local/share/aiops-application-degradation/consumer/{{ item }}'
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+      loop: ['', data, data/datasets]
+    - name: Stage unchanged real M2 metadata consumer without database access
+      ansible.builtin.copy:
+        src: '../../{{ item.src }}'
+        dest: '/usr/local/share/aiops-application-degradation/consumer/{{ item.dest }}'
+        owner: root
+        group: root
+        mode: '0644'
+      loop:
+        - {src: data/datasets/__init__.py, dest: data/datasets/__init__.py}
+        - {src: data/datasets/ground_truth_worker.py, dest: data/datasets/ground_truth_worker.py}
+        - {src: data/datasets/run_importer.py, dest: data/datasets/run_importer.py}
+        - {src: data/datasets/run_repository.py, dest: data/datasets/run_repository.py}
+        - {src: data/etl/requirements.txt, dest: requirements.txt}
+    - name: Install existing pinned M2 dependencies in a dedicated virtual environment
+      ansible.builtin.pip:
+        requirements: /usr/local/share/aiops-application-degradation/consumer/requirements.txt
+        virtualenv: /usr/local/share/aiops-application-degradation/consumer/venv
+        virtualenv_command: /usr/bin/python3 -m venv
+    - name: Verify staged real M2 validation entrypoint imports without database access
+      ansible.builtin.command:
+        argv:
+          - /usr/local/share/aiops-application-degradation/consumer/venv/bin/python
+          - -IB
+          - -c
+          - "import sys; sys.path.insert(0, '/usr/local/share/aiops-application-degradation/consumer'); from data.datasets.ground_truth_worker import validate_complete_run"
+      changed_when: false
+      when: not ansible_check_mode
     - name: Explain separate image readiness gate
       ansible.builtin.debug:
         msg: 'Staged only. Launch refuses an image lacking the reviewed opt-in /app/fault.py. No image build, application recreation, fault, traffic change or timer activation.'

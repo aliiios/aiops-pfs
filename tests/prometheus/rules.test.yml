@@ -505,4 +505,403 @@ tests:
     exp_samples:
     - labels: '{__name__="aiops:latency_ms",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
       value: 20
+- name: Application admission freshness fresh
+  interval: 15s
+  input_series:
+  - series: aiops:cpu_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  - series: aiops:ram_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  - series: aiops:availability{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 1+0x4
+  - series: aiops:latency_ms{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  - series: aiops:err_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  promql_expr_test:
+  - expr: aiops:cpu_pct{target_id="s3.lab-api"} and (time() - timestamp(aiops:cpu_pct{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:cpu_pct",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+  - expr: aiops:ram_pct{target_id="s3.lab-api"} and (time() - timestamp(aiops:ram_pct{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:ram_pct",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+  - expr: aiops:availability{target_id="s3.lab-api"} and (time() - timestamp(aiops:availability{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:availability",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 1
+  - expr: aiops:latency_ms{target_id="s3.lab-api"} and (time() - timestamp(aiops:latency_ms{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:latency_ms",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+  - expr: aiops:err_pct{target_id="s3.lab-api"} and (time() - timestamp(aiops:err_pct{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:err_pct",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+- name: Application admission freshness stale cpu_pct
+  interval: 15s
+  input_series:
+  - series: aiops:cpu_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2 _ _ _ _
+  - series: aiops:ram_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  - series: aiops:availability{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 1+0x4
+  - series: aiops:latency_ms{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  - series: aiops:err_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  promql_expr_test:
+  - expr: aiops:cpu_pct{target_id="s3.lab-api"} and (time() - timestamp(aiops:cpu_pct{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples: []
+  - expr: aiops:ram_pct{target_id="s3.lab-api"} and (time() - timestamp(aiops:ram_pct{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:ram_pct",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+  - expr: aiops:availability{target_id="s3.lab-api"} and (time() - timestamp(aiops:availability{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:availability",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 1
+  - expr: aiops:latency_ms{target_id="s3.lab-api"} and (time() - timestamp(aiops:latency_ms{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:latency_ms",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+  - expr: aiops:err_pct{target_id="s3.lab-api"} and (time() - timestamp(aiops:err_pct{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:err_pct",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+- name: Application admission freshness stale ram_pct
+  interval: 15s
+  input_series:
+  - series: aiops:cpu_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  - series: aiops:ram_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2 _ _ _ _
+  - series: aiops:availability{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 1+0x4
+  - series: aiops:latency_ms{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  - series: aiops:err_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  promql_expr_test:
+  - expr: aiops:cpu_pct{target_id="s3.lab-api"} and (time() - timestamp(aiops:cpu_pct{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:cpu_pct",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+  - expr: aiops:ram_pct{target_id="s3.lab-api"} and (time() - timestamp(aiops:ram_pct{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples: []
+  - expr: aiops:availability{target_id="s3.lab-api"} and (time() - timestamp(aiops:availability{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:availability",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 1
+  - expr: aiops:latency_ms{target_id="s3.lab-api"} and (time() - timestamp(aiops:latency_ms{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:latency_ms",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+  - expr: aiops:err_pct{target_id="s3.lab-api"} and (time() - timestamp(aiops:err_pct{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:err_pct",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+- name: Application admission freshness stale availability
+  interval: 15s
+  input_series:
+  - series: aiops:cpu_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  - series: aiops:ram_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  - series: aiops:availability{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 1 _ _ _ _
+  - series: aiops:latency_ms{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  - series: aiops:err_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  promql_expr_test:
+  - expr: aiops:cpu_pct{target_id="s3.lab-api"} and (time() - timestamp(aiops:cpu_pct{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:cpu_pct",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+  - expr: aiops:ram_pct{target_id="s3.lab-api"} and (time() - timestamp(aiops:ram_pct{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:ram_pct",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+  - expr: aiops:availability{target_id="s3.lab-api"} and (time() - timestamp(aiops:availability{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples: []
+  - expr: aiops:latency_ms{target_id="s3.lab-api"} and (time() - timestamp(aiops:latency_ms{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:latency_ms",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+  - expr: aiops:err_pct{target_id="s3.lab-api"} and (time() - timestamp(aiops:err_pct{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:err_pct",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+- name: Application admission freshness stale latency_ms
+  interval: 15s
+  input_series:
+  - series: aiops:cpu_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  - series: aiops:ram_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  - series: aiops:availability{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 1+0x4
+  - series: aiops:latency_ms{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2 _ _ _ _
+  - series: aiops:err_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  promql_expr_test:
+  - expr: aiops:cpu_pct{target_id="s3.lab-api"} and (time() - timestamp(aiops:cpu_pct{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:cpu_pct",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+  - expr: aiops:ram_pct{target_id="s3.lab-api"} and (time() - timestamp(aiops:ram_pct{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:ram_pct",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+  - expr: aiops:availability{target_id="s3.lab-api"} and (time() - timestamp(aiops:availability{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:availability",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 1
+  - expr: aiops:latency_ms{target_id="s3.lab-api"} and (time() - timestamp(aiops:latency_ms{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples: []
+  - expr: aiops:err_pct{target_id="s3.lab-api"} and (time() - timestamp(aiops:err_pct{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:err_pct",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+- name: Application admission freshness stale err_pct
+  interval: 15s
+  input_series:
+  - series: aiops:cpu_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  - series: aiops:ram_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  - series: aiops:availability{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 1+0x4
+  - series: aiops:latency_ms{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  - series: aiops:err_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2 _ _ _ _
+  promql_expr_test:
+  - expr: aiops:cpu_pct{target_id="s3.lab-api"} and (time() - timestamp(aiops:cpu_pct{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:cpu_pct",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+  - expr: aiops:ram_pct{target_id="s3.lab-api"} and (time() - timestamp(aiops:ram_pct{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:ram_pct",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+  - expr: aiops:availability{target_id="s3.lab-api"} and (time() - timestamp(aiops:availability{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:availability",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 1
+  - expr: aiops:latency_ms{target_id="s3.lab-api"} and (time() - timestamp(aiops:latency_ms{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:latency_ms",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+  - expr: aiops:err_pct{target_id="s3.lab-api"} and (time() - timestamp(aiops:err_pct{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples: []
+- name: Application admission freshness missing cpu_pct
+  interval: 15s
+  input_series:
+  - series: aiops:ram_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  - series: aiops:availability{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 1+0x4
+  - series: aiops:latency_ms{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  - series: aiops:err_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  promql_expr_test:
+  - expr: aiops:cpu_pct{target_id="s3.lab-api"} and (time() - timestamp(aiops:cpu_pct{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples: []
+  - expr: aiops:ram_pct{target_id="s3.lab-api"} and (time() - timestamp(aiops:ram_pct{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:ram_pct",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+  - expr: aiops:availability{target_id="s3.lab-api"} and (time() - timestamp(aiops:availability{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:availability",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 1
+  - expr: aiops:latency_ms{target_id="s3.lab-api"} and (time() - timestamp(aiops:latency_ms{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:latency_ms",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+  - expr: aiops:err_pct{target_id="s3.lab-api"} and (time() - timestamp(aiops:err_pct{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:err_pct",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+- name: Application admission freshness missing ram_pct
+  interval: 15s
+  input_series:
+  - series: aiops:cpu_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  - series: aiops:availability{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 1+0x4
+  - series: aiops:latency_ms{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  - series: aiops:err_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  promql_expr_test:
+  - expr: aiops:cpu_pct{target_id="s3.lab-api"} and (time() - timestamp(aiops:cpu_pct{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:cpu_pct",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+  - expr: aiops:ram_pct{target_id="s3.lab-api"} and (time() - timestamp(aiops:ram_pct{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples: []
+  - expr: aiops:availability{target_id="s3.lab-api"} and (time() - timestamp(aiops:availability{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:availability",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 1
+  - expr: aiops:latency_ms{target_id="s3.lab-api"} and (time() - timestamp(aiops:latency_ms{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:latency_ms",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+  - expr: aiops:err_pct{target_id="s3.lab-api"} and (time() - timestamp(aiops:err_pct{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:err_pct",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+- name: Application admission freshness missing availability
+  interval: 15s
+  input_series:
+  - series: aiops:cpu_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  - series: aiops:ram_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  - series: aiops:latency_ms{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  - series: aiops:err_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  promql_expr_test:
+  - expr: aiops:cpu_pct{target_id="s3.lab-api"} and (time() - timestamp(aiops:cpu_pct{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:cpu_pct",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+  - expr: aiops:ram_pct{target_id="s3.lab-api"} and (time() - timestamp(aiops:ram_pct{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:ram_pct",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+  - expr: aiops:availability{target_id="s3.lab-api"} and (time() - timestamp(aiops:availability{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples: []
+  - expr: aiops:latency_ms{target_id="s3.lab-api"} and (time() - timestamp(aiops:latency_ms{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:latency_ms",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+  - expr: aiops:err_pct{target_id="s3.lab-api"} and (time() - timestamp(aiops:err_pct{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:err_pct",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+- name: Application admission freshness missing latency_ms
+  interval: 15s
+  input_series:
+  - series: aiops:cpu_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  - series: aiops:ram_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  - series: aiops:availability{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 1+0x4
+  - series: aiops:err_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  promql_expr_test:
+  - expr: aiops:cpu_pct{target_id="s3.lab-api"} and (time() - timestamp(aiops:cpu_pct{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:cpu_pct",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+  - expr: aiops:ram_pct{target_id="s3.lab-api"} and (time() - timestamp(aiops:ram_pct{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:ram_pct",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+  - expr: aiops:availability{target_id="s3.lab-api"} and (time() - timestamp(aiops:availability{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:availability",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 1
+  - expr: aiops:latency_ms{target_id="s3.lab-api"} and (time() - timestamp(aiops:latency_ms{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples: []
+  - expr: aiops:err_pct{target_id="s3.lab-api"} and (time() - timestamp(aiops:err_pct{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:err_pct",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+- name: Application admission freshness missing err_pct
+  interval: 15s
+  input_series:
+  - series: aiops:cpu_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  - series: aiops:ram_pct{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  - series: aiops:availability{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 1+0x4
+  - series: aiops:latency_ms{target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}
+    values: 2+0x4
+  promql_expr_test:
+  - expr: aiops:cpu_pct{target_id="s3.lab-api"} and (time() - timestamp(aiops:cpu_pct{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:cpu_pct",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+  - expr: aiops:ram_pct{target_id="s3.lab-api"} and (time() - timestamp(aiops:ram_pct{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:ram_pct",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+  - expr: aiops:availability{target_id="s3.lab-api"} and (time() - timestamp(aiops:availability{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:availability",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 1
+  - expr: aiops:latency_ms{target_id="s3.lab-api"} and (time() - timestamp(aiops:latency_ms{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples:
+    - labels: '{__name__="aiops:latency_ms",target_id="s3.lab-api",host_id="s3",hostname="node2",service_id="lab-api",kind="container",env="lab"}'
+      value: 2
+  - expr: aiops:err_pct{target_id="s3.lab-api"} and (time() - timestamp(aiops:err_pct{target_id="s3.lab-api"}) < 60)
+    eval_time: 1m
+    exp_samples: []
 fuzzy_compare: true

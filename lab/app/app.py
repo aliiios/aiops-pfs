@@ -44,7 +44,7 @@ class Handler(BaseHTTPRequestHandler):
         status = 503 if fault.active() else (200 if self.path == "/" else 404)
         with lock:
             requests += 1
-            if status >= 400:
+            if 500 <= status < 600:
                 errors += 1
 
         self.respond(status, "AIOps Lab Application" if status == 200 else
