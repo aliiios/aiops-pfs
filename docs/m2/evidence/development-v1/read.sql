@@ -1,6 +1,19 @@
+\set ON_ERROR_STOP on
 BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY;
 SET LOCAL TIME ZONE 'UTC';
 SET LOCAL statement_timeout='30s';
+-- Pin the unordered set from the reviewed registry before emitting any rows.
+-- Missing variables, malformed JSON and non-arrays raise a psql/SQL error.
+SELECT count(*) = 4 AND count(DISTINCT id) = 4
+       AND encode(sha256(convert_to(string_agg(id, ',' ORDER BY id COLLATE "C"), 'UTF8')), 'hex')
+           = '6f367339c3614e12514eec4f65ff8f837cb8dcb450b7672c03e8f3a5016db3cf'
+       AS registry_ok
+FROM jsonb_array_elements_text(:'heldout_ids'::jsonb) AS ids(id)
+\gset
+\if :registry_ok
+\else
+DO $$ BEGIN RAISE EXCEPTION 'Invalid reserved run registry'; END $$;
+\endif
 SELECT json_build_object('captured',transaction_timestamp());
 SELECT json_build_object('run',row_to_json(r)) FROM experiment_runs r WHERE target_id='s3.lab-api' AND start_utc<'2026-12-26 20:42Z' AND coalesce(end_utc,'infinity')>'2026-12-20 22:37Z';
 SELECT json_build_object('feature',row_to_json(f)) FROM features f WHERE target_id='s3.lab-api' AND window_end BETWEEN '2026-12-20 22:38Z' AND '2026-12-26 20:30Z'
