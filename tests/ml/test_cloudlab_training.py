@@ -981,3 +981,163 @@ def test_single_profile_candidate_stays_offline(training, validation, tmp_path):
 
     with pytest.raises(ValueError):
         load_model_registry(path)
+
+
+@pytest.mark.parametrize("profile", ["host", "lab_api"])
+def test_prepare_profile_release(training, validation, profile, tmp_path, monkeypatch):
+    import json
+    from types import SimpleNamespace
+
+    from ml.src.model_artifacts import file_sha256
+    from ml.src.model_registry import load_evaluation_candidate
+    from ml.train import prepare_profile_release as preparation
+
+    train = tuple(
+        replace(item, run_id="fixture-training")
+        for item in training
+        if item.window.profile == profile
+    )
+
+    valid = tuple(
+        replace(item, run_id="fixture-validation")
+        for item in validation
+        if item.window.profile == profile
+    )
+
+    manifest = {
+        "dataset_version": "synthetic-development-v1",
+        "partitions": {
+            "test": {
+                "row_count": 0,
+                "run_count": 0,
+                "run_ids": [],
+            },
+        },
+        "runs": [
+            {
+                "run_id": "fixture-training",
+                "scenario": "healthy_variable",
+            },
+            {
+                "run_id": "fixture-validation",
+                "scenario": "cpu_pressure",
+            },
+        ],
+    }
+
+    manifest_path = tmp_path / "manifest.json"
+    manifest_path.write_text(json.dumps(manifest))
+    digest = file_sha256(manifest_path)
+
+    calls = []
+
+    def guarded_loader(root, expected_sha256, *, development_only):
+        assert root == tmp_path
+        assert expected_sha256 == digest
+        assert development_only is True
+
+        calls.append(development_only)
+
+        return SimpleNamespace(
+            version=manifest["dataset_version"],
+            manifest_sha256=digest,
+            partitions={
+                "train": train,
+                "validation": valid,
+            },
+        )
+
+    monkeypatch.setattr(
+        preparation,
+        "load_approved_dataset",
+        guarded_loader,
+    )
+
+    args = SimpleNamespace(
+        profile=profile,
+        dataset=tmp_path,
+        approved_manifest_sha256=digest,
+        release_id="fixture-v1",
+        source_commit="b" * 40,
+        output_dir=tmp_path / "development",
+    )
+
+    output = preparation.run(args)
+
+    assert calls == [True]
+
+    candidate = output / "candidate/candidate-registry.json"
+
+    registry, provenance = load_evaluation_candidate(
+        candidate,
+        file_sha256(candidate),
+        profile=profile,
+    )
+
+    assert set(registry.if_models) == {profile}
+    assert provenance["development_only"] is True
+
+    report = json.loads((output / "validation.json").read_text())
+
+    assert report["status"] == "development_only"
+    assert report["partition"] == "validation"
+    assert report["provenance"] == provenance
+
+    assert set(report["evaluation"]["anomalies"]["method_specific"]) == {
+        "static",
+        "mad",
+        "isolation_forest",
+    }
+
+    with pytest.raises(FileExistsError):
+        preparation.run(args)
+
+
+def test_prepare_profile_rejects_nonempty_test(tmp_path, monkeypatch):
+    import json
+    from types import SimpleNamespace
+
+    from ml.src.model_artifacts import file_sha256
+    from ml.train import prepare_profile_release as preparation
+
+    manifest = tmp_path / "manifest.json"
+
+    manifest.write_text(
+        json.dumps(
+            {
+                "partitions": {
+                    "test": {
+                        "row_count": 10,
+                        "run_count": 1,
+                        "run_ids": ["reserved-fixture"],
+                    },
+                },
+            }
+        )
+    )
+
+    def forbidden_loader(*args, **kwargs):
+        pytest.fail("Dataset loader must not be called")
+
+    monkeypatch.setattr(
+        preparation,
+        "load_approved_dataset",
+        forbidden_loader,
+    )
+
+    args = SimpleNamespace(
+        profile="host",
+        dataset=tmp_path,
+        approved_manifest_sha256=file_sha256(manifest),
+        release_id="fixture-v1",
+        source_commit="b" * 40,
+        output_dir=tmp_path / "development",
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="Development-only dataset",
+    ):
+        preparation.run(args)
+
+    assert not args.output_dir.exists()
