@@ -1,0 +1,54 @@
+---
+- name: Stage CloudLab ML worker configuration
+  hosts: "analysis:&node1"
+  become: true
+
+  tasks:
+    - name: Confirm authorized ML staging
+      ansible.builtin.assert:
+        that:
+          - inventory_hostname == "node1"
+          - ml_stage_confirmed | default(false) | bool
+        fail_msg: "Explicit ML staging authorization required"
+
+    - name: Verify SSD mount
+      ansible.builtin.command:
+        cmd: mountpoint -q /srv/aiops
+      changed_when: false
+      check_mode: false
+
+    - name: Verify Docker availability
+      ansible.builtin.command:
+        cmd: docker version
+      changed_when: false
+      check_mode: false
+
+    - name: Create ML deployment directories
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "{{ item.mode }}"
+      loop:
+        - path: /srv/aiops/ml
+          mode: "0755"
+        - path: /srv/aiops/ml/runtime
+          mode: "0700"
+        - path: /srv/aiops/ml/releases
+          mode: "0755"
+
+    - name: Stage reviewed ML Compose configuration
+      ansible.builtin.copy:
+        src: ../compose.ml.yml
+        dest: /srv/aiops/ml/compose.ml.yml
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Confirm staging boundary
+      ansible.builtin.debug:
+        msg: >
+          Configuration staged only. Credentials, approved model
+          registry, resource limits, image and service activation
+          require coordinated approval.
