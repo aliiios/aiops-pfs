@@ -1,0 +1,23 @@
+{
+  "utc": "2026-12-30T21:13:58.782974+00:00",
+  "units": {
+    "aiops-traffic.service": {
+      "MainPID": "2547412",
+      "LoadState": "loaded",
+      "ActiveState": "active",
+      "UnitFileState": "enabled"
+    },
+    "aiops-m2-sync.timer": {
+      "LoadState": "loaded",
+      "ActiveState": "inactive",
+      "UnitFileState": "disabled"
+    },
+    "aiops-m2-ground-truth-import.timer": {
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "UnitFileState": ""
+    }
+  },
+  "source_present": false,
+  "archive_present": true
+}
