@@ -694,3 +694,147 @@ def make_synthetic_profile_case(tmp_path, profile):
 @pytest.mark.parametrize("profile", ["host", "lab_api"])
 def test_complete_independent_profile_pipeline(tmp_path, profile):
     make_synthetic_profile_case(tmp_path, profile)
+
+
+def test_compose_independently_approved_profiles(tmp_path):
+    from copy import deepcopy
+
+    from ml.src.model_registry import load_model_registry
+    from ml.train.compose_profile_release import compose_release
+
+    host_work, host_pins = make_synthetic_profile_case(tmp_path, "host")
+
+    lab_work, lab_pins = make_synthetic_profile_case(tmp_path, "lab_api")
+
+    approval = {
+        "schema_version": 1,
+        "status": "approved_for_release",
+        "approved_by": "synthetic-test-fixture",
+        "evidence_ref": "pytest-only",
+        "profiles": {
+            "host": host_pins,
+            "lab_api": lab_pins,
+        },
+    }
+
+    approval_path = tmp_path / "approval.json"
+
+    approval_path.write_text(json.dumps(approval))
+
+    output = tmp_path / "release"
+
+    args = {
+        "host_work": host_work,
+        "lab_api_work": lab_work,
+        "approval_path": approval_path,
+        "approval_sha256": sha256_file(approval_path),
+        "output": output,
+    }
+
+    assert compose_release(**args) == output
+
+    registry = load_model_registry(output / "registry.json")
+
+    assert set(registry.if_models) == {"host", "lab_api"}
+
+    for profile, work in (
+        ("host", host_work),
+        ("lab_api", lab_work),
+    ):
+        original = work / f"candidate/{profile}.joblib"
+        released = output / f"{profile}.joblib"
+
+        assert sha256_file(original) == sha256_file(released)
+
+        selection = json.loads((work / "development-selection.json").read_text())
+
+        assert registry.if_models[profile].threshold == selection["threshold"]
+
+        manifest = json.loads((output / f"{profile}.json").read_text())
+
+        assert manifest["status"] == "cloudlab_validated"
+
+        assert (
+            manifest["provenance"]["dataset_manifest_sha256"]
+            == selection["dataset_manifest_sha256"]
+        )
+
+    with pytest.raises(FileExistsError):
+        compose_release(**args)
+
+    invalid = deepcopy(approval)
+    invalid["status"] = "pending"
+
+    invalid_path = tmp_path / "pending.json"
+
+    invalid_path.write_text(json.dumps(invalid))
+
+    invalid_output = tmp_path / "pending-release"
+
+    with pytest.raises(ValueError, match="production release approval"):
+        compose_release(
+            **{
+                **args,
+                "approval_path": invalid_path,
+                "approval_sha256": sha256_file(invalid_path),
+                "output": invalid_output,
+            }
+        )
+
+    assert not invalid_output.exists()
+
+    invalid = deepcopy(approval)
+    del invalid["profiles"]["host"]
+
+    missing_path = tmp_path / "missing-profile.json"
+
+    missing_path.write_text(json.dumps(invalid))
+
+    with pytest.raises(ValueError, match="Both approved profiles"):
+        compose_release(
+            **{
+                **args,
+                "approval_path": missing_path,
+                "approval_sha256": sha256_file(missing_path),
+                "output": tmp_path / "missing-release",
+            }
+        )
+
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+        compose_release(
+            **{
+                **args,
+                "approval_sha256": "0" * 64,
+                "output": tmp_path / "wrong-approval",
+            }
+        )
+
+    test_report = host_work / "independent-test.json"
+    original_report = test_report.read_bytes()
+
+    test_report.write_bytes(original_report + b"\n")
+
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+        compose_release(
+            **{
+                **args,
+                "output": tmp_path / "modified-test-release",
+            }
+        )
+
+    assert not (tmp_path / "modified-test-release").exists()
+
+    test_report.write_bytes(original_report)
+
+    artifact = host_work / "candidate/host.joblib"
+    artifact.write_bytes(artifact.read_bytes() + b"changed")
+
+    with pytest.raises(ValueError, match="Model SHA-256 mismatch"):
+        compose_release(
+            **{
+                **args,
+                "output": tmp_path / "corrupted-release",
+            }
+        )
+
+    assert not (tmp_path / "corrupted-release").exists()
