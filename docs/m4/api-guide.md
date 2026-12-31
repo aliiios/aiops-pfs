@@ -112,7 +112,7 @@ Une valeur absente vaut `null`, jamais `0`.
 
 Dans `/api/v1/live`, chaque cible a `ml` (décisions par métrique) et `ml_global` (Isolation Forest,
 `multivariate`, ou `null` sans décision récente) ; un incident actif a `notification` = `received`
-(notification `firing` enregistrée depuis l'ouverture, `notified_at`), `pending` (moins de 3 min) ou
+(notification `firing` enregistrée depuis la dernière ouverture ou réouverture `last_opened_at`, `notified_at`), `pending` (moins de 3 min) ou
 `late`. Dans `/api/v1/history`, `minutes_received` et `minutes_expected` couvrent la même plage.
 
 `/api/v1/topology` n'a pas de paramètre. Elle lit Prometheus, Alertmanager et Grafana

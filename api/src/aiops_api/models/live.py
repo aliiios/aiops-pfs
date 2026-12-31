@@ -48,10 +48,13 @@ class ActiveIncident(BaseModel):
     opened_at: datetime
     reopen_count: int
     flapping: bool
+    last_opened_at: datetime = Field(
+        description="derniere ouverture ou reouverture (opened_at garde la premiere lors d'une reouverture)")
     notification: Notification = Field(
-        description="received : notification 'firing' recue depuis l'ouverture ; pending : pas encore, "
-                    "dans le delai normal ; late : pas de notification au-dela de ce delai")
-    notified_at: datetime | None = Field(description="premiere notification 'firing' recue depuis l'ouverture")
+        description="received : notification 'firing' recue depuis la derniere (re)ouverture ; pending : "
+                    "pas encore, dans le delai normal ; late : pas de notification au-dela de ce delai")
+    notified_at: datetime | None = Field(
+        description="premiere notification 'firing' recue depuis la derniere (re)ouverture")
 
 
 class TargetLive(BaseModel):

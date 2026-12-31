@@ -468,7 +468,8 @@ export function createArchView(root, ctx) {
         pending: "notification attendue (délai normal 3 min)", late: "aucune notification après 3 min : à vérifier" }[inc.notification] || "état de notification inconnu";
       cls = "crit";
       strong = `${incidentLabel(inc.type)} sur ${targetLabel(t)}`;
-      rest = `ouvert à ${fmt.time(ms(inc.opened_at))} · ${note}${incs.length > 1 ? ` · ${incs.length - 1} autre(s)` : ""}`;
+      const reopened = inc.last_opened_at && ms(inc.last_opened_at) > ms(inc.opened_at);
+      rest = `${reopened ? `rouvert à ${fmt.time(ms(inc.last_opened_at))}` : `ouvert à ${fmt.time(ms(inc.opened_at))}`} · ${note}${incs.length > 1 ? ` · ${incs.length - 1} autre(s)` : ""}`;
     } else if (!topo.prometheus.reachable) {
       cls = "warn"; strong = "Prometheus ne répond pas à l'API"; rest = "Les états affichés viennent seulement de la base.";
     } else if (topo.database.last_result === null) {

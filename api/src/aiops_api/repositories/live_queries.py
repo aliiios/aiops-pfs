@@ -84,11 +84,17 @@ def live_rows(conninfo: str, connect_timeout: int) -> dict:
                 "active": _fetch(conn, """
                     SELECT i.incident_id::text AS incident_id, i.target_id, i.type, i.severity, i.status,
                            i.opened_at, i.reopen_count, i.flapping,
-                           -- seule une notification recue depuis cette ouverture compte (reouverture incluse)
+                           -- borne commune : la DERNIERE ouverture ou reouverture (le worker garde la
+                           -- premiere ouverture dans opened_at lors d'une reouverture pendant le cooldown)
+                           l.last_opened_at,
                            (SELECT min(n.received_at) FROM notifications n
                              WHERE n.incident_id = i.incident_id AND n.status = 'firing'
-                               AND n.received_at >= i.opened_at) AS notified_at
-                    FROM incidents i WHERE i.status IN ('open', 'unknown') ORDER BY i.opened_at"""),
+                               AND n.received_at >= l.last_opened_at) AS notified_at
+                    FROM incidents i
+                    CROSS JOIN LATERAL (
+                        SELECT greatest(i.opened_at, max(e.ts)) AS last_opened_at FROM incident_events e
+                        WHERE e.incident_id = i.incident_id AND e.event IN ('opened', 'reopened')) l
+                    WHERE i.status IN ('open', 'unknown') ORDER BY i.opened_at"""),
                 "recent_incidents": _fetch(conn, """
                     SELECT target_id, type, status, opened_at, resolved_at FROM incidents
                     WHERE opened_at > now() - interval '7 days' OR resolved_at > now() - interval '7 days'

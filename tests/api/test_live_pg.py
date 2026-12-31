@@ -229,3 +229,38 @@ def test_review_113_coverage_global_signal_and_pending_notification(seeded):
     assert alerting["freshness"] == "late"
     assert alerting["detail"] == ("2 incidents actifs : 1 notifié(s), "
                                   "1 en attente de notification (délai normal 3 min)")
+
+
+@pytest.mark.parametrize("old_firing,new_firing,expected", [
+    (True, False, "pending"),    # ancien firing de la 1re ouverture : ne compte pas apres la reouverture
+    (False, False, "pending"),   # aucun firing : attente depuis la reouverture, pas retard immediat
+    (True, True, "received"),    # firing recu apres la reouverture
+])
+def test_review_113_reopened_incident_uses_the_last_opening(seeded, old_firing, new_firing, expected):
+    """Revue M2 : ouverture a -9 min, resolution a -6 min, reouverture a la minute courante (cooldown)."""
+    now = seeded["now"]
+    iid = uuid.uuid4()
+    with psycopg.connect(ADMIN_URL, autocommit=True) as c:
+        c.execute("INSERT INTO incidents (incident_id, target_id, type, severity, status, reason, opened_at,"
+                  " updated_at, reopen_count, flapping) VALUES (%s,'s1.host','anomaly:cpu_pct','warning',"
+                  " 'open','relapse_during_cooldown',%s,%s,1,false)",
+                  (iid, now - timedelta(minutes=9), now))
+        for minutes, event, frm, to in ((9, "opened", "none", "open"), (6, "resolved", "open", "resolved"),
+                                        (0, "reopened", "resolved", "open")):
+            c.execute("INSERT INTO incident_events (incident_id, ts, event, from_status, to_status, reason)"
+                      " VALUES (%s,%s,%s,%s,%s,'test')", (iid, now - timedelta(minutes=minutes), event, frm, to))
+        payload = '{"alert": {"labels": {"alertname": "AIOpsIncidentActive"}}}'
+        if old_firing:
+            c.execute("INSERT INTO notifications (receipt_key, incident_id, alert_key, status, received_at,"
+                      " payload) VALUES (%s,%s,'k-old','firing',%s,%s::jsonb)",
+                      (str(uuid.uuid4()), iid, now - timedelta(minutes=8), payload))
+        if new_firing:
+            c.execute("INSERT INTO notifications (receipt_key, incident_id, alert_key, status, received_at,"
+                      " payload) VALUES (%s,%s,'k-new','firing',now(),%s::jsonb)",
+                      (str(uuid.uuid4()), iid, payload))
+    body = api().get("/api/v1/live").json()
+    host = next(t for t in body["targets"] if t["target_id"] == "s1.host")
+    inc = host["incident"]
+    assert inc["notification"] == expected
+    assert inc["last_opened_at"].startswith(now.strftime("%Y-%m-%dT%H:%M"))
+    assert inc["opened_at"].startswith((now - timedelta(minutes=9)).strftime("%Y-%m-%dT%H:%M"))

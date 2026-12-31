@@ -118,6 +118,23 @@ def test_notification_is_only_received_when_attested(age_s, notified, state, fre
     assert (lab.incident.notified_at is None) == (notified is None)
 
 
+def reopened(notified_at=None) -> dict:
+    """Revue M2 : ouverture 10:01, resolution 10:04, reouverture 10:06 ; il est 10:06:30."""
+    t = lambda hm: NOW.replace(hour=int(hm[:2]), minute=int(hm[3:]), second=0)  # noqa: E731
+    return {"incident_id": "i1", "target_id": "s3.lab-api", "type": "anomaly:cpu_pct", "severity": "warning",
+            "status": "open", "opened_at": t("10:01"), "last_opened_at": t("10:06"), "reopen_count": 1,
+            "flapping": False, "notified_at": None if notified_at is None else t(notified_at)}
+
+
+def test_reopened_incident_waits_for_a_new_notification():
+    now = NOW.replace(hour=10, minute=6, second=30)
+    # la requete SQL ne retient que les firing recus depuis la derniere (re)ouverture : l'ancien firing
+    # de 10:02 n'y figure pas -> notified_at None ; le delai de grace part de 10:06 -> attente, pas retard
+    assert svc.notification_state(now, reopened()) == "pending"
+    assert svc.notification_state(now.replace(minute=9, second=1), reopened()) == "late"
+    assert svc.notification_state(now.replace(minute=7), reopened("10:07")) == "received"
+
+
 def test_alerting_detail_counts_each_notification_state():
     incs = [incident(30), incident(600), incident(600, 60)]
     detail = {s.key: s for s in svc.build_pipeline(raw_live(active=incs))}["alerting"].detail

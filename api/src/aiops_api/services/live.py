@@ -48,7 +48,8 @@ def notification_state(now: datetime, incident: dict) -> str:
     """'received' seulement si une notification est attestee ; sinon attente puis retard."""
     if incident.get("notified_at") is not None:
         return "received"
-    return "pending" if (_age(now, incident["opened_at"]) or 0) <= NOTIFY_GRACE_S else "late"
+    since = incident.get("last_opened_at") or incident["opened_at"]  # derniere (re)ouverture
+    return "pending" if (_age(now, since) or 0) <= NOTIFY_GRACE_S else "late"
 
 
 def _incidents(n: int) -> str:
@@ -204,6 +205,7 @@ def build_live(raw: dict, recent: list[AnalysisResult], minutes: int) -> LiveSna
                 incident_id=inc["incident_id"], type=inc["type"], severity=inc["severity"],
                 status=inc["status"], opened_at=inc["opened_at"], reopen_count=inc["reopen_count"],
                 flapping=inc["flapping"], notification=notification_state(now, inc),
+                last_opened_at=inc.get("last_opened_at") or inc["opened_at"],
                 notified_at=inc.get("notified_at")),
         ))
     return LiveSnapshot(generated_at=now, pipeline=build_pipeline(raw), targets=targets,

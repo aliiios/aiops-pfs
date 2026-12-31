@@ -681,6 +681,12 @@
             "type": "boolean",
             "title": "Flapping"
           },
+          "last_opened_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Opened At",
+            "description": "derniere ouverture ou reouverture (opened_at garde la premiere lors d'une reouverture)"
+          },
           "notification": {
             "type": "string",
             "enum": [
@@ -689,7 +695,7 @@
               "late"
             ],
             "title": "Notification",
-            "description": "received : notification 'firing' recue depuis l'ouverture ; pending : pas encore, dans le delai normal ; late : pas de notification au-dela de ce delai"
+            "description": "received : notification 'firing' recue depuis la derniere (re)ouverture ; pending : pas encore, dans le delai normal ; late : pas de notification au-dela de ce delai"
           },
           "notified_at": {
             "anyOf": [
@@ -702,7 +708,7 @@
               }
             ],
             "title": "Notified At",
-            "description": "premiere notification 'firing' recue depuis l'ouverture"
+            "description": "premiere notification 'firing' recue depuis la derniere (re)ouverture"
           }
         },
         "type": "object",
@@ -714,6 +720,7 @@
           "opened_at",
           "reopen_count",
           "flapping",
+          "last_opened_at",
           "notification",
           "notified_at"
         ],

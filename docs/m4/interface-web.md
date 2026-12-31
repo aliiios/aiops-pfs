@@ -32,7 +32,7 @@ composant, son propriétaire (M1 à M4), son état et ses chiffres réels.
 |---|---|---|
 | Cartes des composants | application de lab (CPU, mémoire, réponse, dispo, 60 min de CPU), serveurs, Prometheus (cibles collectées, séries, mesures/s, règles, sonde), ETL (dernière fenêtre, curseur), PostgreSQL (volumes par table), worker ML (méthodes, dernière fenêtre), worker d'incidents, API, Alertmanager, Grafana | `GET /api/v1/topology`, `GET /api/v1/live` |
 | Signaux qui circulent | bleu = collecte (au rythme réel de chaque cible), vert = fenêtre écrite, violet = résultat du modèle, orange = incident et alerte ; un signal part **seulement** quand la base montre une nouvelle écriture | horodatages de `topology` |
-| Bandeau | une phrase : tout est à jour, une étape en retard, ou l'incident en cours avec l'heure d'ouverture et l'état de sa notification : **reçue** (seulement si une notification `firing` est enregistrée depuis l'ouverture), **attendue** (moins de 3 min), **en retard** (au-delà) | `live` |
+| Bandeau | une phrase : tout est à jour, une étape en retard, ou l'incident en cours avec l'heure d'ouverture et l'état de sa notification : **reçue** (seulement si une notification `firing` est enregistrée depuis la dernière ouverture ou réouverture), **attendue** (moins de 3 min), **en retard** (au-delà) | `live` |
 | Clic sur un composant | panneau : rôle, ce qu'il fait chaque minute, chiffres en direct | — |
 | Visite guidée | 8 étapes qui suivent une minute de bout en bout (pour le jury) | — |
 | Rejeu | depuis l'écran Scénarios : la panne rejouée sur le plan, étape par étape, aux heures réelles | `GET /api/v1/episodes` |
