@@ -55,6 +55,9 @@ jobs:
       - name: Smoke test M1 sender service permissions
         run: sudo -n python3 -B -m unittest discover -s tests/infra -p test_m2_sync_service_context.py -v
 
+      - name: Verify ML worker non-root credential permissions offline
+        run: sudo -n python3 -B -m unittest discover -s tests/infra -p test_ml_worker_service_context.py -v
+
       - name: Test scoped network ACL and rollback offline
         run: python3 -B -m unittest discover -s tests/infra -p test_network_acl.py -v
 
@@ -71,6 +74,7 @@ jobs:
           NODE_PRIVATE_IP=10.10.1.1 docker compose -f infra/compose.exporters.yml -f infra/compose.m2-textfile.yml config --quiet
           docker compose -f infra/compose.s3.yml config --quiet
           docker compose -f infra/compose.s3.yml -f infra/compose.app-degradation.yml config --quiet
+          ML_IMAGE=ghcr.io/aliiios/aiops-ml@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa ML_RELEASE_DIR=/srv/aiops/ml/releases/offline docker compose --env-file /dev/null -f infra/compose.ml-worker.yml config --quiet
           POSTGRES_PASSWORD=offline-validation ETL_DB_PASSWORD=offline-validation docker compose --env-file /dev/null -f data/compose.s1.yml --profile etl config --quiet
 
       - name: Validate Prometheus with the deployed rule layout
@@ -87,6 +91,10 @@ jobs:
           for rule in host lab health incidents; do
             grep -Fx "Checking /etc/prometheus/rules/$rule.yml" "$RUNNER_TEMP/promtool.log"
           done
+          python3 infra/ansible/files/render_ml_scrape.py --base "$candidate/prometheus.yml" --job monitoring/ml-worker/scrape.yml --output "$candidate/ml-candidate.yml"
+          docker run --rm --network=none --entrypoint /bin/promtool \
+            --mount "type=bind,src=$candidate,dst=/etc/prometheus,readonly" \
+            "$image" check config /etc/prometheus/ml-candidate.yml
 
       - name: Validate temporary network probe routing offline
         run: |
@@ -159,6 +167,17 @@ jobs:
 
       - name: Run ML tests
         run: uv run --project ml --locked python -m pytest tests/ml -q
+
+      - name: Build and smoke-test non-root ML image without publication
+        run: |
+          uv_version="$(uv --version | awk '{print $2}')"
+          docker build --build-arg UV_VERSION="$uv_version" \
+            --label org.opencontainers.image.source=https://github.com/aliiios/aiops-pfs \
+            --label org.opencontainers.image.revision="$GITHUB_SHA" -t aiops-ml:ci ml
+          test "$(docker image inspect aiops-ml:ci --format '{{.Config.User}}')" = '10001:10001'
+          docker run --rm --network=none --read-only --cap-drop ALL \
+            --security-opt no-new-privileges:true --cpus 2 --memory 2g --memory-swap 2g \
+            --pids-limit 128 aiops-ml:ci --help
 
   api:
     permissions:

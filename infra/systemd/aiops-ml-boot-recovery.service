@@ -1,0 +1,10 @@
+[Unit]
+Description=Recover interrupted ML release before boot activation
+Requires=docker.service
+After=docker.service
+Before=aiops-ml-worker.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/python3 -B /etc/aiops-ml/ml_worker_release.py recover-boot
+TimeoutStartSec=180

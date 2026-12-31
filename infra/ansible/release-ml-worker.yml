@@ -1,0 +1,64 @@
+- name: Activate or roll back an explicitly approved S2 worker
+  hosts: analysis:&node1
+  become: true
+  gather_facts: false
+  any_errors_fatal: true
+  vars:
+    ml_action: apply
+  tasks:
+  - name: Require fresh activation approval and coordination
+    ansible.builtin.assert:
+      that:
+      - inventory_hostname == 'node1'
+      - ml_activation_approved | default(false) | bool
+      - ml_window_confirmed | default(false) | bool
+      - ml_coordination_ref | default('') | length > 0
+      - ml_action in ['apply', 'rollback', 'recover']
+      - ml_action != 'apply' or ml_metrics_source_verified | default(false) | bool
+      - ml_action != 'apply' or (ml_release_manifest is defined and ml_release_manifest_sha256 is defined)
+  - name: Refuse deployment preparation during host observations on any node
+    ansible.builtin.command:
+      argv:
+      - python3
+      - -B
+      - -c
+      - from pathlib import Path; r=Path('/srv/aiops/data/host-runs'); assert not r.exists() or not any(p.is_dir() and (p/'run.started.ndjson').exists()
+        and not (p/'run.finished.ndjson').exists() for p in r.iterdir())
+    delegate_to: '{{ item }}'
+    loop: '{{ groups[''aiops''] }}'
+    changed_when: false
+    when: ml_action != 'recover'
+  - name: Global current-guard checks before any activation
+    ansible.builtin.script:
+      cmd: files/healthy_host.py probe --duration-s 900
+      executable: /usr/bin/python3
+    delegate_to: '{{ item }}'
+    loop: '{{ groups[''aiops''] }}'
+    changed_when: false
+    when: ml_action != 'recover'
+  - name: Reload unit definitions only inside approved activation
+    ansible.builtin.systemd_service:
+      daemon_reload: true
+  - name: Allocate private request directory
+    ansible.builtin.tempfile:
+      state: directory
+      prefix: ml-release-
+    register: ml_request
+  - name: Run controlled single-worker transaction
+    block:
+    - name: Copy explicitly approved manifest
+      ansible.builtin.copy:
+        src: '{{ ml_release_manifest }}'
+        dest: '{{ ml_request.path }}/deployment.json'
+        mode: '0600'
+      when: ml_action == 'apply'
+    - name: Invoke locked bounded release or recovery
+      ansible.builtin.command:
+        argv: '{{ [''/usr/bin/timeout'',''--signal=TERM'',''--kill-after=15s'',(''480s'' if ml_action == ''recover'' else ''240s''),''python3'',''-B'',''/etc/aiops-ml/ml_worker_release.py'',ml_action]
+          + ([''--manifest'',ml_request.path + ''/deployment.json'',''--manifest-sha256'',ml_release_manifest_sha256] if ml_action ==
+          ''apply'' else []) }}'
+    always:
+    - name: Remove only temporary request
+      ansible.builtin.file:
+        path: '{{ ml_request.path }}'
+        state: absent
