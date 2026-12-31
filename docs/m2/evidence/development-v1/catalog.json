@@ -1,0 +1,177 @@
+{
+  "version": 2,
+  "runs": [
+    {
+      "run_id": "082a30d6-948d-4ea1-89d4-dde9f11053a3",
+      "evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/73ca3034050a5002f2b0647deb40d7785e0e100d/docs/m1/evidence/healthy-run-scrape-coverage-20261227.csv",
+      "config_hash": "0d1e5697f3394b91117ad2e17b3f69ec3346404f646d4b7e097d2e36531f6f90",
+      "config_hash_verified": true,
+      "label": "normal"
+    },
+    {
+      "run_id": "a0d6a544-42d5-483b-9c2a-f1b857ede793",
+      "evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/73ca3034050a5002f2b0647deb40d7785e0e100d/docs/m1/evidence/healthy-run-scrape-coverage-20261227.csv",
+      "config_hash": "2a91f0f80af6817b7618dd017f92e8437d127892fae206e6e799919cb4a6cf70",
+      "config_hash_verified": true,
+      "label": "normal"
+    },
+    {
+      "run_id": "7268ef11-d70e-4c20-9a6f-e7ed050cea0a",
+      "evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/73ca3034050a5002f2b0647deb40d7785e0e100d/docs/m1/evidence/healthy-run-scrape-coverage-20261227.csv",
+      "config_hash": "f238358098285fb0a0f345007101e127f61fc34f9afaf18fb8645d406a2a86fb",
+      "config_hash_verified": true,
+      "label": "normal"
+    },
+    {
+      "run_id": "f69d02d7-ffbf-4f04-bbec-d6bacee84a33",
+      "evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/73ca3034050a5002f2b0647deb40d7785e0e100d/docs/m1/evidence/healthy-run-scrape-coverage-20261227.csv",
+      "config_hash": "51571dc1e10a917087330b7e0ea024cc56d0dd7b0220618686037aaf8cba7a21",
+      "config_hash_verified": true,
+      "label": "normal"
+    },
+    {
+      "run_id": "0fb24fb8-6f24-43de-a5a6-6829781f3e10",
+      "evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/73ca3034050a5002f2b0647deb40d7785e0e100d/docs/m1/evidence/healthy-run-scrape-coverage-20261227.csv",
+      "config_hash": "8b88a933d883c443efaf651152fb45da9ec2a37de28fb56314cfc47ad71bbabd",
+      "config_hash_verified": true,
+      "label": "normal"
+    },
+    {
+      "run_id": "44dc6627-39b4-403d-ab5b-065abadd9c7c",
+      "evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/73ca3034050a5002f2b0647deb40d7785e0e100d/docs/m1/evidence/healthy-run-scrape-coverage-20261227.csv",
+      "config_hash": "7528a76659814dfbfb7c98f8a3fc573a84950d7325921b50f1e5497e0344f261",
+      "config_hash_verified": true,
+      "label": "normal"
+    },
+    {
+      "run_id": "01240bf6-bc1c-4aab-be81-cf3933c007e9",
+      "evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/73ca3034050a5002f2b0647deb40d7785e0e100d/docs/m1/evidence/healthy-run-scrape-coverage-20261227.csv",
+      "config_hash": "7627a85a3e67dfc6cbe289f610b19a149694702b23c2987cd13ca075202d0cbf",
+      "config_hash_verified": true,
+      "label": "normal"
+    },
+    {
+      "run_id": "ef8e1229-9ad7-4614-9537-a44a6d29ff0f",
+      "evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/73ca3034050a5002f2b0647deb40d7785e0e100d/docs/m1/evidence/healthy-run-scrape-coverage-20261227.csv",
+      "config_hash": "6d1af7a3a5649cf293a8ed7291cb62107bb73ab6929d992e4607b6e510a9cbd3",
+      "config_hash_verified": true,
+      "label": "normal"
+    },
+    {
+      "run_id": "a5faa773-731c-459d-8077-ddb5ee4b2394",
+      "evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/73ca3034050a5002f2b0647deb40d7785e0e100d/docs/m1/evidence/healthy-run-scrape-coverage-20261227.csv",
+      "config_hash": "289e3371dcd4ff3012437cfb4dd066a2d5bcee76b0e496c110691b02fd16f27e",
+      "config_hash_verified": true,
+      "label": "normal"
+    },
+    {
+      "run_id": "247bee73-0e3b-407b-846f-6d78b41467b4",
+      "evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/73ca3034050a5002f2b0647deb40d7785e0e100d/docs/m1/evidence/healthy-run-scrape-coverage-20261227.csv",
+      "config_hash": "da4fc0523a9ce650661ed84c484b2d03cebda4ee10477a8862ceb2f7814dcd9f",
+      "config_hash_verified": true,
+      "label": "normal"
+    },
+    {
+      "run_id": "1e9f81bc-6f3e-4353-ba17-a73d71fc278e",
+      "evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/73ca3034050a5002f2b0647deb40d7785e0e100d/docs/m1/evidence/healthy-run-scrape-coverage-20261227.csv",
+      "config_hash": "956901c750362765969ea99603f97c7cb9ed336fa41d0e8bf440fef1d185246b",
+      "config_hash_verified": true,
+      "label": "normal"
+    },
+    {
+      "run_id": "cdd932ea-ee7a-452b-b455-11ea860c2431",
+      "evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/73ca3034050a5002f2b0647deb40d7785e0e100d/docs/m1/evidence/healthy-run-scrape-coverage-20261227.csv",
+      "config_hash": "2959a90ace0de799a6dcd0566f6f653060cf27671055b41358af8c429d080c86",
+      "config_hash_verified": true,
+      "label": "normal"
+    },
+    {
+      "run_id": "a58cc25d-6698-4344-9249-dd2dfce7f2f3",
+      "evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/73ca3034050a5002f2b0647deb40d7785e0e100d/docs/m1/evidence/healthy-run-scrape-coverage-20261227.csv",
+      "config_hash": "abfb0626db19013edce4d34ed97fd9455ed78036dcf2a9e2c4ce6d19b4cbfefc",
+      "config_hash_verified": true,
+      "label": "normal"
+    },
+    {
+      "run_id": "2c2ccbf5-a12a-4944-9ce7-57ee6e400f6d",
+      "evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/73ca3034050a5002f2b0647deb40d7785e0e100d/docs/m1/evidence/healthy-run-scrape-coverage-20261227.csv",
+      "config_hash": "3190cd54bfef3ff1bf6f59cfa02a546943373f72e193023216d20657de0e3566",
+      "config_hash_verified": true,
+      "label": "normal"
+    },
+    {
+      "run_id": "e95df34f-6d76-4414-a49a-403bdf6c10f4",
+      "evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/73ca3034050a5002f2b0647deb40d7785e0e100d/docs/m1/evidence/healthy-run-scrape-coverage-20261227.csv",
+      "config_hash": "ad94a94f6ddd03ac38e830d8ee825e1172f92c878c941082dd4408fcfeb7398c",
+      "config_hash_verified": true,
+      "label": "normal"
+    },
+    {
+      "run_id": "dc61e0f2-6580-4340-91b0-d589c629f8c6",
+      "evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/b160bfb5427d4d060492edde36f34f52e168f6ab/docs/m1/scenario-evidence/2026-12-27/manifest.json#run=dc61e0f2-6580-4340-91b0-d589c629f8c6",
+      "config_hash": "6335d48008490cf3e8d233ba9f9b7ae18d257d64835381ad78e0f900c0f47fc4",
+      "config_hash_verified": true,
+      "label": "normal"
+    },
+    {
+      "run_id": "853c6608-3182-4185-a1d7-9e1e025a96d8",
+      "evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/b160bfb5427d4d060492edde36f34f52e168f6ab/docs/m1/scenario-evidence/2026-12-27/manifest.json#run=853c6608-3182-4185-a1d7-9e1e025a96d8",
+      "config_hash": "62180a6dc6e0631906653a58e44b323c887f51b5752700de4bdf2b32839ca0d9",
+      "config_hash_verified": true,
+      "label": null,
+      "phases": [
+        {
+          "phase": "baseline",
+          "start_utc": "2026-12-21T16:41:13Z",
+          "end_utc": "2026-12-21T16:46:13Z"
+        },
+        {
+          "phase": "fault",
+          "start_utc": "2026-12-21T16:46:13Z",
+          "end_utc": "2026-12-21T16:51:14Z"
+        },
+        {
+          "phase": "recovery",
+          "start_utc": "2026-12-21T16:51:14Z",
+          "end_utc": "2026-12-21T16:56:14Z"
+        }
+      ]
+    },
+    {
+      "run_id": "3a2a3548-7ea8-4631-b570-85550527aa4b",
+      "evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/b160bfb5427d4d060492edde36f34f52e168f6ab/docs/m1/scenario-evidence/2026-12-27/manifest.json#run=3a2a3548-7ea8-4631-b570-85550527aa4b",
+      "config_hash": "104f071caa63e70220b972d5b23dfc6cc99f9f8cc9831d583dd988c781417af4",
+      "config_hash_verified": true,
+      "label": null,
+      "phases": [
+        {
+          "phase": "baseline",
+          "start_utc": "2026-12-24T19:32:15Z",
+          "end_utc": "2026-12-24T19:37:15Z"
+        },
+        {
+          "phase": "ramp",
+          "start_utc": "2026-12-24T19:37:15Z",
+          "end_utc": "2026-12-24T19:37:25Z"
+        },
+        {
+          "phase": "fault",
+          "start_utc": "2026-12-24T19:37:25Z",
+          "end_utc": "2026-12-24T19:42:25Z"
+        },
+        {
+          "phase": "recovery",
+          "start_utc": "2026-12-24T19:42:25Z",
+          "end_utc": "2026-12-24T19:47:25Z"
+        }
+      ]
+    },
+    {
+      "run_id": "4f3c97d6-f861-4a00-9ee6-b2912643ad76",
+      "config_hash": "6a661199494c65e676cfa9afa28f8741a94589c7bdf0a396ec0ff164b465e195",
+      "config_hash_verified": true,
+      "evidence_ref": "https://github.com/aliiios/aiops-pfs/blob/73ca3034050a5002f2b0647deb40d7785e0e100d/docs/m1/evidence/healthy-run-scrape-coverage-20261227.csv",
+      "label": "normal"
+    }
+  ]
+}

@@ -1,5 +1,9 @@
 # PFS AIOps M2 — suivi de conformité Niveau 1
 
+## Publication de développement lab_api — 31 décembre 2026
+
+[Reçu S1 et S2, correction du 19e UUID et procédure reproductible](evidence/development-v1/README.md). 945 fenêtres train, 75 validation, test vide.
+
 ## 31 décembre — revue individuelle pour la remise intermédiaire
 
 [19 candidatures lab_api](remise-intermediaire-lab-api.md) rapprochées du relevé SQL de 13:46 UTC et du manifeste #79 sur la base 58aa0b9. Contrôles hors ligne des UUID, cible, scénario, bornes et config SHA ; 945 fenêtres train et 75 validation potentielles. Décisions M1/M3 et format de remise train/validation attendus. [Critères host prospectifs](host-prospectif-j10.md).
