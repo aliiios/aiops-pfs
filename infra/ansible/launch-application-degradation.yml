@@ -1,0 +1,111 @@
+---
+- name: Submit approved node2 application degradation asynchronously
+  hosts: lab:&node2
+  become: true
+  gather_facts: false
+  vars:
+    application_baseline_s: 600
+    application_fault_s: 600
+    application_recovery_s: 600
+    app_worker: /usr/local/share/aiops-application-degradation/application_degradation.py
+    app_assets: /usr/local/share/aiops-application-degradation
+    app_sources:
+      application_degradation.py: '{{ playbook_dir }}/../../lab/scenarios/application_degradation.py'
+      healthy_host.py: '{{ playbook_dir }}/files/healthy_host.py'
+      application-degradation.js: '{{ playbook_dir }}/../../lab/k6/application-degradation.js'
+      metric.yml: '{{ playbook_dir }}/../../contracts/metric.yml'
+      lab.yml: '{{ playbook_dir }}/../../monitoring/prometheus/rules/lab.yml'
+      consumer/data/datasets/__init__.py: '{{ playbook_dir }}/../../data/datasets/__init__.py'
+      consumer/data/datasets/ground_truth_worker.py: '{{ playbook_dir }}/../../data/datasets/ground_truth_worker.py'
+      consumer/data/datasets/run_importer.py: '{{ playbook_dir }}/../../data/datasets/run_importer.py'
+      consumer/data/datasets/run_repository.py: '{{ playbook_dir }}/../../data/datasets/run_repository.py'
+      consumer/requirements.txt: '{{ playbook_dir }}/../../data/etl/requirements.txt'
+  tasks:
+    - name: Require approval and coordinated scientific window
+      ansible.builtin.assert:
+        that:
+          - inventory_hostname == 'node2'
+          - application_degradation_launch | default(false) | bool
+          - application_window_confirmed | default(false) | bool
+          - application_coordination_ref | default('') | length > 0
+          - application_baseline_s | int >= 300 and application_baseline_s | int <= 1800
+          - application_fault_s | int >= 300 and application_fault_s | int <= 600
+          - application_recovery_s | int >= 300 and application_recovery_s | int <= 1800
+    - name: Probe all nodes over the complete execution and recovery horizon
+      ansible.builtin.script:
+        cmd: 'files/healthy_host.py probe --duration-s {{ application_baseline_s | int + application_fault_s | int + application_recovery_s | int + 360 }}'
+        executable: /usr/bin/python3
+      delegate_to: '{{ item }}'
+      loop: "{{ groups['aiops'] }}"
+      changed_when: false
+      register: app_probes
+      when: not ansible_check_mode
+    - name: Read unique fresh canonical application features
+      ansible.builtin.uri:
+        url: 'http://127.0.0.1:9090/api/v1/query?query={{ app_query | urlencode }}'
+        return_content: true
+      vars:
+        app_query: 'aiops:{{ item }}{target_id="s3.lab-api"} and (time() - timestamp(aiops:{{ item }}{target_id="s3.lab-api"}) < 60)'
+      loop: [cpu_pct, ram_pct, availability, latency_ms, err_pct]
+      delegate_to: node0
+      register: app_metrics
+      when: not ansible_check_mode
+    - name: Require exactly one fresh series per canonical metric
+      ansible.builtin.assert:
+        that:
+          - item.json.status == 'success'
+          - item.json.data.resultType == 'vector'
+          - item.json.data.result | length == 1
+          - item.json.data.result[0].metric.__name__ == 'aiops:' + item.item
+      loop: '{{ app_metrics.results }}'
+      when: not ansible_check_mode
+    - name: Allocate a fresh UUID and preserve reviewed hashes
+      ansible.builtin.set_fact:
+        app_run_id: "{{ lookup('pipe', 'python3 -c \"import uuid; print(uuid.uuid4())\"') }}"
+        app_hashes: {}
+      when: not ansible_check_mode
+    - name: Build staged asset checksum map
+      ansible.builtin.set_fact:
+        app_hashes: '{{ app_hashes | combine({app_assets + "/" + item.key: lookup("file", item.value, rstrip=False) | hash("sha256")}) }}'
+      loop: '{{ app_sources | dict2items }}'
+      when: not ansible_check_mode
+    - name: Build separately quoted typed invocation
+      ansible.builtin.set_fact:
+        app_args: >-
+          {{ ['--run-id',app_run_id,'--baseline-s',application_baseline_s | string,
+              '--fault-s',application_fault_s | string,'--recovery-s',application_recovery_s | string,
+              '--coordination-ref',application_coordination_ref,
+              '--global-preflight',app_probes.results | map(attribute='stdout') | map('from_json') | list | to_json,
+              '--canonical-preflight',app_metrics.results | map(attribute='json.data.result') | flatten | to_json,
+              '--assets',app_hashes | to_json,
+              '--app-control-sha',lookup('file',playbook_dir + '/../../lab/app/fault.py',rstrip=False) | hash('sha256')] }}
+      when: not ansible_check_mode
+    - name: Verify admission and installed opt-in image without injection
+      ansible.builtin.command:
+        argv: "{{ ['/usr/bin/python3','-IB',app_worker,'plan'] + app_args }}"
+      changed_when: false
+      when: not ansible_check_mode
+    - name: Submit bounded systemd supervisor with independent post-stop recovery
+      ansible.builtin.command:
+        argv: >-
+          {{ ['/usr/bin/systemd-run','--no-block','--collect',
+              '--unit=aiops-app-experiment-' + app_run_id,
+              '--property=Type=exec','--property=KillMode=control-group',
+              '--property=CPUQuota=10%','--property=MemoryMax=256M',
+              '--property=MemorySwapMax=0','--property=NoNewPrivileges=yes',
+              '--property=ProtectSystem=strict','--property=ProtectHome=yes',
+              '--property=ReadWritePaths=/srv/aiops/data/runs /var/lib/aiops-application-degradation /run/lock',
+              '--property=TimeoutStopSec=180',
+              '--property=RuntimeMaxSec=' + ((application_baseline_s | int + application_fault_s | int + application_recovery_s | int + 300) | string),
+              '--property=ExecStopPost=/usr/bin/python3 -IB ' + app_worker + ' recover --run-id ' + app_run_id,
+              '/usr/bin/python3','-IB',app_worker,'run'] + app_args }}
+      when: not ansible_check_mode
+    - name: Report submission only
+      ansible.builtin.debug:
+        msg:
+          run_id: '{{ app_run_id | default("not_submitted_check_mode") }}'
+          scenario: application_degradation
+          target_id: s3.lab-api
+          phase_seconds: '{{ application_baseline_s | int + application_fault_s | int + application_recovery_s | int }}'
+          verification: 'journalctl -u aiops-app-experiment-{{ app_run_id | default("UUID") }} --utc --no-pager'
+          status: submission_only_not_completion_or_M2_M3_qualification
