@@ -23,6 +23,12 @@
       changed_when: false
       check_mode: false
 
+    - name: Verify Docker Compose availability
+      ansible.builtin.command:
+        cmd: docker compose version
+      changed_when: false
+      check_mode: false
+
     - name: Create ML deployment directories
       ansible.builtin.file:
         path: "{{ item.path }}"
