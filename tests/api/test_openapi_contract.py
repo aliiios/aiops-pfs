@@ -10,7 +10,7 @@ from pathlib import Path
 from aiops_api.main import app
 
 CONTRACT = Path(__file__).resolve().parents[2] / "contracts" / "openapi.json"
-READ_ROUTES = ("/api/v1/results", "/api/v1/incidents")
+READ_ROUTES = ("/api/v1/results", "/api/v1/incidents", "/api/v1/live", "/api/v1/history", "/api/v1/episodes")
 
 
 def test_contract_matches_the_running_application():
@@ -31,6 +31,13 @@ def test_read_routes_document_their_token_and_refusals():
         assert op["security"] == [{"readToken": []}], path
         assert {"401", "403", "503"} <= set(op["responses"]), path
         assert "authorization" not in [p["name"].lower() for p in op.get("parameters", [])], path
+
+
+def test_topology_needs_the_token_but_never_answers_503():
+    """La topologie signale une source en panne dans sa section : elle repond toujours 200."""
+    op = app.openapi()["paths"]["/api/v1/topology"]["get"]
+    assert op["security"] == [{"readToken": []}]
+    assert {"401", "403"} <= set(op["responses"]) and "503" not in op["responses"]
 
 
 def test_probes_stay_open_and_internal_webhook_stays_hidden():

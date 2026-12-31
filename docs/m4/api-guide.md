@@ -37,6 +37,11 @@ api '/api/v1/incidents?status=open'
 | `GET /metrics` | non | état des incidents au format Prometheus (lu par Prometheus) |
 | `GET /api/v1/incidents` | `read` | liste des incidents |
 | `GET /api/v1/results` | `read` | résultats ML (anomalies et prévisions) |
+| `GET /api/v1/live` | `read` | instantané du pipeline : fraîcheur de chaque étape, état de chaque cible (60 min), décision ML, incidents, événements |
+| `GET /api/v1/history` | `read` | une cible sur une période : courbes agrégées (≤ 360 points), minutes anormales, incidents, bilan |
+| `GET /api/v1/topology` | `read` | état en direct de chaque composant : cibles Prometheus, règles, Alertmanager, Grafana, volumes des tables ; toujours `200` |
+| `GET /api/v1/episodes` | `read` | pannes observées sur 1 à 7 jours et réaction de la chaîne (modèle, incident, notification, résolution) |
+| `GET /ui/` | non (la page demande le jeton) | interface web : Architecture en direct, Mesures, Scénarios (`docs/m4/interface-web.md`) |
 | `POST /internal/v1/notifications` | `webhook` | réception Alertmanager (absente de l'OpenAPI public : route interne) |
 
 ### 3.1 `GET /api/v1/incidents`
@@ -92,7 +97,37 @@ Chaque élément suit `contracts/result.schema.json` (contrat M3 → M4) : `wind
 `method`, `quality` (`valid` / `partial` / `missing`), `score` et `threshold` (anomalie) ou `value`,
 `eta_s`, `breach_predicted` (prévision).
 
-### 3.3 `GET /metrics` (contrat M4 → M1)
+### 3.3 `GET /api/v1/live` et `GET /api/v1/history` (interface web)
+
+`/api/v1/live` n'a pas de paramètre. `/api/v1/history` :
+
+| Paramètre | Valeurs | Défaut |
+|---|---|---|
+| `target_id` | identifiant du catalogue (obligatoire) ; inconnu → `404` | — |
+| `hours` | 1 à 168 | 24 |
+| `until` | fin de la période, ISO 8601 **avec fuseau** (zoom sur un incident passé) ; jamais après maintenant | maintenant |
+
+Les deux routes lisent PostgreSQL (les fichiers d'exemple n'ont pas de mesures par minute : `503`).
+Une valeur absente vaut `null`, jamais `0`.
+
+Dans `/api/v1/live`, chaque cible a `ml` (décisions par métrique) et `ml_global` (Isolation Forest,
+`multivariate`, ou `null` sans décision récente) ; un incident actif a `notification` = `received`
+(notification `firing` enregistrée depuis la dernière ouverture ou réouverture `last_opened_at`, `notified_at`), `pending` (moins de 3 min) ou
+`late`. Dans `/api/v1/history`, `minutes_received` et `minutes_expected` couvrent la même plage.
+
+`/api/v1/topology` n'a pas de paramètre. Elle lit Prometheus, Alertmanager et Grafana
+(`PROMETHEUS_URL`, `ALERTMANAGER_URL`, `GRAFANA_URL`) et les volumes des tables ; une source en panne
+est signalée dans sa section (`reachable: false` et `error`), jamais par un `503`. Résultat partagé
+5 s, délai 2,5 s par requête, réponse limitée à 8 Mo.
+
+`/api/v1/episodes?days=1..7` (défaut 7) : chaque panne (minutes hors habitude de la cible, règle
+exacte dans le champ `rule`) avec la première détection du modèle, l'incident rattaché, ses
+notifications et les délais (`detect_s`, `incident_s`, `notify_s`, `resolve_s`), plus un résumé dont
+les étapes comptent sur les mêmes pannes. `basis: operational_inference` : repère opérationnel,
+pas une vérité terrain ni une précision / un rappel / un F1 (ceux-ci viennent des rapports M3).
+Lit PostgreSQL (`503` sans base).
+
+### 3.4 `GET /metrics` (contrat M4 → M1)
 
 ```
 aiops_source_up 1.0
@@ -104,7 +139,7 @@ aiops_incident_active{severity="warning",target_id="s3.host",type="anomaly:cpu_p
 - Source illisible : `aiops_source_up 0` et **aucune** série d'incident ; l'alerte
   `AIOpsIncidentSourceDown` couvre ce cas (une absence de série n'est jamais une guérison).
 
-### 3.4 `POST /internal/v1/notifications` (Alertmanager → API)
+### 3.5 `POST /internal/v1/notifications` (Alertmanager → API)
 
 Corps : format webhook Alertmanager v4. Réponse : `{"received": <nouveaux>, "duplicates": <déjà vus>}`.
 Chaque alerte devient un reçu dans `notifications`, rattaché à l'incident couvrant (même cible et

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>AIOps — salle de contrôle</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <!-- Connexion : le jeton de lecture reste dans l'onglet (sessionStorage), jamais dans l'adresse. -->
+  <section id="login" class="login" hidden>
+    <form id="login-form" class="login-card" autocomplete="off" novalidate>
+      <svg class="login-mark" viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="30" class="lm-ring"/>
+        <path d="M8 36h12l6-16 8 26 6-18 4 8h12" class="lm-trace"/>
+      </svg>
+      <h1>Salle de contrôle AIOps</h1>
+      <p>Supervision intelligente et détection prédictive des pannes, sur le laboratoire CloudLab.</p>
+      <label for="token">Jeton de lecture de l'API</label>
+      <input id="token" name="token" type="password" spellcheck="false" autocomplete="off" required>
+      <button id="login-btn" type="submit">Entrer</button>
+      <p id="login-error" class="login-error" role="alert"></p>
+      <p class="login-note">Le jeton reste dans cet onglet ; il est effacé quand l'onglet se ferme ou avec « Quitter ».</p>
+    </form>
+  </section>
+
+  <div id="app" class="shell" hidden>
+    <nav class="rail" aria-label="Vues">
+      <a class="rail-brand" href="#architecture" aria-label="AIOps">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" class="lm-ring"/><path d="M8 36h12l6-16 8 26 6-18 4 8h12" class="lm-trace"/></svg>
+      </a>
+      <button class="rail-item" data-view="architecture" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="3" width="6" height="6" rx="1"/><rect x="15.5" y="3" width="6" height="6" rx="1"/><rect x="9" y="15" width="6" height="6" rx="1"/><path d="M8.5 6h7M5.5 9v4h6.5v2M18.5 9v4H12"/></svg>
+        <span>Architecture</span>
+      </button>
+      <button class="rail-item" data-view="mesures">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M4 16l4-5 4 3 4-7 4 4"/></svg>
+        <span>Mesures</span>
+      </button>
+      <button class="rail-item" data-view="scenarios">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/><rect x="5" y="4" width="5" height="4" rx="1"/><rect x="12" y="10" width="7" height="4" rx="1"/><rect x="7" y="16" width="4" height="4" rx="1"/></svg>
+        <span>Scénarios</span>
+      </button>
+      <div class="rail-foot">
+        <button id="logout-btn" class="rail-item rail-small" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></svg>
+          <span>Quitter</span>
+        </button>
+      </div>
+    </nav>
+
+    <header class="topbar">
+      <div class="top-title">
+        <h1 id="view-title">Architecture en direct</h1>
+        <p id="view-sub">Chaque minute, du serveur observé jusqu'à la notification.</p>
+      </div>
+      <div class="cycle" id="cycle" aria-label="Cycle de la minute en cours"></div>
+      <div class="top-status" id="top-status" aria-live="polite"></div>
+    </header>
+
+    <main id="main">
+      <section id="view-architecture" class="view" aria-label="Architecture en direct"></section>
+      <section id="view-mesures" class="view" aria-label="Mesures" hidden></section>
+      <section id="view-scenarios" class="view" aria-label="Scénarios" hidden></section>
+    </main>
+  </div>
+  <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+</body>
+</html>

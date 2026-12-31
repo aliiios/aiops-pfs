@@ -13,6 +13,7 @@ from pydantic import ValidationError
 
 from aiops_api.models.incident import Incident
 from aiops_api.models.result import AnalysisResult
+from aiops_api.repositories import live_queries
 from aiops_api.repositories.fixture_repository import SourceUnavailableError
 from aiops_api.repositories.pg_resilience import resilient_conninfo
 
@@ -100,6 +101,20 @@ class PostgresRepository:
     def list_incidents(self) -> list[Incident]:
         rows = self._fetch(f"SELECT {_INCIDENT_COLUMNS} FROM incidents")
         return self._validate_incidents(rows)
+
+    def live_rows(self) -> tuple[dict, list[AnalysisResult]]:
+        """Lignes brutes de la vue "En direct" (voir live_queries)."""
+        raw = live_queries.live_rows(self.conninfo, self.connect_timeout)
+        return raw, self._validate_results(raw.pop("ml_recent"))
+
+    def db_stats(self) -> dict:
+        return live_queries.db_stats(self.conninfo, self.connect_timeout)
+
+    def episode_rows(self, days: int) -> dict:
+        return live_queries.episode_rows(self.conninfo, self.connect_timeout, days)
+
+    def history_rows(self, target_id: str, hours: int, until=None) -> dict:
+        return live_queries.history_rows(self.conninfo, self.connect_timeout, target_id, hours, until)
 
     @staticmethod
     def _validate_incidents(rows: list[dict]) -> list[Incident]:

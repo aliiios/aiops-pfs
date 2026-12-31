@@ -22,13 +22,15 @@
 Tunnel vers node0 (laisser cette fenêtre ouverte ; la passphrase de la clé est tapée par toi) :
 
 ```powershell
-ssh -N -i C:\Users\hp\Downloads\project1 -L 3000:localhost:3000 -L 9090:localhost:9090 -L 9093:localhost:9093 rssp@c220g1-031119.wisc.cloudlab.us
+ssh -N -i C:\Users\hp\Downloads\project1 -L 8000:localhost:8000 -L 3000:localhost:3000 -L 9090:localhost:9090 -L 9093:localhost:9093 rssp@c220g1-031119.wisc.cloudlab.us
 ```
 
 Onglets à ouvrir dans le navigateur :
 
 | Onglet | Adresse | Ce qu'on y montre |
 |---|---|---|
+| Interface AIOps — Architecture en direct | http://127.0.0.1:8000/ui/ (jeton de lecture) | les trois machines, les signaux réels de chaque minute, l'incident qui s'allume ; « Visite guidée » pour présenter |
+| Interface AIOps — Mesures / Scénarios | même page, menu de gauche | les courbes avec les minutes anormales ; la chaîne de réaction et « Rejouer sur l'architecture » |
 | Grafana — AIOps — Vue globale | http://127.0.0.1:3000 | état des serveurs, CPU de l'application de lab |
 | Grafana — AIOps — Incidents et ML | même Grafana | incidents ouverts / résolus, scores ML, fraîcheur ML |
 | Prometheus — Alerts | http://127.0.0.1:9090/alerts | règle `AIOpsIncidentActive` qui passe en *firing* |

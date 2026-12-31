@@ -311,10 +311,476 @@
           }
         }
       }
+    },
+    "/api/v1/live": {
+      "get": {
+        "tags": [
+          "live"
+        ],
+        "summary": "Live",
+        "description": "Instantane du pipeline : fraicheur des etapes, etat de chaque cible (60 dernieres minutes),\ndecision ML (meme regle que le worker), incident actif, derniers evenements.",
+        "operationId": "live_api_v1_live_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveSnapshot"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, mal forme ou inconnu",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "invalid token"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Jeton valide mais d'un autre role",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "token not allowed for this route"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Source de donnees absente, illisible ou mal formee, ou jeton du role non configure (jamais ouvert par defaut)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "source unavailable"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "readToken": []
+          }
+        ]
+      }
+    },
+    "/api/v1/history": {
+      "get": {
+        "tags": [
+          "live"
+        ],
+        "summary": "History",
+        "description": "Courbes agregees (au plus 360 points), decisions ML par periode, incidents et bilan.",
+        "operationId": "history_api_v1_history_get",
+        "security": [
+          {
+            "readToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "target_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+              "title": "Target Id"
+            }
+          },
+          {
+            "name": "hours",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 168,
+              "minimum": 1,
+              "default": 24,
+              "title": "Hours"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Fin de la periode (ISO 8601 avec fuseau) ; par defaut maintenant",
+              "title": "Until"
+            },
+            "description": "Fin de la periode (ISO 8601 avec fuseau) ; par defaut maintenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/History"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, mal forme ou inconnu",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "invalid token"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Jeton valide mais d'un autre role",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "token not allowed for this route"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Source de donnees absente, illisible ou mal formee, ou jeton du role non configure (jamais ouvert par defaut)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "source unavailable"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Cible inconnue du catalogue"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/topology": {
+      "get": {
+        "tags": [
+          "live"
+        ],
+        "summary": "Topology",
+        "description": "Etat en direct de chaque composant (Prometheus, Alertmanager, tables du pipeline).\n\nToujours 200 : une source injoignable est signalee dans sa section (`reachable=false`).",
+        "operationId": "topology_api_v1_topology_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Topology"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, mal forme ou inconnu",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "invalid token"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Jeton valide mais d'un autre role",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "token not allowed for this route"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "readToken": []
+          }
+        ]
+      }
+    },
+    "/api/v1/episodes": {
+      "get": {
+        "tags": [
+          "live"
+        ],
+        "summary": "Episodes",
+        "description": "Episodes observes dans les mesures (effets des scenarios) et reaction de la chaine :\ndetection ML, incident, notification, resolution, avec les delais.",
+        "operationId": "episodes_api_v1_episodes_get",
+        "security": [
+          {
+            "readToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 7,
+              "minimum": 1,
+              "default": 7,
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Episodes"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, mal forme ou inconnu",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "invalid token"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Jeton valide mais d'un autre role",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "token not allowed for this route"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Source de donnees absente, illisible ou mal formee, ou jeton du role non configure (jamais ouvert par defaut)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "source unavailable"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "ActiveIncident": {
+        "properties": {
+          "incident_id": {
+            "type": "string",
+            "title": "Incident Id"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "unknown"
+            ],
+            "title": "Status"
+          },
+          "opened_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Opened At"
+          },
+          "reopen_count": {
+            "type": "integer",
+            "title": "Reopen Count"
+          },
+          "flapping": {
+            "type": "boolean",
+            "title": "Flapping"
+          },
+          "last_opened_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Opened At",
+            "description": "derniere ouverture ou reouverture (opened_at garde la premiere lors d'une reouverture)"
+          },
+          "notification": {
+            "type": "string",
+            "enum": [
+              "received",
+              "pending",
+              "late"
+            ],
+            "title": "Notification",
+            "description": "received : notification 'firing' recue depuis la derniere (re)ouverture ; pending : pas encore, dans le delai normal ; late : pas de notification au-dela de ce delai"
+          },
+          "notified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notified At",
+            "description": "premiere notification 'firing' recue depuis la derniere (re)ouverture"
+          }
+        },
+        "type": "object",
+        "required": [
+          "incident_id",
+          "type",
+          "severity",
+          "status",
+          "opened_at",
+          "reopen_count",
+          "flapping",
+          "last_opened_at",
+          "notification",
+          "notified_at"
+        ],
+        "title": "ActiveIncident"
+      },
+      "AlertmanagerState": {
+        "properties": {
+          "reachable": {
+            "type": "boolean",
+            "title": "Reachable"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "active_alerts": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Alerts"
+          },
+          "alert_names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Alert Names",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "reachable"
+        ],
+        "title": "AlertmanagerState"
+      },
       "AnalysisResult": {
         "properties": {
           "result_id": {
@@ -472,6 +938,710 @@
         ],
         "title": "AnalysisResult"
       },
+      "AnomalyBucket": {
+        "properties": {
+          "t": {
+            "type": "string",
+            "format": "date-time",
+            "title": "T"
+          },
+          "metric": {
+            "type": "string",
+            "title": "Metric"
+          },
+          "anomaly": {
+            "type": "integer",
+            "title": "Anomaly"
+          },
+          "normal": {
+            "type": "integer",
+            "title": "Normal"
+          },
+          "missing": {
+            "type": "integer",
+            "title": "Missing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "t",
+          "metric",
+          "anomaly",
+          "normal",
+          "missing"
+        ],
+        "title": "AnomalyBucket"
+      },
+      "DatabaseState": {
+        "properties": {
+          "reachable": {
+            "type": "boolean",
+            "title": "Reachable"
+          },
+          "features_last_hour": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Features Last Hour"
+          },
+          "features_7d": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Features 7D"
+          },
+          "results_last_hour": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Results Last Hour"
+          },
+          "results_7d": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Results 7D"
+          },
+          "incidents_active": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incidents Active"
+          },
+          "incidents_7d": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incidents 7D"
+          },
+          "notifications_24h": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notifications 24H"
+          },
+          "last_feature": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Feature"
+          },
+          "last_result": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Result"
+          },
+          "last_notification": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Notification"
+          },
+          "worker_cursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worker Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reachable"
+        ],
+        "title": "DatabaseState"
+      },
+      "Episode": {
+        "properties": {
+          "episode_id": {
+            "type": "string",
+            "title": "Episode Id"
+          },
+          "target_id": {
+            "type": "string",
+            "title": "Target Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "cpu_pct",
+              "ram_pct",
+              "disk_pct",
+              "latency_ms",
+              "err_pct",
+              "availability",
+              "incident_only"
+            ],
+            "title": "Kind"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start",
+            "description": "Premiere minute observee hors habitude (fin de fenetre UTC)"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End"
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/EpisodeMetric"
+            },
+            "type": "array",
+            "title": "Metrics"
+          },
+          "ml": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EpisodeMl"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "incident": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EpisodeIncident"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "detect_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detect S",
+            "description": "Debut -> premiere detection ML"
+          },
+          "incident_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incident S",
+            "description": "Debut -> ouverture de l'incident"
+          },
+          "notify_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notify S",
+            "description": "Ouverture de l'incident -> notification recue"
+          },
+          "resolve_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolve S",
+            "description": "Ouverture -> resolution de l'incident"
+          }
+        },
+        "type": "object",
+        "required": [
+          "episode_id",
+          "target_id",
+          "kind",
+          "start",
+          "end",
+          "minutes",
+          "metrics",
+          "ml",
+          "incident",
+          "detect_s",
+          "incident_s",
+          "notify_s",
+          "resolve_s"
+        ],
+        "title": "Episode"
+      },
+      "EpisodeIncident": {
+        "properties": {
+          "incident_id": {
+            "type": "string",
+            "title": "Incident Id"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "opened_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Opened At"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "notified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notified At",
+            "description": "Premier recu 'firing' du webhook"
+          },
+          "resolved_notified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved Notified At",
+            "description": "Premier recu 'resolved' du webhook"
+          }
+        },
+        "type": "object",
+        "required": [
+          "incident_id",
+          "type",
+          "status",
+          "opened_at",
+          "resolved_at",
+          "notified_at",
+          "resolved_notified_at"
+        ],
+        "title": "EpisodeIncident"
+      },
+      "EpisodeMetric": {
+        "properties": {
+          "metric": {
+            "type": "string",
+            "title": "Metric"
+          },
+          "peak": {
+            "type": "number",
+            "title": "Peak",
+            "description": "Valeur la plus eloignee de l'habitude pendant l'episode"
+          },
+          "baseline": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline",
+            "description": "Mediane de la cible sur la periode analysee"
+          }
+        },
+        "type": "object",
+        "required": [
+          "metric",
+          "peak",
+          "baseline"
+        ],
+        "title": "EpisodeMetric"
+      },
+      "EpisodeMl": {
+        "properties": {
+          "first_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "First At",
+            "description": "Premiere minute jugee anormale par le ML (methode prioritaire)"
+          },
+          "method": {
+            "type": "string",
+            "title": "Method"
+          },
+          "metrics": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Metrics"
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "first_at",
+          "method",
+          "metrics",
+          "minutes"
+        ],
+        "title": "EpisodeMl"
+      },
+      "EpisodeSummary": {
+        "properties": {
+          "episodes": {
+            "type": "integer",
+            "title": "Episodes"
+          },
+          "detected_by_ml": {
+            "type": "integer",
+            "title": "Detected By Ml"
+          },
+          "with_incident": {
+            "type": "integer",
+            "title": "With Incident"
+          },
+          "notified": {
+            "type": "integer",
+            "title": "Notified"
+          },
+          "resolved": {
+            "type": "integer",
+            "title": "Resolved"
+          },
+          "median_detect_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Detect S"
+          },
+          "median_incident_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Incident S"
+          },
+          "median_notify_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Notify S"
+          },
+          "median_resolve_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Resolve S"
+          },
+          "incidents_without_episode": {
+            "type": "integer",
+            "title": "Incidents Without Episode",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "episodes",
+          "detected_by_ml",
+          "with_incident",
+          "notified",
+          "resolved",
+          "median_detect_s",
+          "median_incident_s",
+          "median_notify_s",
+          "median_resolve_s"
+        ],
+        "title": "EpisodeSummary"
+      },
+      "Episodes": {
+        "properties": {
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End"
+          },
+          "rule": {
+            "type": "string",
+            "title": "Rule",
+            "description": "Regle de reperage des episodes, en clair"
+          },
+          "basis": {
+            "type": "string",
+            "const": "operational_inference",
+            "title": "Basis",
+            "description": "Episodes DEDUITS des mesures par l'API (repere operationnel) : ni verite terrain experimentale approuvee, ni base d'une precision / d'un rappel / d'un F1 ; les scores scientifiques viennent des rapports d'evaluation qualifies de M3",
+            "default": "operational_inference"
+          },
+          "baselines": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Baselines"
+          },
+          "episodes": {
+            "items": {
+              "$ref": "#/components/schemas/Episode"
+            },
+            "type": "array",
+            "title": "Episodes"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/EpisodeSummary"
+          },
+          "schema_version": {
+            "type": "integer",
+            "title": "Schema Version",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "generated_at",
+          "days",
+          "start",
+          "end",
+          "rule",
+          "baselines",
+          "episodes",
+          "summary"
+        ],
+        "title": "Episodes"
+      },
+      "FeedEvent": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "incident_opened",
+              "incident_resolved",
+              "notification_firing",
+              "notification_resolved"
+            ],
+            "title": "Kind"
+          },
+          "target_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Id"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type",
+            "description": "Type d'incident concerne (ex. anomaly:cpu_pct)"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "kind",
+          "target_id",
+          "label"
+        ],
+        "title": "FeedEvent"
+      },
+      "GrafanaState": {
+        "properties": {
+          "reachable": {
+            "type": "boolean",
+            "title": "Reachable"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "database_ok": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Database Ok"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reachable"
+        ],
+        "title": "GrafanaState"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -484,6 +1654,372 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "History": {
+        "properties": {
+          "target_id": {
+            "type": "string",
+            "title": "Target Id"
+          },
+          "hours": {
+            "type": "integer",
+            "title": "Hours"
+          },
+          "step_s": {
+            "type": "integer",
+            "title": "Step S"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryPoint"
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "anomalies": {
+            "items": {
+              "$ref": "#/components/schemas/AnomalyBucket"
+            },
+            "type": "array",
+            "title": "Anomalies"
+          },
+          "incidents": {
+            "items": {
+              "$ref": "#/components/schemas/IncidentSpan"
+            },
+            "type": "array",
+            "title": "Incidents"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/HistoryStats"
+          },
+          "schema_version": {
+            "type": "integer",
+            "title": "Schema Version",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "target_id",
+          "hours",
+          "step_s",
+          "start",
+          "end",
+          "points",
+          "anomalies",
+          "incidents",
+          "stats"
+        ],
+        "title": "History"
+      },
+      "HistoryPoint": {
+        "properties": {
+          "t": {
+            "type": "string",
+            "format": "date-time",
+            "title": "T"
+          },
+          "cpu_avg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpu Avg"
+          },
+          "cpu_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpu Max"
+          },
+          "ram_avg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ram Avg"
+          },
+          "ram_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ram Max"
+          },
+          "disk_avg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disk Avg"
+          },
+          "disk_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disk Max"
+          },
+          "net_rx_avg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Rx Avg"
+          },
+          "net_rx_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Rx Max"
+          },
+          "net_tx_avg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Tx Avg"
+          },
+          "net_tx_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Tx Max"
+          },
+          "net_err_avg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Err Avg"
+          },
+          "net_err_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Err Max"
+          },
+          "latency_avg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Avg"
+          },
+          "latency_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Max"
+          },
+          "err_avg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Err Avg"
+          },
+          "err_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Err Max"
+          },
+          "availability_avg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Availability Avg"
+          },
+          "availability_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Availability Min"
+          },
+          "valid_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Ratio"
+          }
+        },
+        "type": "object",
+        "required": [
+          "t",
+          "cpu_avg",
+          "cpu_max",
+          "ram_avg",
+          "ram_max",
+          "disk_avg",
+          "disk_max",
+          "net_rx_avg",
+          "net_rx_max",
+          "net_tx_avg",
+          "net_tx_max",
+          "net_err_avg",
+          "net_err_max",
+          "latency_avg",
+          "latency_max",
+          "err_avg",
+          "err_max",
+          "availability_avg",
+          "availability_min",
+          "valid_ratio"
+        ],
+        "title": "HistoryPoint",
+        "description": "Un intervalle agrege ; None = aucune mesure de cette metrique dans l'intervalle."
+      },
+      "HistoryStats": {
+        "properties": {
+          "minutes_expected": {
+            "type": "integer",
+            "title": "Minutes Expected"
+          },
+          "minutes_received": {
+            "type": "integer",
+            "title": "Minutes Received"
+          },
+          "minutes_valid": {
+            "type": "integer",
+            "title": "Minutes Valid"
+          },
+          "anomaly_minutes": {
+            "type": "integer",
+            "title": "Anomaly Minutes"
+          },
+          "incidents": {
+            "type": "integer",
+            "title": "Incidents"
+          },
+          "incidents_resolved": {
+            "type": "integer",
+            "title": "Incidents Resolved"
+          },
+          "mean_incident_duration_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Incident Duration S"
+          },
+          "notifications": {
+            "type": "integer",
+            "title": "Notifications"
+          }
+        },
+        "type": "object",
+        "required": [
+          "minutes_expected",
+          "minutes_received",
+          "minutes_valid",
+          "anomaly_minutes",
+          "incidents",
+          "incidents_resolved",
+          "mean_incident_duration_s",
+          "notifications"
+        ],
+        "title": "HistoryStats"
       },
       "Incident": {
         "properties": {
@@ -583,6 +2119,170 @@
         ],
         "title": "Incident"
       },
+      "IncidentSpan": {
+        "properties": {
+          "incident_id": {
+            "type": "string",
+            "title": "Incident Id"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "opened_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Opened At"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "incident_id",
+          "type",
+          "severity",
+          "status",
+          "opened_at",
+          "resolved_at"
+        ],
+        "title": "IncidentSpan"
+      },
+      "LiveSnapshot": {
+        "properties": {
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          },
+          "pipeline": {
+            "items": {
+              "$ref": "#/components/schemas/Stage"
+            },
+            "type": "array",
+            "title": "Pipeline"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/TargetLive"
+            },
+            "type": "array",
+            "title": "Targets"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/FeedEvent"
+            },
+            "type": "array",
+            "title": "Events"
+          },
+          "schema_version": {
+            "type": "integer",
+            "title": "Schema Version",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "generated_at",
+          "pipeline",
+          "targets",
+          "events"
+        ],
+        "title": "LiveSnapshot"
+      },
+      "MetricPoint": {
+        "properties": {
+          "t": {
+            "type": "string",
+            "format": "date-time",
+            "title": "T"
+          },
+          "v": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "V"
+          }
+        },
+        "type": "object",
+        "required": [
+          "t",
+          "v"
+        ],
+        "title": "MetricPoint"
+      },
+      "MlDecision": {
+        "properties": {
+          "metric": {
+            "type": "string",
+            "title": "Metric"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "anomaly",
+              "normal",
+              "missing"
+            ],
+            "title": "Decision"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "window_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "metric",
+          "decision",
+          "method",
+          "window_end"
+        ],
+        "title": "MlDecision"
+      },
       "Page_AnalysisResult_": {
         "properties": {
           "items": {
@@ -646,6 +2346,476 @@
           "items"
         ],
         "title": "Page[Incident]"
+      },
+      "PrometheusState": {
+        "properties": {
+          "reachable": {
+            "type": "boolean",
+            "title": "Reachable"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/ScrapeTarget"
+            },
+            "type": "array",
+            "title": "Targets",
+            "default": []
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/RuleState"
+            },
+            "type": "array",
+            "title": "Rules",
+            "default": []
+          },
+          "head_series": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Head Series"
+          },
+          "samples_per_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Samples Per S"
+          },
+          "live": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Live",
+            "description": "Valeurs a 15 s (regles aiops:*) par target_id",
+            "default": {}
+          },
+          "probe_success": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Probe Success",
+            "default": {}
+          },
+          "probe_ms": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Probe Ms",
+            "default": {}
+          },
+          "etl_cursor_age_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Etl Cursor Age S"
+          },
+          "etl_stale": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Etl Stale"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reachable"
+        ],
+        "title": "PrometheusState"
+      },
+      "RuleState": {
+        "properties": {
+          "group": {
+            "type": "string",
+            "title": "Group"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "state": {
+            "type": "string",
+            "title": "State",
+            "description": "inactive, pending ou firing"
+          },
+          "health": {
+            "type": "string",
+            "title": "Health"
+          },
+          "active": {
+            "type": "integer",
+            "title": "Active",
+            "description": "Nombre d'alertes actives produites par la regle"
+          }
+        },
+        "type": "object",
+        "required": [
+          "group",
+          "name",
+          "state",
+          "health",
+          "active"
+        ],
+        "title": "RuleState"
+      },
+      "ScrapeTarget": {
+        "properties": {
+          "job": {
+            "type": "string",
+            "title": "Job"
+          },
+          "target_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Id"
+          },
+          "instance": {
+            "type": "string",
+            "title": "Instance"
+          },
+          "health": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down",
+              "unknown"
+            ],
+            "title": "Health"
+          },
+          "last_scrape": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Scrape"
+          },
+          "scrape_duration_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scrape Duration S"
+          },
+          "interval_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interval S"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job",
+          "target_id",
+          "instance",
+          "health",
+          "last_scrape",
+          "scrape_duration_s",
+          "interval_s",
+          "last_error"
+        ],
+        "title": "ScrapeTarget"
+      },
+      "Stage": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "collect",
+              "ml",
+              "worker",
+              "alerting"
+            ],
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "owner": {
+            "type": "string",
+            "enum": [
+              "M1+M2",
+              "M3",
+              "M4"
+            ],
+            "title": "Owner"
+          },
+          "last_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last At",
+            "description": "Dernier instant traite par l'etape (UTC)"
+          },
+          "age_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age S",
+            "description": "Secondes depuis last_at ; None si jamais vu"
+          },
+          "freshness": {
+            "type": "string",
+            "enum": [
+              "fresh",
+              "late",
+              "stale",
+              "missing"
+            ],
+            "title": "Freshness"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "owner",
+          "last_at",
+          "age_s",
+          "freshness",
+          "detail"
+        ],
+        "title": "Stage",
+        "description": "Une etape du pipeline (collecte, ML, worker, alertes) et sa fraicheur."
+      },
+      "TargetLive": {
+        "properties": {
+          "target_id": {
+            "type": "string",
+            "title": "Target Id"
+          },
+          "hostname": {
+            "type": "string",
+            "title": "Hostname"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "window_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window End"
+          },
+          "quality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality"
+          },
+          "values": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Values"
+          },
+          "series": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/MetricPoint"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Series",
+            "description": "60 dernieres minutes, une valeur par minute"
+          },
+          "ml": {
+            "items": {
+              "$ref": "#/components/schemas/MlDecision"
+            },
+            "type": "array",
+            "title": "Ml",
+            "description": "decision par metrique (MAD, seuil statique...)"
+          },
+          "ml_global": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MlDecision"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "decision globale de la cible (Isolation Forest, metric 'multivariate'), jamais recopiee sur les metriques individuelles ; None si la cible n'en a aucune recente"
+          },
+          "incident": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActiveIncident"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "target_id",
+          "hostname",
+          "kind",
+          "window_end",
+          "quality",
+          "values",
+          "series",
+          "ml",
+          "ml_global",
+          "incident"
+        ],
+        "title": "TargetLive"
+      },
+      "Topology": {
+        "properties": {
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          },
+          "prometheus": {
+            "$ref": "#/components/schemas/PrometheusState"
+          },
+          "alertmanager": {
+            "$ref": "#/components/schemas/AlertmanagerState"
+          },
+          "grafana": {
+            "$ref": "#/components/schemas/GrafanaState"
+          },
+          "database": {
+            "$ref": "#/components/schemas/DatabaseState"
+          },
+          "schema_version": {
+            "type": "integer",
+            "title": "Schema Version",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "generated_at",
+          "prometheus",
+          "alertmanager",
+          "grafana",
+          "database"
+        ],
+        "title": "Topology"
       },
       "ValidationError": {
         "properties": {
