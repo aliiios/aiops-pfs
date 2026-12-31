@@ -1,5 +1,9 @@
 # PFS AIOps M2 — suivi de conformité Niveau 1
 
+## 31 décembre — revue individuelle pour la remise intermédiaire
+
+[19 candidatures lab_api](remise-intermediaire-lab-api.md) rapprochées du relevé SQL de 13:46 UTC et du manifeste #79 sur la base 58aa0b9. Contrôles hors ligne des UUID, cible, scénario, bornes et config SHA ; 945 fenêtres train et 75 validation potentielles. Décisions M1/M3 et format de remise train/validation attendus. [Critères host prospectifs](host-prospectif-j10.md).
+
 ## Remise documentaire du 30 décembre — base main 0488441
 
 Rapprochement hors ligne des CSV et reçus fusionnés dans #103, #106, #111 et #114. Le contrôle par UUID retrouve 232 runs importés et CF6C en audit, quatre entrées au catalogue, 23 propositions de partition dont quatre réservées au test. Les 24 et 17 insertions sont deux cohortes distinctes, avec 1 417 et 1 003 fenêtres valides respectivement. Voir la [matrice](evidence/matrice-j10-20261230.csv). Présentation #16 à dater après réalisation.
