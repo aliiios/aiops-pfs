@@ -1,5 +1,8 @@
 """Offline bounded writes and orchestration safety, without production access."""
 import json
+import subprocess
+
+import yaml
 from pathlib import Path
 import tempfile
 import unittest
@@ -8,6 +11,27 @@ from lab.scenarios import disk_saturation as d
 
 
 class DiskTests(unittest.TestCase):
+    def test_staging_validation_has_boolean_changed_when_and_covers_all_wrappers(self):
+        repo=Path(__file__).resolve().parents[2]
+        tasks=yaml.safe_load((repo/'infra/ansible/deploy-scenarios.yml').read_text())[0]['tasks']
+        validation=next(t for t in tasks if t['name']=='Validate runner syntax')
+        deployment=next(t for t in tasks if t['name']=='Deploy scenario files')
+        wrappers={Path(item['dest']).name for item in deployment['loop'] if item['dest'].endswith('.sh')}
+        self.assertIs(validation['changed_when'],False)
+        self.assertEqual(set(validation['loop']),wrappers)
+        self.assertEqual(len(validation['loop']),len(wrappers))
+        self.assertIn('run-disk-saturation.sh',validation['loop'])
+
+    def test_staging_wrapper_checks_parse_without_executing_scenarios(self):
+        repo=Path(__file__).resolve().parents[2]
+        tasks=yaml.safe_load((repo/'infra/ansible/deploy-scenarios.yml').read_text())[0]['tasks']
+        validation=next(t for t in tasks if t['name']=='Validate runner syntax')
+        self.assertEqual(validation['ansible.builtin.command']['cmd'],
+                         'bash -n /srv/aiops/project/lab/scenarios/{{ item }}')
+        for item in validation['loop']:
+            with self.subTest(wrapper=item):
+                subprocess.run(['bash','-n',str(repo/'lab/scenarios'/item)],check=True,timeout=10)
+
     def test_current_node_capacity_supports_signal_not_threshold_crossing(self):
         s={'size_bytes':471415693312,'available_bytes':445587951616,'disk_pct':5.4787615394}
         amount,reserve=d.budget(s,6144,1800)

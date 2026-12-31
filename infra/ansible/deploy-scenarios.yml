@@ -67,5 +67,5 @@
       loop:
         - run-cpu.sh
         - run-ram.sh
-      changed_when: false
         - run-disk-saturation.sh
+      changed_when: false
