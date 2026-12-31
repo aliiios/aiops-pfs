@@ -874,3 +874,407 @@ def test_promotion_cleans_failed_publication(promotion_case, monkeypatch):
     assert not promotion_case["output"].exists()
 
     assert not list(promotion_case["output"].parent.glob(".ml-release-*"))
+
+
+@pytest.mark.parametrize("profile", ["host", "lab_api"])
+def test_independent_profile_training(training, validation, profile):
+    train = tuple(item for item in training if item.window.profile == profile)
+
+    valid = tuple(item for item in validation if item.window.profile == profile)
+
+    fitted = fit_cloudlab_training(
+        train,
+        development_profile=profile,
+    )
+
+    assert set(fitted.if_models) == {profile}
+
+    calibrated = calibrate_cloudlab_models(fitted, valid)
+
+    assert set(calibrated.if_thresholds) == {profile}
+
+    assert fitted.mad_baselines
+    assert calibrated.mad_thresholds
+
+
+def test_development_profile_rejects_mixed_training(training):
+    with pytest.raises(ValueError, match="match the development profile"):
+        fit_cloudlab_training(
+            training,
+            development_profile="lab_api",
+        )
+
+
+def test_unsupported_development_profile(training):
+    with pytest.raises(ValueError, match="Unsupported development profile"):
+        fit_cloudlab_training(
+            training,
+            development_profile="unknown",
+        )
+
+
+def test_development_rejects_unexpected_validation_profile(training, validation):
+    train = tuple(item for item in training if item.window.profile == "lab_api")
+
+    fitted = fit_cloudlab_training(
+        train,
+        development_profile="lab_api",
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="Validation profiles",
+    ):
+        calibrate_cloudlab_models(fitted, validation)
+
+
+def test_single_profile_candidate_stays_offline(training, validation, tmp_path):
+    from ml.src.model_artifacts import file_sha256
+    from ml.src.model_registry import (
+        load_evaluation_candidate,
+        load_model_registry,
+    )
+    from ml.train.prepare_cloudlab_release import publish_candidate
+
+    train = tuple(item for item in training if item.window.profile == "lab_api")
+
+    valid = tuple(item for item in validation if item.window.profile == "lab_api")
+
+    fitted = fit_cloudlab_training(
+        train,
+        development_profile="lab_api",
+    )
+
+    calibrated = calibrate_cloudlab_models(fitted, valid)
+
+    output = tmp_path / "candidate"
+
+    publish_candidate(
+        output,
+        "offline-test",
+        fitted,
+        calibrated,
+        {
+            "dataset_version": "fixture",
+            "dataset_manifest_sha256": "a" * 64,
+            "source_commit": "b" * 40,
+        },
+    )
+
+    path = output / "candidate-registry.json"
+    digest = file_sha256(path)
+
+    registry, _ = load_evaluation_candidate(
+        path,
+        digest,
+        profile="lab_api",
+    )
+
+    assert set(registry.if_models) == {"lab_api"}
+
+    with pytest.raises(ValueError):
+        load_evaluation_candidate(
+            path,
+            digest,
+            profile="host",
+        )
+
+    with pytest.raises(ValueError):
+        load_model_registry(path)
+
+
+@pytest.mark.parametrize("profile", ["host", "lab_api"])
+def test_prepare_profile_release(training, validation, profile, tmp_path, monkeypatch):
+    import json
+    from types import SimpleNamespace
+
+    from ml.src.model_artifacts import file_sha256
+    from ml.src.model_registry import load_evaluation_candidate
+    from ml.train import prepare_profile_release as preparation
+
+    train = tuple(
+        replace(item, run_id="fixture-training")
+        for item in training
+        if item.window.profile == profile
+    )
+
+    valid = tuple(
+        replace(item, run_id="fixture-validation")
+        for item in validation
+        if item.window.profile == profile
+    )
+
+    manifest = {
+        "dataset_version": "synthetic-development-v1",
+        "partitions": {
+            "test": {
+                "row_count": 0,
+                "run_count": 0,
+                "run_ids": [],
+            },
+        },
+        "runs": [
+            {
+                "run_id": "fixture-training",
+                "scenario": "healthy_variable",
+            },
+            {
+                "run_id": "fixture-validation",
+                "scenario": "cpu_pressure",
+            },
+        ],
+    }
+
+    manifest_path = tmp_path / "manifest.json"
+    manifest_path.write_text(json.dumps(manifest))
+    digest = file_sha256(manifest_path)
+
+    calls = []
+
+    def guarded_loader(root, expected_sha256, *, development_only):
+        assert root == tmp_path
+        assert expected_sha256 == digest
+        assert development_only is True
+
+        calls.append(development_only)
+
+        return SimpleNamespace(
+            version=manifest["dataset_version"],
+            manifest_sha256=digest,
+            partitions={
+                "train": train,
+                "validation": valid,
+            },
+        )
+
+    monkeypatch.setattr(
+        preparation,
+        "load_approved_dataset",
+        guarded_loader,
+    )
+
+    args = SimpleNamespace(
+        profile=profile,
+        dataset=tmp_path,
+        approved_manifest_sha256=digest,
+        release_id="fixture-v1",
+        source_commit="b" * 40,
+        output_dir=tmp_path / "development",
+    )
+
+    output = preparation.run(args)
+
+    assert calls == [True]
+
+    candidate = output / "candidate/candidate-registry.json"
+
+    registry, provenance = load_evaluation_candidate(
+        candidate,
+        file_sha256(candidate),
+        profile=profile,
+    )
+
+    assert set(registry.if_models) == {profile}
+    assert provenance["development_only"] is True
+
+    report = json.loads((output / "validation.json").read_text())
+
+    assert report["status"] == "development_only"
+    assert report["partition"] == "validation"
+    assert report["provenance"] == provenance
+
+    assert set(report["evaluation"]["anomalies"]["method_specific"]) == {
+        "static",
+        "mad",
+        "isolation_forest",
+    }
+
+    with pytest.raises(FileExistsError):
+        preparation.run(args)
+
+
+def test_prepare_profile_rejects_nonempty_test(tmp_path, monkeypatch):
+    import json
+    from types import SimpleNamespace
+
+    from ml.src.model_artifacts import file_sha256
+    from ml.train import prepare_profile_release as preparation
+
+    manifest = tmp_path / "manifest.json"
+
+    manifest.write_text(
+        json.dumps(
+            {
+                "partitions": {
+                    "test": {
+                        "row_count": 10,
+                        "run_count": 1,
+                        "run_ids": ["reserved-fixture"],
+                    },
+                },
+            }
+        )
+    )
+
+    def forbidden_loader(*args, **kwargs):
+        pytest.fail("Dataset loader must not be called")
+
+    monkeypatch.setattr(
+        preparation,
+        "load_approved_dataset",
+        forbidden_loader,
+    )
+
+    args = SimpleNamespace(
+        profile="host",
+        dataset=tmp_path,
+        approved_manifest_sha256=file_sha256(manifest),
+        release_id="fixture-v1",
+        source_commit="b" * 40,
+        output_dir=tmp_path / "development",
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="Development-only dataset",
+    ):
+        preparation.run(args)
+
+    assert not args.output_dir.exists()
+
+
+@pytest.mark.parametrize("profile", ["host", "lab_api"])
+def test_freeze_independent_profile_selection(training, validation, profile, tmp_path):
+    import json
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    from ml.eval.evaluate_cloudlab_release import evaluate_partition
+    from ml.eval.freeze_profile_selection import run
+    from ml.src.config import load_baseline_config
+    from ml.src.forecasting import load_forecast_config
+    from ml.src.model_artifacts import file_sha256
+    from ml.src.model_registry import load_evaluation_candidate
+    from ml.train.prepare_cloudlab_release import publish_candidate
+
+    config_dir = Path("ml/configs")
+
+    baseline_path = config_dir / "baselines.json"
+    forecast_path = config_dir / "forecast.json"
+
+    baseline = load_baseline_config(baseline_path)
+    forecast = load_forecast_config(forecast_path)
+
+    train = tuple(item for item in training if item.window.profile == profile)
+
+    valid = tuple(item for item in validation if item.window.profile == profile)
+
+    if profile == "host":
+        valid += tuple(
+            replace(
+                item,
+                run_id="synthetic-disk-validation",
+                window=replace(
+                    item.window,
+                    window_end=(item.window.window_end + timedelta(hours=3)),
+                    ingested_at=(item.window.ingested_at + timedelta(hours=3)),
+                ),
+            )
+            for item in make_disk_sequence()
+        )
+
+    fitted = fit_cloudlab_training(
+        train,
+        development_profile=profile,
+    )
+
+    calibrated = calibrate_cloudlab_models(
+        fitted,
+        valid,
+    )
+
+    provenance = {
+        "dataset_version": "synthetic-v1",
+        "dataset_manifest_sha256": "a" * 64,
+        "source_commit": "b" * 40,
+        "development_only": True,
+        "profile": profile,
+        "baseline_config_sha256": file_sha256(baseline_path),
+        "forecast_config_sha256": file_sha256(forecast_path),
+    }
+
+    publish_candidate(
+        tmp_path / "candidate",
+        "fixture-v1",
+        fitted,
+        calibrated,
+        provenance,
+    )
+
+    candidate = tmp_path / "candidate/candidate-registry.json"
+    candidate_sha = file_sha256(candidate)
+
+    registry, _ = load_evaluation_candidate(
+        candidate,
+        candidate_sha,
+        profile=profile,
+    )
+
+    report_path = tmp_path / "validation.json"
+
+    report_path.write_text(
+        json.dumps(
+            {
+                "status": "development_only",
+                "partition": "validation",
+                "provenance": provenance,
+                "evaluation": evaluate_partition(
+                    valid,
+                    registry,
+                    baseline,
+                    forecast,
+                    partition="validation",
+                ),
+            }
+        )
+    )
+
+    args = SimpleNamespace(
+        profile=profile,
+        method="isolation_forest",
+        forecast_method=("linear" if profile == "host" else None),
+        reason="Synthetic validation integration fixture",
+        candidate=candidate,
+        candidate_sha256=candidate_sha,
+        validation_report=report_path,
+        validation_report_sha256=file_sha256(report_path),
+        development_manifest_sha256="a" * 64,
+        output=tmp_path / "selection.json",
+    )
+
+    output = run(args)
+
+    selection = json.loads(output.read_text())
+
+    assert selection["profile"] == profile
+    assert selection["production_approved"] is False
+    assert selection["selected_method"] == "isolation_forest"
+
+    assert selection["threshold"] == (registry.if_models[profile].threshold)
+
+    if profile == "host":
+        assert selection["selected_forecast_method"] == "linear"
+
+    assert file_sha256(candidate) == candidate_sha
+    assert output.stat().st_mode & 0o777 == 0o600
+
+    with pytest.raises(FileExistsError):
+        run(args)
+
+    args.output = tmp_path / "invalid-selection.json"
+    args.validation_report_sha256 = "0" * 64
+
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+        run(args)
+
+    assert not args.output.exists()

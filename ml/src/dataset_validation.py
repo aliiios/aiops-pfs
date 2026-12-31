@@ -50,7 +50,7 @@ def sha256_file(path: Path) -> str:
         return hashlib.file_digest(source, "sha256").hexdigest()
 
 
-def verify_checksums(root: Path) -> dict:
+def verify_checksums(root: Path, *, development_only: bool = False) -> dict:
     """Verify the published manifest and all dataset files."""
     expected = DATA_FILES | {"manifest.json"}
     hashes = {}
@@ -72,7 +72,19 @@ def verify_checksums(root: Path) -> dict:
     if set(hashes) != expected:
         raise ValueError("Incomplete checksum manifest")
 
-    for name, digest in hashes.items():
+    verified_names = (
+        {
+            name
+            for name in expected
+            if name.startswith(("train/", "validation/")) or name == "manifest.json"
+        }
+        if development_only
+        else expected
+    )
+
+    for name in verified_names:
+        digest = hashes[name]
+
         if sha256_file(root / name) != digest:
             raise ValueError(f"SHA-256 mismatch: {name}")
 
@@ -82,9 +94,9 @@ def verify_checksums(root: Path) -> dict:
         raise ValueError("Unexpected manifest file inventory")
 
     for name, metadata in manifest["files"].items():
-        if (
-            metadata["sha256"] != hashes[name]
-            or metadata["size_bytes"] != (root / name).stat().st_size
+        if metadata["sha256"] != hashes[name] or (
+            name in verified_names
+            and metadata["size_bytes"] != (root / name).stat().st_size
         ):
             raise ValueError(f"File metadata mismatch: {name}")
 
@@ -174,7 +186,26 @@ def validate_run(
 
 def load_verified_dataset(root: Path) -> VerifiedDataset:
     """Load a complete immutable M2 dataset without data leakage."""
-    manifest = verify_checksums(root)
+    return _load_dataset(root)
+
+
+def load_verified_development_dataset(
+    root: Path, expected_sha256: str
+) -> VerifiedDataset:
+    """Verify and load development partitions without reading held-out files."""
+    if sha256_file(root / "manifest.json") != expected_sha256:
+        raise ValueError("Approved dataset manifest SHA-256 mismatch")
+
+    dataset = _load_dataset(root, development_only=True)
+
+    if dataset.manifest_sha256 != expected_sha256:
+        raise ValueError("Dataset manifest changed during validation")
+
+    return dataset
+
+
+def _load_dataset(root: Path, *, development_only: bool = False) -> VerifiedDataset:
+    manifest = verify_checksums(root, development_only=development_only)
 
     if manifest["manifest_version"] != 2:
         raise ValueError("Unsupported manifest version")
@@ -206,7 +237,9 @@ def load_verified_dataset(root: Path) -> VerifiedDataset:
     seen_runs = set()
     seen_keys = set()
 
-    for partition in PARTITIONS:
+    selected_partitions = ("train", "validation") if development_only else PARTITIONS
+
+    for partition in selected_partitions:
         examples = load_partition(root, partition)
         metadata = manifest["partitions"][partition]
 
@@ -257,6 +290,34 @@ def load_verified_dataset(root: Path) -> VerifiedDataset:
 
         seen_runs.update(run_ids)
         loaded[partition] = examples
+
+    if development_only:
+        heldout_runs = {
+            run_id
+            for run_id, run in registered_runs.items()
+            if run["partition"] == "test"
+        }
+
+        declared_test = manifest["partitions"]["test"]
+
+        if (
+            heldout_runs != set(declared_test["run_ids"])
+            or declared_test["run_count"] != len(heldout_runs)
+            or heldout_runs & seen_runs
+        ):
+            raise ValueError("Invalid held-out run inventory")
+
+        for run_id in heldout_runs:
+            validate_run(registered_runs[run_id], "test", manifest, embargo)
+
+        if seen_runs | heldout_runs != set(registered_runs):
+            raise ValueError("Manifest contains unreferenced runs")
+
+        return VerifiedDataset(
+            version=manifest["dataset_version"],
+            manifest_sha256=sha256_file(root / "manifest.json"),
+            partitions=loaded,
+        )
 
     if seen_runs != set(registered_runs):
         raise ValueError("Manifest contains unreferenced runs")
