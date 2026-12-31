@@ -9,6 +9,7 @@ IMAGE="aiops-ml-smoke:$SUFFIX"
 NETWORK=""
 PG=""
 WORKER=""
+BUILD_CONTEXT="$(mktemp -d)"
 
 cleanup() {
     if [[ -n "$WORKER" ]]; then
@@ -24,16 +25,36 @@ cleanup() {
     fi
 
     docker image rm "$IMAGE" >/dev/null 2>&1 || true
+    rm -rf -- "$BUILD_CONTEXT"
 }
 
 trap cleanup EXIT
 
 UV_VERSION="$(uv --version | awk '{print $2}')"
 
+# Reproduce a build from a restricted private checkout.
+cp -R ml/Dockerfile ml/.dockerignore ml/pyproject.toml \
+    ml/uv.lock ml/src ml/configs "$BUILD_CONTEXT/"
+
+find "$BUILD_CONTEXT/src" "$BUILD_CONTEXT/configs" \
+    -type d -exec chmod 0700 {} +
+
+find "$BUILD_CONTEXT/src" "$BUILD_CONTEXT/configs" \
+    -type f -exec chmod 0600 {} +
+
 docker build \
     --build-arg UV_VERSION="$UV_VERSION" \
     -t "$IMAGE" \
-    ml
+    "$BUILD_CONTEXT"
+
+echo "Testing non-root CLI from restricted build context"
+
+docker run --rm \
+    --network none \
+    --read-only \
+    --cap-drop ALL \
+    --security-opt no-new-privileges \
+    "$IMAGE" --help
 
 NETWORK="$(docker network create "aiops-ml-smoke-$SUFFIX")"
 
