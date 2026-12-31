@@ -143,3 +143,149 @@ def test_rejects_missing_anomaly_class(manifests):
 
     with pytest.raises(ValueError, match="Both test classes"):
         verify(development, evaluation)
+
+
+def test_independent_evaluator_load_order(
+    manifests,
+    tmp_path,
+    monkeypatch,
+):
+    import json
+    from types import SimpleNamespace
+
+    from ml.eval import evaluate_profile_holdout as evaluator
+    from ml.src.model_artifacts import file_sha256
+
+    development, evaluation = manifests
+
+    test_run = evaluation["runs"].pop()
+
+    reserved = [f"test-{index}" for index in range(4)]
+
+    for run_id in reserved:
+        evaluation["runs"].append({**test_run, "run_id": run_id})
+
+    evaluation["partitions"]["test"] = {
+        "run_ids": reserved,
+        "run_count": 4,
+        "row_count": 8,
+        "label_counts": {"normal": 4, "anomaly": 4},
+    }
+
+    original_root = tmp_path / "development"
+    expanded_root = tmp_path / "evaluation"
+
+    original_root.mkdir()
+    expanded_root.mkdir()
+
+    original_manifest = original_root / "manifest.json"
+    expanded_manifest = expanded_root / "manifest.json"
+
+    original_manifest.write_text(json.dumps(development))
+    expanded_manifest.write_text(json.dumps(evaluation))
+
+    approval = {
+        "schema_version": 1,
+        "status": "approved_for_independent_evaluation",
+        "profile": "lab_api",
+        "approved_by": "synthetic-fixture",
+        "evidence_ref": "synthetic-integration-test",
+        "test_run_ids": reserved,
+        "development_manifest_sha256": file_sha256(original_manifest),
+        "evaluation_manifest_sha256": file_sha256(expanded_manifest),
+        "candidate_registry_sha256": "a" * 64,
+        "selection_sha256": "b" * 64,
+        "validation_report_sha256": "c" * 64,
+    }
+
+    authorization = tmp_path / "authorization.json"
+
+    authorization.write_text(json.dumps(approval))
+
+    args = SimpleNamespace(
+        profile="lab_api",
+        development=original_root,
+        evaluation_dataset=expanded_root,
+        authorization=authorization,
+        authorization_sha256=file_sha256(authorization),
+        output=tmp_path / "test-report.json",
+    )
+
+    provenance = {"dataset_version": development["dataset_version"]}
+
+    monkeypatch.setattr(
+        evaluator,
+        "verify_candidate_and_selection",
+        lambda *_: (
+            object(),
+            provenance,
+            {"selected_method": "isolation_forest"},
+            object(),
+            object(),
+        ),
+    )
+
+    def example(run_id, label):
+        return SimpleNamespace(
+            run_id=run_id,
+            label=label,
+            window=SimpleNamespace(
+                profile="lab_api",
+                quality="valid",
+            ),
+        )
+
+    dev = SimpleNamespace(
+        partitions={
+            "train": (example("train", "normal"),),
+            "validation": (example("validation", "normal"),),
+        }
+    )
+
+    test_examples = tuple(
+        example(run_id, label) for run_id in reserved for label in ("normal", "anomaly")
+    )
+
+    calls = []
+
+    def loader(root, digest, *, development_only=False):
+        calls.append((root, development_only))
+
+        if development_only:
+            return dev
+
+        assert calls == [
+            (original_root, True),
+            (expanded_root, True),
+            (expanded_root, False),
+        ]
+
+        return SimpleNamespace(partitions={"test": test_examples})
+
+    monkeypatch.setattr(
+        evaluator,
+        "load_approved_dataset",
+        loader,
+    )
+
+    def evaluate(examples, *_, partition, scenarios):
+        assert partition == "test"
+        assert examples == test_examples
+        return {"synthetic_test": True}
+
+    monkeypatch.setattr(
+        evaluator,
+        "evaluate_partition",
+        evaluate,
+    )
+
+    evaluator.run(args)
+
+    report = json.loads(args.output.read_text())
+
+    assert report["partition"] == "test"
+    assert report["production_approved"] is False
+    assert report["runs"] == sorted(reserved)
+    assert report["evaluation"] == {"synthetic_test": True}
+
+    assert len(calls) == 3
