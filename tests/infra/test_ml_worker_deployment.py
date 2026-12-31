@@ -220,7 +220,22 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn("--network=none", invocation)
         self.assertIn("--user=10001:10001", invocation)
         self.assertIn("build_runtime_engine", invocation[-1])
-        self.assertNotIn("/run/credentials", " ".join(invocation))
+        self.assertNotIn("/run/ml-db", " ".join(invocation))
+
+    def test_foreign_or_untracked_canonical_worker_is_never_adopted_or_duplicated(self):
+        for name in ("aiops-ml-worker-1", "aiops-ml-s2-ml-worker-1"):
+
+            def command(*args, **kwargs):
+                if args[:2] == ("docker", "ps"):
+                    return name
+                return "[{}]"
+
+            with (
+                self.subTest(name=name),
+                patch.object(m, "command", side_effect=command),
+                self.assertRaises(ValueError),
+            ):
+                m.quiescent()
 
     def test_runtime_requires_actual_nonroot_container_and_effective_cgroup_caps(self):
         proc = self.root / "proc"
@@ -251,9 +266,9 @@ class ReleaseTests(unittest.TestCase):
             "Mounts": [
                 {"Type": "bind", "RW": False, "Source": str(src), "Destination": dst}
                 for src, dst in [
-                    (self.releases / "test-v1", "/models"),
-                    (self.creds / "ca.crt", "/run/credentials/ca.crt"),
-                    (self.creds / "pgpass", "/run/credentials/pgpass"),
+                    (self.releases / "test-v1", "/run/aiops-models"),
+                    (self.creds / "ca.crt", "/run/ml-db/ca.crt"),
+                    (self.creds / "pgpass", "/run/ml-db/pgpass"),
                 ]
             ],
         }
@@ -429,8 +444,8 @@ class ReleaseTests(unittest.TestCase):
 
 class ConfigurationTests(unittest.TestCase):
     def test_nonroot_readonly_credentials_models_limits_and_fixed_TLS_role(self):
-        model = yaml.safe_load((REPO / "infra/compose.ml-worker.yml").read_text())
-        service = model["services"]["ml-worker"]
+        model = yaml.safe_load((REPO / "infra/compose.ml.yml").read_text())
+        service = model["services"]["worker"]
         self.assertEqual(service["user"], "10001:10001")
         self.assertTrue(service["read_only"])
         self.assertEqual(service["cpus"], 2.0)
@@ -452,6 +467,66 @@ class ConfigurationTests(unittest.TestCase):
         self.assertNotIn("password=", dsn)
         self.assertIn("--model-registry", service["command"])
         self.assertNotIn("--provisional", service["command"])
+
+    def test_single_canonical_M3_configuration_and_gated_known_source_adoption(self):
+        import hashlib
+        from jinja2 import Environment, StrictUndefined
+        from types import SimpleNamespace
+
+        self.assertFalse((REPO / "infra/compose.ml-worker.yml").exists())
+        self.assertFalse((REPO / "infra/ansible/prepare-ml-worker.yml").exists())
+        compose = yaml.safe_load((REPO / "infra/compose.ml.yml").read_text())
+        self.assertEqual(compose["name"], "aiops-ml")
+        self.assertEqual(set(compose["services"]), {"worker"})
+        unit = (REPO / "infra/systemd/aiops-ml-worker.service").read_text()
+        self.assertIn("-f /srv/aiops/ml/compose.ml.yml", unit)
+        self.assertIn("--exit-code-from worker worker", unit)
+        play = yaml.safe_load((REPO / "infra/ansible/deploy-ml.yml").read_text())[0]
+        task = next(
+            t
+            for t in play["tasks"]
+            if t["name"].startswith("Require explicit known-source adoption")
+        )
+        condition = task["ansible.builtin.assert"]["that"][1]
+        env = Environment(undefined=StrictUndefined)
+        env.filters["bool"] = bool
+        env.filters["hash"] = lambda value, algorithm: hashlib.new(
+            algorithm, value.encode()
+        ).hexdigest()
+        env.globals["lookup"] = lambda plugin, path, **kwargs: Path(path).read_text()
+        test = env.compile_expression(condition)
+        command = next(
+            t
+            for t in play["tasks"]
+            if t["name"].startswith("Reject running ML containers")
+        )["ansible.builtin.command"]["argv"][-1]
+        rendered = env.from_string(command).render()
+        compile(rendered, "<staging-worker-check>", "exec")
+        self.assertIn("{{.Names}}", rendered)
+        known = "d4a320cb6a491a42df2169e986c5863e9489af7f939322c01c17e0c9cc62742a"
+        for exists, actual, approve, pin, accepted in [
+            (False, "", False, "", True),
+            (True, known, False, known, False),
+            (True, known, True, known, True),
+            (True, "f" * 64, True, "f" * 64, False),
+            (True, known, True, "e" * 64, False),
+        ]:
+            with self.subTest(actual=actual, approve=approve):
+                result = test(
+                    ml_existing_compose=SimpleNamespace(
+                        stat=SimpleNamespace(exists=exists, checksum=actual)
+                    ),
+                    ml_adopt_staged_config=approve,
+                    ml_existing_compose_sha256=pin,
+                    playbook_dir=str(REPO / "infra/ansible"),
+                )
+                self.assertEqual(result, accepted)
+        copy = next(
+            t
+            for t in play["tasks"]
+            if t["name"].startswith("Stage the single canonical Compose")
+        )
+        self.assertTrue(copy["ansible.builtin.copy"]["backup"])
 
     def test_optional_scrape_preserves_all_jobs_and_rules(self):
         base = yaml.safe_load(
@@ -597,8 +672,8 @@ class ConfigurationTests(unittest.TestCase):
 
         env = {
             **os.environ,
-            "ML_IMAGE": "ghcr.io/aliiios/aiops-ml@sha256:" + "a" * 64,
-            "ML_RELEASE_DIR": "/srv/aiops/ml/releases/test-v1",
+            "AIOPS_ML_IMAGE": "ghcr.io/aliiios/aiops-ml@sha256:" + "a" * 64,
+            "AIOPS_ML_RELEASE_DIR": "/srv/aiops/ml/releases/test-v1",
         }
         model = json.loads(
             subprocess.check_output(
@@ -608,7 +683,7 @@ class ConfigurationTests(unittest.TestCase):
                     "--env-file",
                     "/dev/null",
                     "-f",
-                    str(REPO / "infra/compose.ml-worker.yml"),
+                    str(REPO / "infra/compose.ml.yml"),
                     "config",
                     "--format",
                     "json",
@@ -617,7 +692,7 @@ class ConfigurationTests(unittest.TestCase):
                 env=env,
             )
         )
-        service = model["services"]["ml-worker"]
+        service = model["services"]["worker"]
         self.assertEqual(int(service["mem_limit"]), 2147483648)
         self.assertEqual(service["network_mode"], "host")
         self.assertEqual(service["user"], "10001:10001")

@@ -1,24 +1,58 @@
 # S2 ML worker deployment preparation
 
 **Prepared for review; no worker, ACL, credentials or Prometheus change has been
-deployed.** This implements the M1 boundary around M3's existing worker and
-[promoted release procedure](../m3/operator-runbook.md). It does not promote a
-candidate, train models, approve scientific results or change PostgreSQL grants.
+deployed by PR #126.** M3's earlier Compose-only staging remains intact. This
+implements the M1 boundary around M3's [promoted release procedure](../m3/operator-runbook.md).
+It does not train/evaluate real data, approve scientific results or change grants.
+
+## Reviewed dependency and single deployment procedure
+
+PR #126 integrates the exact unmerged #125 head `ff01775bf4c920d110a9f83224d8eb12a59745ae`
+to exercise `ml/train/compose_profile_release.py` and its dependencies. #125's
+scientific implementation is reused unchanged; merge/review coordination remains
+required. Independent evaluation and explicit production release approval precede
+any real composition/activation; the test fixture grants neither.
+
+The **only** Compose source is `infra/compose.ml.yml`, installed at M3's existing
+`/srv/aiops/ml/compose.ml.yml`; project `aiops-ml`, service `worker`, container
+`aiops-ml-worker-1`. The canonical staging entry point is
+`infra/ansible/deploy-ml.yml`; activation/recovery uses `release-ml-worker.yml`
+and the same `aiops-ml-worker.service`. The parallel `compose.ml-worker.yml` and
+`prepare-ml-worker.yml` have been removed. Do not run a separate native worker or
+manual Compose process. Existing untracked workers and the retired
+`aiops-ml-s2` project block adoption rather than being stopped or duplicated.
+
+Read-only verification on node1 on31 December2026 found the M3-staged file SHA
+`d4a320cb6a491a42df2169e986c5863e9489af7f939322c01c17e0c9cc62742a`, matching
+#125 exactly. `/srv/aiops/ml` and `releases` were root-owned0755, `runtime`0700;
+`runtime/worker.env` was absent, no project container ran and the worker unit was
+not installed. These are staging observations, not production acceptance.
+
+Future adoption requires explicit `ml_adopt_staged_config=true` and the exact
+verified `ml_existing_compose_sha256` in addition to all staging approvals.
+Unknown drift, symlinks, active workers and transactions fail closed. The known
+inactive file is backed up before installing the consolidated security settings;
+root-owned0755 parent directories may be hardened to0710 without rewriting
+existing model contents. Other helper/unit configuration drift still blocks.
+No such adoption was performed here. The old, absent `runtime/worker.env` is not
+a second configuration source: fixed TLS/role settings live in the one Compose
+file; `/var/lib/aiops-ml-deployment/active.env` has only approved image/release
+references (`AIOPS_ML_IMAGE`, `AIOPS_ML_RELEASE_DIR`) for that same project.
 
 ## Contract and security boundary
 
 - Node1/S2 only; existing UID/GID **10001:10001** from `ml/Dockerfile`.
 - Persistent private releases: `/srv/aiops/ml/releases/VERSION`. Each complete
   M3-promoted bundle is immutable, checksum-verified, root-owned/group10001,
-  directory0750/files0440, mounted **read-only** at `/models`. The parent is0710.
+  directory0750/files0440, mounted **read-only** at `/run/aiops-models`. The parent is0710.
   All models, manifests, selection/validation/test/approval evidence and the
   registry are retained. No automatic deletion or rewriting of old releases.
-- Worker command is `--model-registry /models/registry.json --delay-s 30
+- Worker command is `--model-registry /run/aiops-models/registry.json --delay-s 30
   --replay-minutes 5 --metrics-host 10.10.1.2 --metrics-port 9108`.
   No provisional/empty registry fallback is used. The real M3 loader checks
   both profiles, model hashes, provenance, protected paths and package versions.
 - `AIOPS_ML_DSN` fixes `aiops_ml_svc@10.10.1.1:5432/aiops`, `sslmode=verify-full`,
-  `/run/credentials/ca.crt` and `/run/credentials/pgpass`; it embeds no password.
+  `/run/ml-db/ca.crt` and `/run/ml-db/pgpass`; it embeds no password.
   [M2's native credentials](../m2/deployment-s1.md) remain unchanged. Root copies
   them once to `/srv/aiops/ml/credentials`; CA root-owned0444, pgpass
   **10001:10001/0400**, both read-only file mounts. Existing credentials are
@@ -44,12 +78,27 @@ an operator manifest **outside Git**, containing:
 - an approved `ghcr.io/aliiios/REPOSITORY@sha256:...` image, its reviewed40-hex
   source_commit and the public M2 CA SHA-256;
 - explicitly approved registry_sha256 and a complete files_sha256 map over every
-  file in the M3-promoted release directory. The map includes registry.json,
-  approval.json, selection.json, validation.json, test.json, both profile model
-  artifacts and their manifests. No omitted/extra files or symlinks are accepted.
+  file in the M3-composed release directory. For #125 this is exactly16 files:
+  `registry.json`, `approval.json`, `host.joblib`, `host.json`, `lab_api.joblib`,
+  `lab_api.json`, plus each profile's `PROFILE-candidate-registry.json`,
+  `PROFILE-selection.json`, `PROFILE-validation.json`, `PROFILE-authorization.json`
+  and `PROFILE-test.json`. Shared selection/validation/test files are not required.
+  No omitted/extra files or symlinks are accepted.
 
 M3's scientific approval must already be `approved_for_release` and match the
-registry's evidence fingerprints. This manifest **records** real approvals; it
+registry's evidence fingerprints. `approval.json.profiles` and
+`registry.json.provenance.profiles` must each contain exactly `host` and `lab_api`.
+Each profile retains its own dataset identity, training commit, selected method,
+training/validation/test run inventory, independent-evaluation authorization and
+five evidence hashes. Model/MAD provenance and copied evidence must match the
+corresponding profile; missing/swapped profiles and overlapping run inventories
+fail closed. There is no invented shared dataset or top-level training commit.
+The worker image's `source_commit` is pinned independently in the deployment
+manifest and OCI label. Each profile's configuration hashes must match the actual
+approved worker image. Different verified training commits are supported.
+Legacy shared-evidence releases remain supported for cached N-1 rollback;
+a malformed combined registry never falls back to the legacy format.
+ This manifest **records** real approvals; it
 must never be generated as if approvals occurred. Pin the exact manifest's SHA
 for Ansible. Staging retains it privately under
 `/var/lib/aiops-ml-deployment/approvals/VERSION.json`; an existing version cannot
@@ -72,9 +121,9 @@ arguments, files in Git, or disabled registry TLS.
 
 Activation pulls only the approved digest, verifies RepoDigests, labels, user
 and entrypoint, then runs the **real M3 registry loader inside that image** with
-network disabled, no credentials, read-only root/models and the proposed limits.
-The image/model source commits and approved baseline/forecast configuration
-fingerprints must match, and the actual M3 runtime engine is constructed. This
+network disabled, no credentials, read-only root and `/run/aiops-models`, with the
+proposed limits. Both profiles' approved baseline/forecast configuration
+fingerprints are checked and the actual M3 runtime engine is constructed. This
 checks trusted model/package/config compatibility before service replacement.
 Model deserialization is execution of trusted artifacts; SHA-256 alone is not
 an approval. No approved digest/model bundle was supplied or invented here.
@@ -89,7 +138,7 @@ limits2, and a64MiB non-executable tmpfs. Docker logging uses the local driver,
 
 These are conservative deployment proposals requiring M3 acceptance with the
 actual approved bundle. No node1 benchmark or load was run during the ongoing
-experimental campaign. The isolated loader check enforces the same limits;
+experimental campaign. The isolated loader check enforces the same limits.
 Activation also verifies Docker isolation/mount settings and actual cgroup-v2 CPU,
 memory, swap and PID caps; unsupported or unbounded limits fail acceptance. Further
 post-activation acceptance must measure peak working set/RSS, CFS throttling,
@@ -103,10 +152,12 @@ changes; do not hide an OOM with automatic retries or label missing data healthy
 From a reviewed checkout, with the real operator paths and approval reference:
 
 ```bash
-ansible-playbook -i infra/ansible/inventory.ini infra/ansible/prepare-ml-worker.yml \
+ansible-playbook -i infra/ansible/inventory.ini infra/ansible/deploy-ml.yml \
   --private-key ~/.ssh/project1 \
   --ssh-common-args='-o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UpdateHostKeys=no' \
-  -e ml_stage_approved=true -e ml_window_confirmed=true \
+  -e ml_stage_confirmed=true -e ml_window_confirmed=true \
+  -e ml_adopt_staged_config=true \
+  -e ml_existing_compose_sha256=d4a320cb6a491a42df2169e986c5863e9489af7f939322c01c17e0c9cc62742a \
   -e ml_coordination_ref=REPLACE_APPROVED_WINDOW \
   -e ml_release_manifest=/private/operator/deployment.json \
   -e ml_release_manifest_sha256=REPLACE_PINNED_MANIFEST_SHA \
@@ -120,8 +171,9 @@ node1 paths. Preparation checks global conflicts and unfinished host observation
 on all nodes. It refuses an active worker/pending deployment, unsafe paths or
 installed configuration drift. First preparation copies root-private helper,
 Compose and nft policy, inactive systemd unit files and immutable models; it
-starts/enables/reloads nothing. Existing configuration is never overwritten.
-Configuration upgrades need a separate reviewed inactive-service procedure;
+starts/enables/reloads nothing. Existing configuration must be identical, except
+for the explicitly approved/checksummed M3 staging adoption described above.
+Other configuration upgrades need a separate reviewed inactive-service procedure;
 model/image upgrades reuse the installed immutable configuration. Check mode is
 not proof of installation or activation; use syntax checks for offline review.
 
@@ -155,7 +207,7 @@ and zero failed ticks are required; a reachable metrics socket alone is insuffic
 
 A private two-field active.env contains only image and model-directory references.
 On success, previous/current manifests and a unique confirmation token are fsynced
-before pending removal/timer disarm. On failure, N-1 cached image/models/config
+before pending removal/timer disarm. On failure, N-1 cached image, models and config
 are restored and checked. First activation failure stops/disables the worker
 without deleting models. Failed recovery retains pending evidence for the operator.
 Recovery under the same lock is a no-op for an already confirmed transaction,
@@ -226,9 +278,14 @@ Live verification and approved publication/model inputs remain pending.
 
 ## Offline validation and pending acceptance
 
-On base main `74bdbf54`, the infrastructure suite passes183 tests (four expected
-local skips), and the ML suite passes439 tests (seven existing skips), including
-M3's real model-registry loader/runtime-engine compatibility fixture. Ansible
+With main `74bdbf54` and pinned #125 `ff01775`, the infrastructure suite passes185
+tests (four expected local skips), and the ML suite passes489 tests (seven existing
+skips). Sixteen integration cases use the real #125 composer, frozen-selection
+verifier and M3 registry/runtime engine with synthetic per-profile fixtures;
+no scientific verifier is mocked and no real held-out data is read. They cover
+separate training commits/evidence, both profiles' configuration checks,
+per-profile evidence tampering, missing profiles and cross-profile model provenance.
+Canonical identity/known-source adoption and duplicate-worker rejection also pass. Ansible
 syntax passes for preparation, release and existing Prometheus deployment;
 Compose normalization, systemd unit verification and promtool3.17.0 configuration
 validation (all four rule files) and canonical PromQL fixtures pass.

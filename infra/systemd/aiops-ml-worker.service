@@ -7,9 +7,9 @@ StartLimitIntervalSec=300
 StartLimitBurst=3
 [Service]
 Type=simple
-WorkingDirectory=/etc/aiops-ml
-ExecStart=/usr/bin/docker compose --env-file /var/lib/aiops-ml-deployment/active.env -f /etc/aiops-ml/compose.yml up --no-deps --no-build --pull never --abort-on-container-exit --exit-code-from ml-worker ml-worker
-ExecStop=/usr/bin/docker compose --env-file /var/lib/aiops-ml-deployment/active.env -f /etc/aiops-ml/compose.yml stop -t 90 ml-worker
+WorkingDirectory=/srv/aiops/ml
+ExecStart=/usr/bin/docker compose --env-file /var/lib/aiops-ml-deployment/active.env -f /srv/aiops/ml/compose.ml.yml up --no-deps --no-build --pull never --abort-on-container-exit --exit-code-from worker worker
+ExecStop=/usr/bin/docker compose --env-file /var/lib/aiops-ml-deployment/active.env -f /srv/aiops/ml/compose.ml.yml stop -t 90 worker
 Restart=always
 RestartSec=10
 TimeoutStopSec=100

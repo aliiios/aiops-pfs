@@ -1,50 +1,52 @@
 name: aiops-ml
-
 services:
   worker:
-    image: "${AIOPS_ML_IMAGE:?Approved ML image required}"
+    image: ${AIOPS_ML_IMAGE:?Explicit approved digest required}
     pull_policy: never
-
-    user: "10001:10001"
-
+    user: '10001:10001'
     network_mode: host
-
-    command:
-      - "--model-registry"
-      - "/run/aiops-models/registry.json"
-      - "--metrics-host"
-      - "10.10.1.2"
-      - "--metrics-port"
-      - "9108"
-
-    env_file:
-      - /srv/aiops/ml/runtime/worker.env
-
-    environment:
-      OMP_NUM_THREADS: "1"
-      OPENBLAS_NUM_THREADS: "1"
-      MKL_NUM_THREADS: "1"
-
-    volumes:
-      - "${AIOPS_ML_RELEASE_DIR:?Approved release required}:/run/aiops-models:ro"
-      - "/srv/aiops/ml/credentials/ca.crt:/run/ml-db/ca.crt:ro"
-      - "/srv/aiops/ml/credentials/pgpass:/run/ml-db/pgpass:ro"
-
+    # systemd owns restart and orders the metrics ACL before container startup.
+    restart: 'no'
+    init: true
     read_only: true
-
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    cpus: 2.0
+    mem_limit: 2g
+    memswap_limit: 2g
+    pids_limit: 128
+    stop_grace_period: 90s
     tmpfs:
-      - /tmp:size=64m,mode=1777
-
-    cap_drop:
-      - ALL
-
-    security_opt:
-      - no-new-privileges:true
-
-    cpus: "${AIOPS_ML_CPUS:?Approved CPU budget required}"
-    mem_limit: "${AIOPS_ML_MEMORY:?Approved memory budget required}"
-    pids_limit: "${AIOPS_ML_PIDS:?Approved PID budget required}"
-
-    restart: "no"
-
-    stop_grace_period: 30s
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,uid=10001,gid=10001,mode=1770
+    environment:
+      TZ: UTC
+      AIOPS_ML_DSN: 'postgresql://aiops_ml_svc@10.10.1.1:5432/aiops?sslmode=verify-full&sslrootcert=/run/ml-db/ca.crt&passfile=/run/ml-db/pgpass&connect_timeout=10'
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    command: [--model-registry, /run/aiops-models/registry.json, --delay-s, '30', --replay-minutes, '5', --metrics-host, 10.10.1.2, --metrics-port, '9108']
+    volumes:
+      - type: bind
+        source: ${AIOPS_ML_RELEASE_DIR:?Approved immutable release required}
+        target: /run/aiops-models
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: /srv/aiops/ml/credentials/ca.crt
+        target: /run/ml-db/ca.crt
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: /srv/aiops/ml/credentials/pgpass
+        target: /run/ml-db/pgpass
+        read_only: true
+        bind: {create_host_path: false}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://10.10.1.2:9108/metrics',timeout=3).read()"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    logging:
+      driver: local
+      options: {max-size: 10m, max-file: '3'}

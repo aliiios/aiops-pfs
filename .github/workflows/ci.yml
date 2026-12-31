@@ -39,7 +39,7 @@ jobs:
           persist-credentials: false
 
       - name: Install canonical contract parser for lab compatibility tests
-        run: python3 -m pip install PyYAML==6.0.2
+        run: python3 -m pip install PyYAML==6.0.2 Jinja2==3.1.6
 
       - name: Install isolated M2 consumer dependencies for lab compatibility tests
         run: |
@@ -74,7 +74,7 @@ jobs:
           NODE_PRIVATE_IP=10.10.1.1 docker compose -f infra/compose.exporters.yml -f infra/compose.m2-textfile.yml config --quiet
           docker compose -f infra/compose.s3.yml config --quiet
           docker compose -f infra/compose.s3.yml -f infra/compose.app-degradation.yml config --quiet
-          ML_IMAGE=ghcr.io/aliiios/aiops-ml@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa ML_RELEASE_DIR=/srv/aiops/ml/releases/offline docker compose --env-file /dev/null -f infra/compose.ml-worker.yml config --quiet
+          AIOPS_ML_IMAGE=ghcr.io/aliiios/aiops-ml@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa AIOPS_ML_RELEASE_DIR=/srv/aiops/ml/releases/offline docker compose --env-file /dev/null -f infra/compose.ml.yml config --quiet
           POSTGRES_PASSWORD=offline-validation ETL_DB_PASSWORD=offline-validation docker compose --env-file /dev/null -f data/compose.s1.yml --profile etl config --quiet
 
       - name: Validate Prometheus with the deployed rule layout

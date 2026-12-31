@@ -114,15 +114,7 @@ def approved(manifest):
     )
     files = manifest["files_sha256"]
     require(
-        isinstance(files, dict)
-        and {
-            "registry.json",
-            "approval.json",
-            "selection.json",
-            "validation.json",
-            "test.json",
-        }
-        <= set(files),
+        isinstance(files, dict) and {"registry.json", "approval.json"} <= set(files),
         "Complete M3 promoted release required",
     )
     require(
@@ -137,6 +129,198 @@ def approved(manifest):
             "Unsafe model inventory",
         )
     return manifest
+
+
+PROFILES = ("host", "lab_api")
+PROFILE_EVIDENCE = {
+    "candidate-registry.json": "candidate_registry_sha256",
+    "selection.json": "selection_sha256",
+    "validation.json": "validation_report_sha256",
+    "authorization.json": "authorization_sha256",
+    "test.json": "test_report_sha256",
+}
+RELEASE_FIELDS = {
+    "release_approval_sha256",
+    "release_approved_by",
+    "release_evidence_ref",
+    "independent_evaluation",
+    "selected_method",
+    "selected_forecast_method",
+}
+
+
+def dual_profile_evidence(folder, registry, approval):
+    """Check #125's composed evidence without re-evaluating scientific results."""
+    require(
+        registry.get("schema_version") == 1 and approval.get("schema_version") == 1,
+        "Supported combined release schema required",
+    )
+    provenance = registry["provenance"]
+    profiles = provenance.get("profiles")
+    approval_sha = digest(folder / "approval.json")
+    require(
+        isinstance(profiles, dict)
+        and set(profiles) == set(PROFILES)
+        and set(approval.get("profiles", {})) == set(PROFILES),
+        "Both independently approved profiles required",
+    )
+    require(
+        provenance.get("approved_by") == approval["approved_by"]
+        and provenance.get("approval_evidence_ref") == approval["evidence_ref"],
+        "Combined release approval identity mismatch",
+    )
+    require(
+        provenance.get("selected_methods")
+        == {
+            "host": "isolation_forest",
+            "lab_api": "isolation_forest",
+            "forecast": "linear",
+        },
+        "Runtime method policy mismatch",
+    )
+    expected = {"registry.json", "approval.json"}
+    seen_runs = set()
+    for profile in PROFILES:
+        p = profiles[profile]
+        pins = approval["profiles"][profile]
+        require(
+            p.get("profile") == profile and p.get("independent_evaluation") == pins,
+            "Independent profile approval mismatch",
+        )
+        require(
+            p.get("release_approval_sha256") == approval_sha
+            and p.get("release_approved_by") == approval["approved_by"]
+            and p.get("release_evidence_ref") == approval["evidence_ref"],
+            "Profile release approval mismatch",
+        )
+        require(
+            re.fullmatch(r"[a-f0-9]{40}", p.get("source_commit", ""))
+            and isinstance(p.get("dataset_version"), str)
+            and p["dataset_version"].strip(),
+            "Profile training provenance required",
+        )
+        for key in (
+            "baseline_config_sha256",
+            "forecast_config_sha256",
+            "dataset_manifest_sha256",
+        ):
+            require(
+                re.fullmatch(SHA, p.get(key, "")), "Pinned profile provenance required"
+            )
+        require(
+            p["dataset_manifest_sha256"] == pins["development_manifest_sha256"],
+            "Profile dataset provenance mismatch",
+        )
+        base = {k: v for k, v in p.items() if k not in RELEASE_FIELDS}
+        evidence = {}
+        for suffix, key in PROFILE_EVIDENCE.items():
+            filename = profile + "-" + suffix
+            expected.add(filename)
+            require(
+                re.fullmatch(SHA, pins.get(key, ""))
+                and pins[key] == digest(folder / filename),
+                "Profile evidence hash mismatch",
+            )
+            evidence[suffix] = read(folder / filename)
+        require(
+            evidence["candidate-registry.json"]["provenance"] == base
+            and evidence["validation.json"]["provenance"] == base
+            and evidence["test.json"]["provenance"] == base,
+            "Profile evidence provenance mismatch",
+        )
+        for suffix in ("selection.json", "authorization.json", "test.json"):
+            require(
+                evidence[suffix].get("profile") == profile,
+                "Cross-profile evidence identity mismatch",
+            )
+        selection = evidence["selection.json"]
+        require(
+            selection.get("status") == "frozen_development_selection"
+            and selection.get("production_approved") is False
+            and selection.get("selected_method")
+            == provenance["selected_methods"][profile]
+            and p.get("selected_method") == selection["selected_method"]
+            and evidence["test.json"].get("selected_method")
+            == selection["selected_method"],
+            "Profile selected method mismatch",
+        )
+        forecast = "linear" if profile == "host" else None
+        require(
+            selection.get("selected_forecast_method") == forecast
+            and p.get("selected_forecast_method") == forecast
+            and evidence["test.json"].get("selected_forecast_method") == forecast,
+            "Profile forecast selection mismatch",
+        )
+        authorization = evidence["authorization.json"]
+        require(
+            authorization.get("status") == "approved_for_independent_evaluation"
+            and authorization.get("test_run_ids") == pins["test_run_ids"],
+            "Independent evaluation authorization mismatch",
+        )
+        for key in (
+            "candidate_registry_sha256",
+            "development_manifest_sha256",
+            "evaluation_manifest_sha256",
+            "selection_sha256",
+            "validation_report_sha256",
+        ):
+            require(
+                re.fullmatch(SHA, pins.get(key, ""))
+                and authorization.get(key) == pins[key],
+                "Authorized profile identity mismatch",
+            )
+        require(
+            evidence["test.json"].get("status") == "independent_test_evaluated"
+            and evidence["test.json"].get("partition") == "test"
+            and evidence["test.json"].get("production_approved") is False
+            and evidence["test.json"].get("authorization_sha256")
+            == pins["authorization_sha256"]
+            and evidence["test.json"].get("runs") == sorted(pins["test_run_ids"]),
+            "Independent test identity mismatch",
+        )
+        runs = set()
+        for values in (p["training_runs"], p["validation_runs"], pins["test_run_ids"]):
+            require(
+                isinstance(values, list)
+                and values
+                and all(isinstance(v, str) and v for v in values)
+                and len(set(values)) == len(values)
+                and not runs.intersection(values),
+                "Overlapping or invalid profile run inventory",
+            )
+            runs.update(values)
+        require(not seen_runs.intersection(runs), "Cross-profile run inventory overlap")
+        seen_runs.update(runs)
+        expected.update((profile + ".json", profile + ".joblib"))
+    require(
+        {p.name for p in folder.iterdir()} == expected,
+        "Combined profile inventory mismatch",
+    )
+    entries = registry["isolation_forest_models"]
+    require(
+        len(entries) == 2 and {e["profile"] for e in entries} == set(PROFILES),
+        "Both production model profiles required",
+    )
+    for entry in entries:
+        profile = entry["profile"]
+        require(
+            entry["manifest"] == profile + ".json"
+            and entry["artifact"] == profile + ".joblib",
+            "Unexpected combined artifact layout",
+        )
+        model = read(folder / entry["manifest"])
+        require(
+            entry["manifest_sha256"] == digest(folder / entry["manifest"])
+            and model["sha256"] == digest(folder / entry["artifact"])
+            and model["provenance"] == profiles[profile]
+            and model["status"] == "cloudlab_validated",
+            "Combined model provenance mismatch",
+        )
+    for entry in registry["mad_models"]:
+        profile = "lab_api" if entry["target_id"] == "s3.lab-api" else "host"
+        require(
+            entry["provenance"] == profiles[profile], "Combined MAD provenance mismatch"
+        )
 
 
 def bundle(folder, manifest):
@@ -171,28 +355,35 @@ def bundle(folder, manifest):
     )
     provenance = registry["provenance"]
     require(
-        provenance.get("source_commit") == manifest["source_commit"],
-        "Model/image source commit mismatch",
-    )
-    require(
-        all(
-            re.fullmatch(SHA, provenance.get(k, ""))
-            for k in ("baseline_config_sha256", "forecast_config_sha256")
-        ),
-        "Pinned inference configuration required",
-    )
-    require(
         provenance["approval_sha256"] == digest(folder / "approval.json"),
         "Registry approval hash mismatch",
     )
-    for filename, key in [
-        ("selection.json", "selection_sha256"),
-        ("validation.json", "validation_report_sha256"),
-        ("test.json", "test_report_sha256"),
-    ]:
+    if "profiles" in provenance or "profiles" in approval:
+        dual_profile_evidence(folder, registry, approval)
+    else:
+        # Retain legacy releases for cached N-1 rollback; never fall back from
+        # an invalid combined release to the legacy shared-evidence contract.
+        provenance = registry["provenance"]
         require(
-            provenance[key] == digest(folder / filename), "M3 evidence hash mismatch"
+            provenance.get("source_commit") == manifest["source_commit"],
+            "Model/image source commit mismatch",
         )
+        require(
+            all(
+                re.fullmatch(SHA, provenance.get(k, ""))
+                for k in ("baseline_config_sha256", "forecast_config_sha256")
+            ),
+            "Pinned inference configuration required",
+        )
+        for filename, key in [
+            ("selection.json", "selection_sha256"),
+            ("validation.json", "validation_report_sha256"),
+            ("test.json", "test_report_sha256"),
+        ]:
+            require(
+                provenance[key] == digest(folder / filename),
+                "M3 evidence hash mismatch",
+            )
     return folder
 
 
@@ -284,9 +475,9 @@ def publish(source, manifest):
 def env(manifest):
     approved(manifest)
     return (
-        "ML_IMAGE="
+        "AIOPS_ML_IMAGE="
         + manifest["image"]
-        + "\nML_RELEASE_DIR="
+        + "\nAIOPS_ML_RELEASE_DIR="
         + str(ROOT / manifest["release_id"])
         + "\n"
     )
@@ -337,18 +528,19 @@ def image_check(manifest, folder, pull=True):
         "OPENBLAS_NUM_THREADS=2",
         "-e",
         "MKL_NUM_THREADS=2",
-        "--mount=type=bind,src=" + str(folder) + ",dst=/models,readonly",
+        "--mount=type=bind,src=" + str(folder) + ",dst=/run/aiops-models,readonly",
         "--entrypoint=python",
         manifest["image"],
         "-B",
         "-c",
         "import hashlib,json; from pathlib import Path; "
         "from ml.src.main import build_runtime_engine; "
-        'r=json.loads(Path("/models/registry.json").read_text()); '
+        'r=json.loads(Path("/run/aiops-models/registry.json").read_text()); '
         'c=Path("/app/ml/configs"); '
-        'assert hashlib.sha256((c/"baselines.json").read_bytes()).hexdigest()==r["provenance"]["baseline_config_sha256"]; '
-        'assert hashlib.sha256((c/"forecast.json").read_bytes()).hexdigest()==r["provenance"]["forecast_config_sha256"]; '
-        'build_runtime_engine(c,model_registry=Path("/models/registry.json"))',
+        'p=r["provenance"]; profiles=list(p["profiles"].values()) if "profiles" in p else [p]; '
+        'assert all(hashlib.sha256((c/"baselines.json").read_bytes()).hexdigest()==v["baseline_config_sha256"] for v in profiles); '
+        'assert all(hashlib.sha256((c/"forecast.json").read_bytes()).hexdigest()==v["forecast_config_sha256"] for v in profiles); '
+        'build_runtime_engine(c,model_registry=Path("/run/aiops-models/registry.json"))',
         timeout=60,
     )
 
@@ -356,7 +548,7 @@ def image_check(manifest, folder, pull=True):
 def runtime_contract(
     manifest, cgroup_root=Path("/sys/fs/cgroup"), proc_root=Path("/proc")
 ):
-    info = json.loads(command("docker", "inspect", "aiops-ml-s2-ml-worker-1"))[0]
+    info = json.loads(command("docker", "inspect", "aiops-ml-worker-1"))[0]
     h = info["HostConfig"]
     require(
         info["State"]["Running"] and info["Config"]["Image"] == manifest["image"],
@@ -380,9 +572,9 @@ def runtime_contract(
         "Worker privilege drift",
     )
     expected = {
-        "/models": str(ROOT / manifest["release_id"]),
-        "/run/credentials/ca.crt": str(CREDS / "ca.crt"),
-        "/run/credentials/pgpass": str(CREDS / "pgpass"),
+        "/run/aiops-models": str(ROOT / manifest["release_id"]),
+        "/run/ml-db/ca.crt": str(CREDS / "ca.crt"),
+        "/run/ml-db/pgpass": str(CREDS / "pgpass"),
     }
     actual = {
         v["Destination"]: v["Source"]
@@ -459,12 +651,12 @@ def quiescent():
         )
     names = command("docker", "ps", "--format", "{{.Names}}").splitlines()
     require(
-        not any("ml" in n.lower() and n != "aiops-ml-s2-ml-worker-1" for n in names),
+        not any("ml" in n.lower() and n != "aiops-ml-worker-1" for n in names),
         "Competing ML container",
     )
     managed = None
-    if "aiops-ml-s2-ml-worker-1" in names:
-        info = json.loads(command("docker", "inspect", "aiops-ml-s2-ml-worker-1"))[0]
+    if "aiops-ml-worker-1" in names:
+        info = json.loads(command("docker", "inspect", "aiops-ml-worker-1"))[0]
         require(
             (STATE / "active.json").exists(), "Unknown existing worker; refuse adoption"
         )
@@ -475,7 +667,7 @@ def quiescent():
             "Existing worker drift",
         )
         require(
-            info["Config"]["Labels"].get("com.docker.compose.project") == "aiops-ml-s2",
+            info["Config"]["Labels"].get("com.docker.compose.project") == "aiops-ml",
             "Foreign worker project",
         )
         managed = info["Id"]
