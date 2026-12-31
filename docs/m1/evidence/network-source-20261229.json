@@ -1,0 +1,13 @@
+{
+  "verified_utc": "2026-12-29T21:59:13.943569+00:00",
+  "blackbox_container_ip": "172.18.0.3",
+  "observed_node2_source": "10.10.1.1",
+  "destination": "10.10.1.3:8081",
+  "matching_source_port": 44890,
+  "matching_tcp_sequence": 3504070512,
+  "bridge_timestamp_epoch": 1798581553.943608,
+  "node2_timestamp_epoch": 1798581553.943569,
+  "nat_rule": "-s 172.18.0.0/16 ! -o br-b340cfc0bce0 -j MASQUERADE",
+  "method": "Passive existing SYN headers only; no generated requests or packet payload captured. Proxy 18081 was not listening.",
+  "limitation": "Reverify source after Docker/network changes before any approved launch."
+}

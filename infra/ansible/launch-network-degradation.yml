@@ -1,0 +1,144 @@
+---
+- name: Submit coordinated probe-only degradation with independent rollback
+  hosts: node0:node2
+  become: true
+  gather_facts: false
+  strategy: linear
+  any_errors_fatal: true
+  vars_files: [vars/network-degradation.yml]
+  vars:
+    network_guard_source_dir: '{{ playbook_dir }}/../..'
+    network_helper: /usr/local/share/aiops-network/network_integration.py
+  tasks:
+    - name: Require explicit experiment approval and coordinated window
+      ansible.builtin.assert:
+        that:
+          - network_launch | default(false) | bool
+          - network_window_confirmed | default(false) | bool
+          - network_coordination_ref | default('') | length > 0
+          - network_source_reverified | default(false) | bool
+          - network_source_ip == '10.10.1.1'
+          - network_profile in network_profiles
+          - ansible_play_hosts_all | sort == ['node0', 'node2']
+    - name: Set bounded profile and one UUID for both hosts
+      ansible.builtin.set_fact:
+        network_run_id: "{{ lookup('pipe', 'python3 -c \"import uuid; print(uuid.uuid4())\"') }}"
+        network_phases: '{{ network_profiles[network_profile] }}'
+      run_once: true
+    - name: Verify exact admission guard source before global probes
+      ansible.builtin.stat:
+        path: '{{ network_guard_source_dir }}/infra/ansible/files/healthy_host.py'
+        checksum_algorithm: sha256
+      delegate_to: localhost
+      become: false
+      run_once: true
+      register: network_launch_guard
+    - name: Reject unreviewed preflight code
+      ansible.builtin.assert:
+        that:
+          - network_launch_guard.stat.checksum | default('') == network_guard_sha256
+          - not network_launch_guard.stat.islnk | default(false)
+      run_once: true
+    - name: Check all three hosts using the reviewed guard without staging it
+      ansible.builtin.script:
+        cmd: >-
+          {{ network_guard_source_dir }}/infra/ansible/files/healthy_host.py probe
+          --duration-s {{ [900, network_phases.baseline_s | int + network_phases.fault_s | int + network_phases.recovery_s | int + 240] | max }}
+        executable: /usr/bin/python3
+      delegate_to: '{{ item }}'
+      loop: "{{ groups['aiops'] }}"
+      run_once: true
+      changed_when: false
+      when: not ansible_check_mode
+    - name: Prepare role-specific durable configuration and launch deadman-protected supervisors
+      when: not ansible_check_mode
+      block:
+        - name: Allocate private request file
+          ansible.builtin.tempfile:
+            state: file
+            prefix: aiops-network-request-
+          register: network_request
+        - name: Stage nonsecret immutable launch specification
+          ansible.builtin.copy:
+            dest: '{{ network_request.path }}'
+            mode: '0600'
+            content: >-
+              {{ {'run_id': network_run_id, 'profile': network_profile,
+                  'phases': [network_phases.baseline_s, network_phases.fault_s, network_phases.recovery_s],
+                  'delay_ms': 250, 'source_ip': network_source_ip,
+                  'coordination_ref': network_coordination_ref, 'm3_commit':network_m3_commit,
+                  'baseline_sha256': network_baseline_sha256,
+                  'source_sha256': network_m3_sha256 | combine({
+                    'healthy_host.py': network_guard_sha256,
+                    'network_integration.py':lookup('file',playbook_dir + '/files/network_integration.py',rstrip=False) | hash('sha256'),
+                    'prometheus_deploy.py':lookup('file',playbook_dir + '/files/prometheus_deploy.py',rstrip=False) | hash('sha256')})} | to_json }}
+        - name: Refuse duplicate UUIDs and preserve normal service identity
+          ansible.builtin.command:
+            argv: ['/usr/bin/python3', '-IB', '{{ network_helper }}', prepare, --role,
+                   '{{ "core" if inventory_hostname == "node0" else "lab" }}', --config, '{{ network_request.path }}']
+        - name: Submit node2 controller supervisor with armed independent recovery
+          ansible.builtin.command:
+            argv: ['/usr/bin/python3', '-IB', '{{ network_helper }}', submit, --role, lab, --run-id, '{{ network_run_id }}']
+          when: inventory_hostname == 'node2'
+        - name: Wait only for node2 admission and baseline readiness
+          ansible.builtin.wait_for:
+            path: '/var/lib/aiops-network-integration/{{ network_run_id }}/ready.json'
+            timeout: 75
+          delegate_to: node2
+          run_once: true
+        - name: Submit node0 temporary route supervisor and independent rollback
+          ansible.builtin.command:
+            argv: ['/usr/bin/python3', '-IB', '{{ network_helper }}', submit, --role, core, --run-id, '{{ network_run_id }}']
+          when: inventory_hostname == 'node0'
+        - name: Wait only for validated activation and fresh probe scrapes
+          ansible.builtin.wait_for:
+            path: '/var/lib/aiops-network-integration/{{ network_run_id }}/ready.json'
+            timeout: 100
+          delegate_to: node0
+          run_once: true
+        - name: Read verified node0 activation barrier
+          ansible.builtin.slurp:
+            src: '/var/lib/aiops-network-integration/{{ network_run_id }}/ready.json'
+          delegate_to: node0
+          run_once: true
+          register: network_activation
+        - name: Release node2 phases only after routing validation
+          ansible.builtin.copy:
+            content: '{{ network_activation.content | b64decode }}'
+            dest: '/var/lib/aiops-network-integration/{{ network_run_id }}/go.json'
+            mode: '0600'
+          delegate_to: node2
+          run_once: true
+        - name: Report asynchronous submission without waiting for experiment completion
+          ansible.builtin.debug:
+            msg:
+              run_id: '{{ network_run_id }}'
+              target_id: s3.lab-api
+              profile: '{{ network_profile }}'
+              phase_seconds: '{{ network_phases }}'
+              final_cleanup_seconds: 180
+              status: submitted_not_qualified
+              verify: 'journalctl -u aiops-network-experiment-{{ network_run_id }}-* --utc --no-pager'
+          run_once: true
+      rescue:
+        - name: Recover any prepared node0 transaction without changing unrelated services
+          ansible.builtin.command:
+            argv: ['/usr/bin/python3', '-IB', '{{ network_helper }}', recover-core, --run-id, '{{ network_run_id }}']
+          delegate_to: node0
+          run_once: true
+          failed_when: false
+        - name: Stop only the UUID-owned lab controller and scoped proxy ACL
+          ansible.builtin.command:
+            argv: ['/usr/bin/python3', '-IB', '{{ network_helper }}', recover-lab, --run-id, '{{ network_run_id }}']
+          delegate_to: node2
+          run_once: true
+          failed_when: false
+        - name: Refuse to claim launch success after any failed barrier
+          ansible.builtin.fail:
+            msg: Launch failed; inspect retained per-node state and independent recovery receipts.
+      always:
+        - name: Remove only the temporary request file
+          ansible.builtin.file:
+            path: '{{ network_request.path }}'
+            state: absent
+          when: network_request.path is defined

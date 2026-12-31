@@ -1,7 +1,7 @@
 # Bounded traffic maintenance for supervised #77 synchronization
 
-Implemented for review, **not deployed or activated**. Main baseline `03af491`
-includes #114. No synchronization/import timers or PostgreSQL writes are invoked
+Implemented for review, **not deployed or activated**. Synchronized main baseline `0fb3bee`
+includes merged #110, #114 and #117. No synchronization/import timers or PostgreSQL writes are invoked
 by this development task.
 
 ## Cause and admission contract
@@ -210,7 +210,14 @@ source files. Normal `complete` still requires the actual terminal record.
 
 After a reboot, keep traffic, relay and both schedules closed. Recover a dead
 preparer only if the above checks pass. Use `inventory ... --reboot-review` to
-publish a fresh **review-only** inventory under the matching durable lease with
+publish a fresh **review-only** inventory under the matching durable lease or
+persisted release intent. If `lease.json` was already deleted when release was
+interrupted, the previous-boot `releasing.json` is the authoritative hold. This
+works both before and after its old `admission_open` field was written; that field
+cannot authorize admission on a new boot. The fallback is restricted to explicit
+`--reboot-review`, a changed boot and the matching token. Ordinary inventory and
+a same-boot release intent cannot become a replacement pilot lease. Inventory
+publication alone never clears the intent or restarts a producer. Require
 the local sender timer/service disabled and inactive. This does not open admission
 or renew the old window. M2 must approve its exact inventory digest and reconcile
 the node0 generation and SQL state without bypassing normal import/approval rules.
@@ -251,3 +258,18 @@ preparation failures and uncertain-process refusal. Full offline suites pass:
 skips), plus31 reused admission regressions after the compatibility-marker update.
 All three Ansible playbooks, Bash and systemd syntax checks pass. Live deployment,
 reboot/recovery acceptance and pilot qualification remain separately approved work.
+
+Remaining M2 review regression: interruption after lease deletion is exercised on
+both sides of the admission-open write. The tests generate a reboot-only inventory
+with the real M2 consumer, reject ordinary/wrong-token publication, bind M2's fresh
+approval and both shutdown proofs, and verify that only explicit accepted release
+can start normal traffic. Existing evidence stays byte-identical and synchronization
+is never enabled. Latest main is synchronized while preserving both real-consumer
+CI steps and the legacy archival documentation.
+
+Latest interrupted-release validation:38 maintenance tests (including both
+real-consumer reboot recovery paths) pass. Full merged suites pass:131 lab,
+160 infrastructure (one environment skip) and241 offline M2 (ten opt-in database
+skips). All six affected Ansible playbooks, Bash/systemd syntax, both preserved
+consumer CI steps and archival receipt/reference checks pass. No live recovery,
+producer restart, deployment or scheduling change was performed by these tests.

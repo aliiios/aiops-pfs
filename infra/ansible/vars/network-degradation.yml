@@ -1,0 +1,32 @@
+{
+  "network_m3_commit": "5f0f13a7cc4a879b6a4d2caaf7ef098b748d3801",
+  "network_guard_commit": "8d84bb682e617f1791208638eaefba3824f51107",
+  "network_m3_sha256": {
+    "lab/scenarios/network/proxy.py": "f17ba11ad5718f3efb048fa0f10a3491f27414d03747303725ae723d75368518",
+    "lab/scenarios/network/control.py": "9942f3ba7367d9830b721eeb11e3157181ae0668bf919d72b645658c2d17c49b"
+  },
+  "network_guard_sha256": "155fdbd2c20ea8123b708d262b3484624bcf8ba6e28225674c34753e6ec2fc2e",
+  "network_baseline_sha256": {
+    "infra/compose.s1.yml": "6384447cc9a28b9ca10da6b51ac3eabae075bfbc920a093dc6276bc537f8e0f5",
+    "monitoring/blackbox/blackbox.yml": "bcb77812270d2cedfad06e537f48c26fd2cbdbfbe190766bbbd5d71b2efaf7b5",
+    "monitoring/prometheus/prometheus.yml": "241a6201b35ba19b8e6a890a71993dae77796562d931f7a19cdf82511f468508",
+    "monitoring/prometheus/rules/host.yml": "3551a6702891bf4e985462d3ecb02ad6c1fcc4a275fb64c36a773776a3d9cb45",
+    "monitoring/prometheus/rules/lab.yml": "b7ed22f0b2110933ad32b7b77a3ad733596fe190a5a34f05ee72171dd4fe5c57",
+    "monitoring/prometheus/rules/health.yml": "6dcebb33db1a6b8b6244cb6005696c6c04707ad3b08e69226add860439b42907",
+    "monitoring/prometheus/rules/incidents.yml": "bc8a0a3e1107d46603e521777213bdca11e94d0bced02a77d451bb10e3fcec65"
+  },
+  "network_source_ip": "10.10.1.1",
+  "network_profile": "pilot",
+  "network_profiles": {
+    "pilot": {
+      "baseline_s": 60,
+      "fault_s": 60,
+      "recovery_s": 60
+    },
+    "scientific": {
+      "baseline_s": 600,
+      "fault_s": 600,
+      "recovery_s": 600
+    }
+  }
+}

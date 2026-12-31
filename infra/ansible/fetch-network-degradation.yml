@@ -1,0 +1,51 @@
+---
+- name: Fetch immutable node receipts without starting a scenario or importing data
+  hosts: node0:node2
+  become: true
+  gather_facts: false
+  strategy: linear
+  any_errors_fatal: true
+  tasks:
+    - name: Require both nodes and a private external evidence parent
+      ansible.builtin.assert:
+        that:
+          - ansible_play_hosts_all | sort == ['node0', 'node2']
+          - network_run_id is match('^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
+          - network_handoff_dir is match('^/[^\n]+$')
+    - name: Reserve a fresh UUID on the controller before fetching
+      ansible.builtin.command:
+        argv: [/usr/bin/python3, -B, -m, infra.ansible.files.healthy_host_handoff,
+               --reserve-only, --run-dir, '{{ network_handoff_dir }}/{{ network_run_id }}']
+        chdir: '{{ playbook_dir }}/../..'
+      delegate_to: localhost
+      become: false
+      run_once: true
+      when: not ansible_check_mode
+    - name: Read immutable role completion manifest without waiting
+      ansible.builtin.slurp:
+        src: '/srv/aiops/data/network-runs/{{ network_run_id }}/role-final.json'
+      register: network_role_final
+    - name: Select role and exact manifested evidence filenames
+      ansible.builtin.set_fact:
+        network_role: '{{ "core" if inventory_hostname == "node0" else "lab" }}'
+        network_files: '{{ (network_role_final.content | b64decode | from_json).files_sha256.keys() | list + ["role-final.json"] }}'
+    - name: Refuse unsafe evidence paths
+      ansible.builtin.assert:
+        that:
+          - item is match('^[A-Za-z0-9][A-Za-z0-9_.-]+$')
+      loop: '{{ network_files }}'
+    - name: Fetch only the immutable manifested source records
+      ansible.builtin.fetch:
+        src: '/srv/aiops/data/network-runs/{{ network_run_id }}/{{ item }}'
+        dest: '{{ network_handoff_dir }}/{{ network_run_id }}/{{ network_role }}/{{ item }}'
+        flat: true
+      loop: '{{ network_files }}'
+    - name: Prepare the single local M2 completion record only after both receipts
+      ansible.builtin.command:
+        argv: [/usr/bin/python3, -B, -m, infra.ansible.files.network_handoff,
+               --run-dir, '{{ network_handoff_dir }}/{{ network_run_id }}']
+        chdir: '{{ playbook_dir }}/../..'
+      delegate_to: localhost
+      become: false
+      run_once: true
+      when: not ansible_check_mode

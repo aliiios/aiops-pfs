@@ -243,6 +243,14 @@ def inventory(token, output, reboot_review=False):
     identifier(token)
     with locked():
         lease = read(LEASE)
+        if lease is None and reboot_review:
+            # Release durably writes this intent before deleting lease.json.
+            # After reboot it is the authoritative hold, even when admission
+            # had already opened on the previous boot. Normal inventory must
+            # never use a release intent as an active pilot lease.
+            intent = read(RELEASING)
+            if intent and intent['boot'] != BOOT.read_text().strip():
+                lease = intent
         reviewing = bool(reboot_review and lease and lease['boot'] != BOOT.read_text().strip())
         if not lease or lease['token'] != token or read(CURRENT) or (not reviewing and not active(lease)):
             raise ValueError('active matching lease and completed admitted run required')

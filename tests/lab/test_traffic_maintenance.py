@@ -397,3 +397,78 @@ class Maintenance(unittest.TestCase):
         with patch.object(m,'parent_alive',return_value=False),patch.object(Path,'iterdir',denied):
             with self.assertRaises(PermissionError):m.recover_preparation(RUN)
         self.assertTrue(m.CURRENT.exists())
+
+
+    def interrupted_intent_reboot_cycle(self, fail_before_open):
+        from data.datasets.ground_truth_worker import validate_complete_run
+        def consume(path):
+            return json.loads(json.dumps(asdict(validate_complete_run(path)),default=str))
+        self.terminal();self.request()
+        original={p.name:p.read_bytes() for p in (self.runs/RUN).iterdir()}
+        if fail_before_open:
+            actual=m.atomic
+            def interrupt(path,data,*args,**kwargs):
+                if path==m.RELEASING and data.get('admission_open'):
+                    raise InterruptedError('lease removed before opening admission')
+                return actual(path,data,*args,**kwargs)
+            with patch.object(m,'atomic',side_effect=interrupt):
+                with self.assertRaises(InterruptedError):m.release(TOKEN)
+        else:
+            def interrupt(*args):
+                if args==('systemctl','start',m.SERVICE):raise InterruptedError('start acknowledgement lost')
+                return ''
+            with patch.object(m,'command',side_effect=interrupt):
+                with self.assertRaises(InterruptedError):m.release(TOKEN)
+        self.assertFalse(m.LEASE.exists());self.assertTrue(m.RELEASING.exists())
+        self.assertEqual(bool(m.read(m.RELEASING).get('admission_open')),not fail_before_open)
+        self.boot.write_text('boot-after-interrupted-release')
+        self.assertEqual(m.admit(OTHER,124),75)
+        with self.assertRaises(ValueError):m.release(TOKEN)
+        with patch.object(m,'consumer',side_effect=consume),patch.object(m,'sender_idle'), \
+             patch.object(m,'SCENARIO_LOCK',self.root/'scenario.lock'), \
+             patch.object(m.subprocess,'run',return_value=Mock(returncode=3,stdout='inactive\n')):
+            with self.assertRaises(ValueError):m.inventory(TOKEN,self.root/'ordinary.json')
+            with self.assertRaises(ValueError):m.inventory(OTHER,self.root/'foreign.json',reboot_review=True)
+            report=m.inventory(TOKEN,self.root/'reboot-review.json',reboot_review=True)
+        self.assertEqual(report['purpose'],'reboot_review_only')
+        self.assertEqual(report['runs'][RUN]['m2_record']['status'],'done')
+        self.assertEqual(report['classifications']['importable'],[RUN])
+        self.assertEqual(m.admit(OTHER,124),75)
+        proof={'token':TOKEN,'node2_boot':self.boot.read_text(),
+               'observed_utc':datetime.now(timezone.utc).isoformat(),
+               'm2_approval_ref':'M2 verified the exact interrupted-release inventory',
+               'approved_source_inventory_sha256':report['inventory_sha256'],
+               'node0_importer_timer':{'ActiveState':'inactive','UnitFileState':'disabled'},
+               'node0_importer_service':'inactive','generation':{'state':'complete','sync_id':OTHER}}
+        receipt=self.root/'m2-approved-reboot.json';m.atomic(receipt,proof)
+        with patch.object(m,'consumer',side_effect=consume),patch.object(m,'sender_idle'):
+            m.reconcile_reboot(TOKEN,receipt)
+            self.assertEqual(m.admit(OTHER,124),75)
+            self.command.reset_mock()
+            self.assertTrue(m.release(TOKEN)['released'])
+        self.assertEqual([c.args for c in self.command.call_args_list],
+                         [('systemctl','disable','--now','aiops-m2-sync.timer'),('systemctl','start',m.SERVICE)])
+        self.assertFalse(m.LEASE.exists());self.assertFalse(m.RELEASING.exists())
+        self.assertEqual(m.admit(OTHER,124),0)
+        self.assertFalse((self.runs/OTHER).exists())
+        self.assertEqual(original,{p.name:p.read_bytes() for p in (self.runs/RUN).iterdir()})
+        self.assertFalse((self.root/'ordinary.json').exists());self.assertFalse((self.root/'foreign.json').exists())
+
+    @unittest.skipUnless(importlib.util.find_spec('psycopg'),'real M2 consumer runs in Data CI')
+    def test_reboot_inventory_reconcile_restart_after_lease_deleted_before_gate_open(self):
+        self.interrupted_intent_reboot_cycle(fail_before_open=True)
+
+    @unittest.skipUnless(importlib.util.find_spec('psycopg'),'real M2 consumer runs in Data CI')
+    def test_reboot_inventory_reconcile_restart_after_lease_deleted_and_gate_open(self):
+        self.interrupted_intent_reboot_cycle(fail_before_open=False)
+
+    def test_same_boot_release_intent_cannot_replace_a_missing_pilot_lease(self):
+        self.request()
+        def interrupt(*args):
+            if args==('systemctl','start',m.SERVICE):raise InterruptedError()
+            return ''
+        with patch.object(m,'command',side_effect=interrupt):
+            with self.assertRaises(InterruptedError):m.release(TOKEN)
+        self.assertFalse(m.LEASE.exists())
+        with self.assertRaises(ValueError):m.inventory(TOKEN,self.root/'same-boot.json',reboot_review=True)
+        self.assertFalse((self.root/'same-boot.json').exists())

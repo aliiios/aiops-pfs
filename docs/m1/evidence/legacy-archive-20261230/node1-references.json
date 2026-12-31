@@ -1,0 +1,34 @@
+{
+  "utc": "2026-12-30T21:10:41.101399+00:00",
+  "datasets": {
+    "/home/rssp/.local/share/aiops/m2-datasets/cloudlab-lab-api-20261220-v1": {
+      "verified_files": 8,
+      "sha256": {
+        "manifest.json": "e8f9d0e6a09a3ef72463daff72bcd516deae4242964db1fe81b938af472ce5ac",
+        "phase_audit.csv": "bbb7eb842a65cca022b97ee8ec07f1e9b462ff10b8ad639b1a88b1b131a142b7",
+        "test/features.csv": "87295eee7446b81286cb3aa02bbe0394817d3785d0c707a31bd23b02f42ebfc8",
+        "test/ground_truth.csv": "971902a22d2614db816ade55b54ecb50445bff309844ba3f30d62a548f4c75a6",
+        "train/features.csv": "626bd8ec996028acae33afecfe9ee671c4a7dcada58c1d375bacb70d696e7fa1",
+        "train/ground_truth.csv": "a371131ef03e75dbb1fde958903fe75362f87ca4ed415dfe1081e597ed8d555b",
+        "validation/features.csv": "fd822c5aa9e84c8ad5bdc45f833ccc99747a9d7d2dbaa5fe18dfb58c28d26b72",
+        "validation/ground_truth.csv": "eb8e3be5868d64c053145bb692f7b2540eb1ae11b1ddff4015ab43e4cde956b7"
+      },
+      "uuid_references": []
+    },
+    "/home/rssp/.local/share/aiops/m2-datasets/cloudlab-lab-api-20261227-candidate-v1": {
+      "verified_files": 8,
+      "sha256": {
+        "manifest.json": "356711682ae6ac1c5bac8b56ea7ebc3be984ccacad43c1c9df2f38118f2d403d",
+        "phase_audit.csv": "ad0b88c635ec7e3ebeaa2fc2f22e054ecab8f9cab6a1b0ec0a6746a0587d5736",
+        "test/features.csv": "87295eee7446b81286cb3aa02bbe0394817d3785d0c707a31bd23b02f42ebfc8",
+        "test/ground_truth.csv": "971902a22d2614db816ade55b54ecb50445bff309844ba3f30d62a548f4c75a6",
+        "train/features.csv": "626bd8ec996028acae33afecfe9ee671c4a7dcada58c1d375bacb70d696e7fa1",
+        "train/ground_truth.csv": "a371131ef03e75dbb1fde958903fe75362f87ca4ed415dfe1081e597ed8d555b",
+        "validation/features.csv": "fd822c5aa9e84c8ad5bdc45f833ccc99747a9d7d2dbaa5fe18dfb58c28d26b72",
+        "validation/ground_truth.csv": "eb8e3be5868d64c053145bb692f7b2540eb1ae11b1ddff4015ab43e4cde956b7"
+      },
+      "uuid_references": []
+    }
+  },
+  "approvals": {}
+}
