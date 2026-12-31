@@ -1,0 +1,27 @@
+{
+  "baseline_compose_sha256": "0751c2cf207f0e107d8ac47db887836f2c75ca2a58ce6a1d9f0a83d9d4c1d7d1",
+  "live_application": "not_deployed",
+  "requirements_source": {
+    "document": "docs/m2/PLAN.md",
+    "document_sha256": "ff4053fdb1a1beb95477b60c2cd74fb61f5621cb3b45eb6bab8b7c55629eaaaa",
+    "merged_pr": 118,
+    "pdf_locally_available": false,
+    "pdf_sha256_as_recorded_by_m2": "3c0a279029f01281613082613502a2f5a28a8a605ac246c23d3a3d3f33c449a3",
+    "repository_commit": "765a94b5a21eb08ee4197e44790fea92b2102b68"
+  },
+  "services": {
+    "etl": {
+      "cpu_cores": 1,
+      "memory_bytes": 2000000000,
+      "storage_budget_bytes": 2000000000
+    },
+    "postgres": {
+      "cpu_cores": 3,
+      "memory_bytes": 8000000000,
+      "storage_budget_bytes": 40000000000
+    }
+  },
+  "storage_enforcement": "not_implemented_pending_M2_storage_decision",
+  "swap_process_limits": "No explicit swap/PIDs fields changed; Docker default swap ceiling changes with memory cap and requires M2 policy review",
+  "units": "vCPU = cores; Go treated explicitly as decimal GB (1000000000 bytes), no silent GiB conversion"
+}

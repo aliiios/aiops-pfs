@@ -1,0 +1,1095 @@
+{
+  "active_observations_or_faults": [],
+  "after": {
+    "aiops-m2-s1-etl-1": {
+      "cgroup": "/system.slice/docker-285db4fad0d03e003507e484c812df4167c518d7f739f33fe82e62660b70af30.scope",
+      "compose_files": "/srv/aiops/m2/project/data/compose.s1.yml",
+      "counters": {
+        "cpu.stat": "usage_usec 4335666015\nuser_usec 3977559980\nsystem_usec 358106034\ncore_sched.force_idle_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0",
+        "memory.current": "28639232",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0",
+        "memory.peak": "55881728",
+        "memory.stat": "anon 27652096\nfile 147456\nkernel 839680\nkernel_stack 32768\npagetables 217088\nsec_pagetables 0\npercpu 12104\nsock 0\nvmalloc 16384\nshmem 0\nzswap 0\nzswapped 0\nfile_mapped 0\nfile_dirty 0\nfile_writeback 0\nswapcached 0\nanon_thp 0\nfile_thp 0\nshmem_thp 0\ninactive_anon 0\nactive_anon 27652096\ninactive_file 147456\nactive_file 0\nunevictable 0\nslab_reclaimable 262760\nslab_unreclaimable 276848\nslab 539608\nworkingset_refault_anon 0\nworkingset_refault_file 0\nworkingset_activate_anon 0\nworkingset_activate_file 0\nworkingset_restore_anon 0\nworkingset_restore_file 0\nworkingset_nodereclaim 0\npgscan 0\npgsteal 0\npgscan_kswapd 0\npgscan_direct 0\npgscan_khugepaged 0\npgsteal_kswapd 0\npgsteal_direct 0\npgsteal_khugepaged 0\npgfault 59681094\npgmajfault 0\npgrefill 0\npgactivate 0\npgdeactivate 0\npglazyfree 0\npglazyfreed 0\nzswpin 0\nzswpout 0\nzswpwb 0\nthp_fault_alloc 0\nthp_collapse_alloc 0\nthp_swpout 0\nthp_swpout_fallback 0",
+        "memory.swap.current": "0",
+        "pids.current": "2"
+      },
+      "docker_limits": {
+        "CpuPeriod": 0,
+        "CpuQuota": 0,
+        "CpusetCpus": "",
+        "Memory": 0,
+        "MemoryReservation": 0,
+        "MemorySwap": 0,
+        "NanoCpus": 0,
+        "PidsLimit": null,
+        "StorageOpt": null
+      },
+      "health": "healthy",
+      "id": "285db4fad0d03e003507e484c812df4167c518d7f739f33fe82e62660b70af30",
+      "image": "sha256:edce9610f52c438ccec93d6599476881c56ae9fe71faca748157b2d34f28c833",
+      "limits_by_ancestor": [
+        {
+          "cpu.max": "max 100000",
+          "cpuset.cpus.effective": "0-31",
+          "memory.max": "max",
+          "memory.swap.max": "max",
+          "path": "system.slice/docker-285db4fad0d03e003507e484c812df4167c518d7f739f33fe82e62660b70af30.scope",
+          "pids.max": "154270"
+        },
+        {
+          "cpu.max": "max 100000",
+          "cpuset.cpus.effective": "0-31",
+          "memory.max": "max",
+          "memory.swap.max": "max",
+          "path": "system.slice",
+          "pids.max": "max"
+        },
+        {
+          "cpu.max": null,
+          "cpuset.cpus.effective": "0-31",
+          "memory.max": null,
+          "memory.swap.max": null,
+          "path": ".",
+          "pids.max": null
+        }
+      ],
+      "mounts": [],
+      "name": "aiops-m2-s1-etl-1",
+      "oom_killed": false,
+      "restart_count": 0,
+      "sample_monotonic": 1159286.268975965,
+      "started_at": "2026-12-27T19:29:04.37258341Z"
+    },
+    "aiops-m2-s1-postgres-1": {
+      "cgroup": "/system.slice/docker-b29edd29d205c89fffc3aa62097f9c3aff1fb512e4880353fd06d6bd52ffc9a2.scope",
+      "compose_files": "/srv/aiops/m2/project/data/compose.s1.yml",
+      "counters": {
+        "cpu.stat": "usage_usec 12693641103\nuser_usec 9737373617\nsystem_usec 2956267485\ncore_sched.force_idle_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0",
+        "memory.current": "93609984",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0",
+        "memory.peak": "130420736",
+        "memory.stat": "anon 6488064\nfile 83300352\nkernel 3792896\nkernel_stack 114688\npagetables 1126400\nsec_pagetables 0\npercpu 15368\nsock 0\nvmalloc 16384\nshmem 43311104\nzswap 0\nzswapped 0\nfile_mapped 37392384\nfile_dirty 0\nfile_writeback 0\nswapcached 0\nanon_thp 0\nfile_thp 0\nshmem_thp 0\ninactive_anon 0\nactive_anon 49799168\ninactive_file 39989248\nactive_file 0\nunevictable 0\nslab_reclaimable 1706008\nslab_unreclaimable 741032\nslab 2447040\nworkingset_refault_anon 0\nworkingset_refault_file 0\nworkingset_activate_anon 0\nworkingset_activate_file 0\nworkingset_restore_anon 0\nworkingset_restore_file 0\nworkingset_nodereclaim 0\npgscan 0\npgsteal 0\npgscan_kswapd 0\npgscan_direct 0\npgscan_khugepaged 0\npgsteal_kswapd 0\npgsteal_direct 0\npgsteal_khugepaged 0\npgfault 441545565\npgmajfault 0\npgrefill 0\npgactivate 0\npgdeactivate 0\npglazyfree 0\npglazyfreed 0\nzswpin 0\nzswpout 0\nzswpwb 0\nthp_fault_alloc 0\nthp_collapse_alloc 0\nthp_swpout 0\nthp_swpout_fallback 0",
+        "memory.swap.current": "0",
+        "pids.current": "7"
+      },
+      "docker_limits": {
+        "CpuPeriod": 0,
+        "CpuQuota": 0,
+        "CpusetCpus": "",
+        "Memory": 0,
+        "MemoryReservation": 0,
+        "MemorySwap": 0,
+        "NanoCpus": 0,
+        "PidsLimit": null,
+        "StorageOpt": null
+      },
+      "health": "healthy",
+      "id": "b29edd29d205c89fffc3aa62097f9c3aff1fb512e4880353fd06d6bd52ffc9a2",
+      "image": "sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a",
+      "limits_by_ancestor": [
+        {
+          "cpu.max": "max 100000",
+          "cpuset.cpus.effective": "0-31",
+          "memory.max": "max",
+          "memory.swap.max": "max",
+          "path": "system.slice/docker-b29edd29d205c89fffc3aa62097f9c3aff1fb512e4880353fd06d6bd52ffc9a2.scope",
+          "pids.max": "154270"
+        },
+        {
+          "cpu.max": "max 100000",
+          "cpuset.cpus.effective": "0-31",
+          "memory.max": "max",
+          "memory.swap.max": "max",
+          "path": "system.slice",
+          "pids.max": "max"
+        },
+        {
+          "cpu.max": null,
+          "cpuset.cpus.effective": "0-31",
+          "memory.max": null,
+          "memory.swap.max": null,
+          "path": ".",
+          "pids.max": null
+        }
+      ],
+      "mounts": [
+        {
+          "Destination": "/var/lib/postgresql/data",
+          "Name": "aiops-m2-s1_postgres_data",
+          "RW": true,
+          "Source": "/srv/aiops/docker/volumes/aiops-m2-s1_postgres_data/_data",
+          "Type": "volume"
+        }
+      ],
+      "name": "aiops-m2-s1-postgres-1",
+      "oom_killed": false,
+      "restart_count": 0,
+      "sample_monotonic": 1159286.231591081,
+      "started_at": "2026-12-20T20:00:12.35914393Z"
+    }
+  },
+  "allocated_bytes": {
+    "m2_backups": 1414021120,
+    "postgres_data": 89026560
+  },
+  "before": {
+    "aiops-m2-s1-etl-1": {
+      "cgroup": "/system.slice/docker-285db4fad0d03e003507e484c812df4167c518d7f739f33fe82e62660b70af30.scope",
+      "compose_files": "/srv/aiops/m2/project/data/compose.s1.yml",
+      "counters": {
+        "cpu.stat": "usage_usec 4335663438\nuser_usec 3977558535\nsystem_usec 358104902\ncore_sched.force_idle_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0",
+        "memory.current": "28639232",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0",
+        "memory.peak": "55881728",
+        "memory.stat": "anon 27652096\nfile 147456\nkernel 839680\nkernel_stack 32768\npagetables 217088\nsec_pagetables 0\npercpu 12104\nsock 0\nvmalloc 16384\nshmem 0\nzswap 0\nzswapped 0\nfile_mapped 0\nfile_dirty 0\nfile_writeback 0\nswapcached 0\nanon_thp 0\nfile_thp 0\nshmem_thp 0\ninactive_anon 0\nactive_anon 27652096\ninactive_file 147456\nactive_file 0\nunevictable 0\nslab_reclaimable 262760\nslab_unreclaimable 276848\nslab 539608\nworkingset_refault_anon 0\nworkingset_refault_file 0\nworkingset_activate_anon 0\nworkingset_activate_file 0\nworkingset_restore_anon 0\nworkingset_restore_file 0\nworkingset_nodereclaim 0\npgscan 0\npgsteal 0\npgscan_kswapd 0\npgscan_direct 0\npgscan_khugepaged 0\npgsteal_kswapd 0\npgsteal_direct 0\npgsteal_khugepaged 0\npgfault 59681093\npgmajfault 0\npgrefill 0\npgactivate 0\npgdeactivate 0\npglazyfree 0\npglazyfreed 0\nzswpin 0\nzswpout 0\nzswpwb 0\nthp_fault_alloc 0\nthp_collapse_alloc 0\nthp_swpout 0\nthp_swpout_fallback 0",
+        "memory.swap.current": "0",
+        "pids.current": "2"
+      },
+      "docker_limits": {
+        "CpuPeriod": 0,
+        "CpuQuota": 0,
+        "CpusetCpus": "",
+        "Memory": 0,
+        "MemoryReservation": 0,
+        "MemorySwap": 0,
+        "NanoCpus": 0,
+        "PidsLimit": null,
+        "StorageOpt": null
+      },
+      "health": "healthy",
+      "id": "285db4fad0d03e003507e484c812df4167c518d7f739f33fe82e62660b70af30",
+      "image": "sha256:edce9610f52c438ccec93d6599476881c56ae9fe71faca748157b2d34f28c833",
+      "limits_by_ancestor": [
+        {
+          "cpu.max": "max 100000",
+          "cpuset.cpus.effective": "0-31",
+          "memory.max": "max",
+          "memory.swap.max": "max",
+          "path": "system.slice/docker-285db4fad0d03e003507e484c812df4167c518d7f739f33fe82e62660b70af30.scope",
+          "pids.max": "154270"
+        },
+        {
+          "cpu.max": "max 100000",
+          "cpuset.cpus.effective": "0-31",
+          "memory.max": "max",
+          "memory.swap.max": "max",
+          "path": "system.slice",
+          "pids.max": "max"
+        },
+        {
+          "cpu.max": null,
+          "cpuset.cpus.effective": "0-31",
+          "memory.max": null,
+          "memory.swap.max": null,
+          "path": ".",
+          "pids.max": null
+        }
+      ],
+      "mounts": [],
+      "name": "aiops-m2-s1-etl-1",
+      "oom_killed": false,
+      "restart_count": 0,
+      "sample_monotonic": 1159276.189669442,
+      "started_at": "2026-12-27T19:29:04.37258341Z"
+    },
+    "aiops-m2-s1-postgres-1": {
+      "cgroup": "/system.slice/docker-b29edd29d205c89fffc3aa62097f9c3aff1fb512e4880353fd06d6bd52ffc9a2.scope",
+      "compose_files": "/srv/aiops/m2/project/data/compose.s1.yml",
+      "counters": {
+        "cpu.stat": "usage_usec 12693491845\nuser_usec 9737262912\nsystem_usec 2956228932\ncore_sched.force_idle_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0",
+        "memory.current": "93597696",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0",
+        "memory.peak": "130420736",
+        "memory.stat": "anon 6488064\nfile 83300352\nkernel 3801088\nkernel_stack 114688\npagetables 1126400\nsec_pagetables 0\npercpu 15368\nsock 0\nvmalloc 16384\nshmem 43311104\nzswap 0\nzswapped 0\nfile_mapped 37392384\nfile_dirty 0\nfile_writeback 0\nswapcached 0\nanon_thp 0\nfile_thp 0\nshmem_thp 0\ninactive_anon 0\nactive_anon 49770496\ninactive_file 39989248\nactive_file 0\nunevictable 0\nslab_reclaimable 1706008\nslab_unreclaimable 741032\nslab 2447040\nworkingset_refault_anon 0\nworkingset_refault_file 0\nworkingset_activate_anon 0\nworkingset_activate_file 0\nworkingset_restore_anon 0\nworkingset_restore_file 0\nworkingset_nodereclaim 0\npgscan 0\npgsteal 0\npgscan_kswapd 0\npgscan_direct 0\npgscan_khugepaged 0\npgsteal_kswapd 0\npgsteal_direct 0\npgsteal_khugepaged 0\npgfault 441539567\npgmajfault 0\npgrefill 0\npgactivate 0\npgdeactivate 0\npglazyfree 0\npglazyfreed 0\nzswpin 0\nzswpout 0\nzswpwb 0\nthp_fault_alloc 0\nthp_collapse_alloc 0\nthp_swpout 0\nthp_swpout_fallback 0",
+        "memory.swap.current": "0",
+        "pids.current": "7"
+      },
+      "docker_limits": {
+        "CpuPeriod": 0,
+        "CpuQuota": 0,
+        "CpusetCpus": "",
+        "Memory": 0,
+        "MemoryReservation": 0,
+        "MemorySwap": 0,
+        "NanoCpus": 0,
+        "PidsLimit": null,
+        "StorageOpt": null
+      },
+      "health": "healthy",
+      "id": "b29edd29d205c89fffc3aa62097f9c3aff1fb512e4880353fd06d6bd52ffc9a2",
+      "image": "sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a",
+      "limits_by_ancestor": [
+        {
+          "cpu.max": "max 100000",
+          "cpuset.cpus.effective": "0-31",
+          "memory.max": "max",
+          "memory.swap.max": "max",
+          "path": "system.slice/docker-b29edd29d205c89fffc3aa62097f9c3aff1fb512e4880353fd06d6bd52ffc9a2.scope",
+          "pids.max": "154270"
+        },
+        {
+          "cpu.max": "max 100000",
+          "cpuset.cpus.effective": "0-31",
+          "memory.max": "max",
+          "memory.swap.max": "max",
+          "path": "system.slice",
+          "pids.max": "max"
+        },
+        {
+          "cpu.max": null,
+          "cpuset.cpus.effective": "0-31",
+          "memory.max": null,
+          "memory.swap.max": null,
+          "path": ".",
+          "pids.max": null
+        }
+      ],
+      "mounts": [
+        {
+          "Destination": "/var/lib/postgresql/data",
+          "Name": "aiops-m2-s1_postgres_data",
+          "RW": true,
+          "Source": "/srv/aiops/docker/volumes/aiops-m2-s1_postgres_data/_data",
+          "Type": "volume"
+        }
+      ],
+      "name": "aiops-m2-s1-postgres-1",
+      "oom_killed": false,
+      "restart_count": 0,
+      "sample_monotonic": 1159276.154336386,
+      "started_at": "2026-12-20T20:00:12.35914393Z"
+    }
+  },
+  "deployed_compose_sha256": "7cdbdd21ca154a6eb751ba76132fa90965a4bdfbb2cb54c00724edffda038ed7",
+  "docker": {
+    "CgroupVersion": "2",
+    "DockerRootDir": "/srv/aiops/docker",
+    "Driver": "overlayfs",
+    "DriverStatus": [
+      [
+        "driver-type",
+        "io.containerd.snapshotter.v1"
+      ]
+    ],
+    "MemTotal": 134883995648,
+    "NCPU": 32
+  },
+  "end_utc": "2026-12-31T17:05:07.061846+00:00",
+  "filesystems": {
+    "docker_root": {
+      "available_bytes": 439969501184,
+      "available_inodes": 29232533,
+      "mount": {
+        "fstype": "ext4",
+        "options": "rw,relatime",
+        "source": "/dev/sdc1",
+        "target": "/srv/aiops"
+      },
+      "path": "/srv/aiops/docker",
+      "total_bytes": 471415693312,
+      "used_bytes": 7424315392
+    },
+    "postgres_volume": {
+      "available_bytes": 439969501184,
+      "available_inodes": 29232533,
+      "mount": {
+        "fstype": "ext4",
+        "options": "rw,relatime",
+        "source": "/dev/sdc1",
+        "target": "/srv/aiops"
+      },
+      "path": "/srv/aiops/docker/volumes/aiops-m2-s1_postgres_data/_data",
+      "total_bytes": 471415693312,
+      "used_bytes": 7424315392
+    },
+    "srv_aiops": {
+      "available_bytes": 439969501184,
+      "available_inodes": 29232533,
+      "mount": {
+        "fstype": "ext4",
+        "options": "rw,relatime",
+        "source": "/dev/sdc1",
+        "target": "/srv/aiops"
+      },
+      "path": "/srv/aiops",
+      "total_bytes": 471415693312,
+      "used_bytes": 7424315392
+    }
+  },
+  "host": "node0",
+  "host_meminfo_bytes": {
+    "MemAvailable": 131679182848,
+    "MemTotal": 134883995648,
+    "SwapFree": 8586936320,
+    "SwapTotal": 8589930496
+  },
+  "identity_unchanged": true,
+  "logical_cpus": 32,
+  "monitoring_targets": [
+    {
+      "health": "up",
+      "job": "aiops-api",
+      "target_id": "s1.aiops-api"
+    },
+    {
+      "health": "up",
+      "job": "app",
+      "target_id": "s3.lab-api"
+    },
+    {
+      "health": "up",
+      "job": "blackbox",
+      "target_id": "s1.prometheus"
+    },
+    {
+      "health": "up",
+      "job": "blackbox",
+      "target_id": "s3.lab-api"
+    },
+    {
+      "health": "up",
+      "job": "cadvisor",
+      "target_id": null
+    },
+    {
+      "health": "up",
+      "job": "cadvisor",
+      "target_id": null
+    },
+    {
+      "health": "up",
+      "job": "cadvisor",
+      "target_id": null
+    },
+    {
+      "health": "up",
+      "job": "etl",
+      "target_id": "s1.etl"
+    },
+    {
+      "health": "up",
+      "job": "node",
+      "target_id": "s2.host"
+    },
+    {
+      "health": "up",
+      "job": "node",
+      "target_id": "s3.host"
+    },
+    {
+      "health": "up",
+      "job": "node",
+      "target_id": "s1.host"
+    },
+    {
+      "health": "up",
+      "job": "prometheus",
+      "target_id": null
+    }
+  ],
+  "observed": {
+    "aiops-m2-s1-etl-1": {
+      "cpu_cores": 0.00025567235147560716,
+      "interval_s": 10.079306523082778,
+      "memory_current_bytes": 28639232,
+      "pids_current": 2,
+      "working_set_bytes": 28491776
+    },
+    "aiops-m2-s1-postgres-1": {
+      "cpu_cores": 0.0148113751726737,
+      "interval_s": 10.077254695119336,
+      "memory_current_bytes": 93609984,
+      "pids_current": 7,
+      "working_set_bytes": 53620736
+    }
+  },
+  "prometheus": {
+    "aiops-m2-s1-etl-1": {
+      "container_cpu_usage_seconds_total": {
+        "current": {
+          "eval_time": 1798736706.8683617,
+          "query": "container_cpu_usage_seconds_total{job=\"cadvisor\",hostname=\"node0\",name=\"aiops-m2-s1-etl-1\"}",
+          "result": [
+            {
+              "metric": {
+                "__name__": "container_cpu_usage_seconds_total",
+                "container_label_com_docker_compose_project": "aiops-m2-s1",
+                "container_label_com_docker_compose_service": "etl",
+                "cpu": "total",
+                "env": "stable",
+                "host_id": "s1",
+                "hostname": "node0",
+                "id": "/system.slice/docker-285db4fad0d03e003507e484c812df4167c518d7f739f33fe82e62660b70af30.scope",
+                "image": "aiops-etl:s1",
+                "instance": "10.10.1.1:8080",
+                "job": "cadvisor",
+                "name": "aiops-m2-s1-etl-1"
+              },
+              "value": [
+                1798736706.868,
+                "4335.660486"
+              ]
+            }
+          ],
+          "result_type": "vector"
+        },
+        "peak_24h": {
+          "eval_time": 1798736706.8683617,
+          "query": "max_over_time((rate(container_cpu_usage_seconds_total{container_label_com_docker_compose_project=\"aiops-m2-s1\",container_label_com_docker_compose_service=\"etl\",cpu=\"total\",env=\"stable\",host_id=\"s1\",hostname=\"node0\",id=\"/system.slice/docker-285db4fad0d03e003507e484c812df4167c518d7f739f33fe82e62660b70af30.scope\",image=\"aiops-etl:s1\",instance=\"10.10.1.1:8080\",job=\"cadvisor\",name=\"aiops-m2-s1-etl-1\"}[1m]))[24h:1m])",
+          "result": [
+            {
+              "metric": {
+                "container_label_com_docker_compose_project": "aiops-m2-s1",
+                "container_label_com_docker_compose_service": "etl",
+                "cpu": "total",
+                "env": "stable",
+                "host_id": "s1",
+                "hostname": "node0",
+                "id": "/system.slice/docker-285db4fad0d03e003507e484c812df4167c518d7f739f33fe82e62660b70af30.scope",
+                "image": "aiops-etl:s1",
+                "instance": "10.10.1.1:8080",
+                "job": "cadvisor",
+                "name": "aiops-m2-s1-etl-1"
+              },
+              "value": [
+                1798736706.868,
+                "0.04192440995512837"
+              ]
+            }
+          ],
+          "result_type": "vector"
+        },
+        "raw_sample_count_24h": {
+          "eval_time": 1798736706.8683617,
+          "query": "count_over_time(container_cpu_usage_seconds_total{container_label_com_docker_compose_project=\"aiops-m2-s1\",container_label_com_docker_compose_service=\"etl\",cpu=\"total\",env=\"stable\",host_id=\"s1\",hostname=\"node0\",id=\"/system.slice/docker-285db4fad0d03e003507e484c812df4167c518d7f739f33fe82e62660b70af30.scope\",image=\"aiops-etl:s1\",instance=\"10.10.1.1:8080\",job=\"cadvisor\",name=\"aiops-m2-s1-etl-1\"}[24h])",
+          "result": [
+            {
+              "metric": {
+                "container_label_com_docker_compose_project": "aiops-m2-s1",
+                "container_label_com_docker_compose_service": "etl",
+                "cpu": "total",
+                "env": "stable",
+                "host_id": "s1",
+                "hostname": "node0",
+                "id": "/system.slice/docker-285db4fad0d03e003507e484c812df4167c518d7f739f33fe82e62660b70af30.scope",
+                "image": "aiops-etl:s1",
+                "instance": "10.10.1.1:8080",
+                "job": "cadvisor",
+                "name": "aiops-m2-s1-etl-1"
+              },
+              "value": [
+                1798736706.868,
+                "3819"
+              ]
+            }
+          ],
+          "result_type": "vector"
+        }
+      },
+      "container_memory_usage_bytes": {
+        "current": {
+          "eval_time": 1798736706.8683617,
+          "query": "container_memory_usage_bytes{job=\"cadvisor\",hostname=\"node0\",name=\"aiops-m2-s1-etl-1\"}",
+          "result": [
+            {
+              "metric": {
+                "__name__": "container_memory_usage_bytes",
+                "container_label_com_docker_compose_project": "aiops-m2-s1",
+                "container_label_com_docker_compose_service": "etl",
+                "env": "stable",
+                "host_id": "s1",
+                "hostname": "node0",
+                "id": "/system.slice/docker-285db4fad0d03e003507e484c812df4167c518d7f739f33fe82e62660b70af30.scope",
+                "image": "aiops-etl:s1",
+                "instance": "10.10.1.1:8080",
+                "job": "cadvisor",
+                "name": "aiops-m2-s1-etl-1"
+              },
+              "value": [
+                1798736706.868,
+                "28827648"
+              ]
+            }
+          ],
+          "result_type": "vector"
+        },
+        "peak_24h": {
+          "eval_time": 1798736706.8683617,
+          "query": "max_over_time(container_memory_usage_bytes{container_label_com_docker_compose_project=\"aiops-m2-s1\",container_label_com_docker_compose_service=\"etl\",env=\"stable\",host_id=\"s1\",hostname=\"node0\",id=\"/system.slice/docker-285db4fad0d03e003507e484c812df4167c518d7f739f33fe82e62660b70af30.scope\",image=\"aiops-etl:s1\",instance=\"10.10.1.1:8080\",job=\"cadvisor\",name=\"aiops-m2-s1-etl-1\"}[24h])",
+          "result": [
+            {
+              "metric": {
+                "container_label_com_docker_compose_project": "aiops-m2-s1",
+                "container_label_com_docker_compose_service": "etl",
+                "env": "stable",
+                "host_id": "s1",
+                "hostname": "node0",
+                "id": "/system.slice/docker-285db4fad0d03e003507e484c812df4167c518d7f739f33fe82e62660b70af30.scope",
+                "image": "aiops-etl:s1",
+                "instance": "10.10.1.1:8080",
+                "job": "cadvisor",
+                "name": "aiops-m2-s1-etl-1"
+              },
+              "value": [
+                1798736706.868,
+                "43008000"
+              ]
+            }
+          ],
+          "result_type": "vector"
+        },
+        "raw_sample_count_24h": {
+          "eval_time": 1798736706.8683617,
+          "query": "count_over_time(container_memory_usage_bytes{container_label_com_docker_compose_project=\"aiops-m2-s1\",container_label_com_docker_compose_service=\"etl\",env=\"stable\",host_id=\"s1\",hostname=\"node0\",id=\"/system.slice/docker-285db4fad0d03e003507e484c812df4167c518d7f739f33fe82e62660b70af30.scope\",image=\"aiops-etl:s1\",instance=\"10.10.1.1:8080\",job=\"cadvisor\",name=\"aiops-m2-s1-etl-1\"}[24h])",
+          "result": [
+            {
+              "metric": {
+                "container_label_com_docker_compose_project": "aiops-m2-s1",
+                "container_label_com_docker_compose_service": "etl",
+                "env": "stable",
+                "host_id": "s1",
+                "hostname": "node0",
+                "id": "/system.slice/docker-285db4fad0d03e003507e484c812df4167c518d7f739f33fe82e62660b70af30.scope",
+                "image": "aiops-etl:s1",
+                "instance": "10.10.1.1:8080",
+                "job": "cadvisor",
+                "name": "aiops-m2-s1-etl-1"
+              },
+              "value": [
+                1798736706.868,
+                "3819"
+              ]
+            }
+          ],
+          "result_type": "vector"
+        }
+      },
+      "container_memory_working_set_bytes": {
+        "current": {
+          "eval_time": 1798736706.8683617,
+          "query": "container_memory_working_set_bytes{job=\"cadvisor\",hostname=\"node0\",name=\"aiops-m2-s1-etl-1\"}",
+          "result": [
+            {
+              "metric": {
+                "__name__": "container_memory_working_set_bytes",
+                "container_label_com_docker_compose_project": "aiops-m2-s1",
+                "container_label_com_docker_compose_service": "etl",
+                "env": "stable",
+                "host_id": "s1",
+                "hostname": "node0",
+                "id": "/system.slice/docker-285db4fad0d03e003507e484c812df4167c518d7f739f33fe82e62660b70af30.scope",
+                "image": "aiops-etl:s1",
+                "instance": "10.10.1.1:8080",
+                "job": "cadvisor",
+                "name": "aiops-m2-s1-etl-1"
+              },
+              "value": [
+                1798736706.868,
+                "28680192"
+              ]
+            }
+          ],
+          "result_type": "vector"
+        },
+        "peak_24h": {
+          "eval_time": 1798736706.8683617,
+          "query": "max_over_time(container_memory_working_set_bytes{container_label_com_docker_compose_project=\"aiops-m2-s1\",container_label_com_docker_compose_service=\"etl\",env=\"stable\",host_id=\"s1\",hostname=\"node0\",id=\"/system.slice/docker-285db4fad0d03e003507e484c812df4167c518d7f739f33fe82e62660b70af30.scope\",image=\"aiops-etl:s1\",instance=\"10.10.1.1:8080\",job=\"cadvisor\",name=\"aiops-m2-s1-etl-1\"}[24h])",
+          "result": [
+            {
+              "metric": {
+                "container_label_com_docker_compose_project": "aiops-m2-s1",
+                "container_label_com_docker_compose_service": "etl",
+                "env": "stable",
+                "host_id": "s1",
+                "hostname": "node0",
+                "id": "/system.slice/docker-285db4fad0d03e003507e484c812df4167c518d7f739f33fe82e62660b70af30.scope",
+                "image": "aiops-etl:s1",
+                "instance": "10.10.1.1:8080",
+                "job": "cadvisor",
+                "name": "aiops-m2-s1-etl-1"
+              },
+              "value": [
+                1798736706.868,
+                "42860544"
+              ]
+            }
+          ],
+          "result_type": "vector"
+        },
+        "raw_sample_count_24h": {
+          "eval_time": 1798736706.8683617,
+          "query": "count_over_time(container_memory_working_set_bytes{container_label_com_docker_compose_project=\"aiops-m2-s1\",container_label_com_docker_compose_service=\"etl\",env=\"stable\",host_id=\"s1\",hostname=\"node0\",id=\"/system.slice/docker-285db4fad0d03e003507e484c812df4167c518d7f739f33fe82e62660b70af30.scope\",image=\"aiops-etl:s1\",instance=\"10.10.1.1:8080\",job=\"cadvisor\",name=\"aiops-m2-s1-etl-1\"}[24h])",
+          "result": [
+            {
+              "metric": {
+                "container_label_com_docker_compose_project": "aiops-m2-s1",
+                "container_label_com_docker_compose_service": "etl",
+                "env": "stable",
+                "host_id": "s1",
+                "hostname": "node0",
+                "id": "/system.slice/docker-285db4fad0d03e003507e484c812df4167c518d7f739f33fe82e62660b70af30.scope",
+                "image": "aiops-etl:s1",
+                "instance": "10.10.1.1:8080",
+                "job": "cadvisor",
+                "name": "aiops-m2-s1-etl-1"
+              },
+              "value": [
+                1798736706.868,
+                "3819"
+              ]
+            }
+          ],
+          "result_type": "vector"
+        }
+      }
+    },
+    "aiops-m2-s1-postgres-1": {
+      "container_cpu_usage_seconds_total": {
+        "current": {
+          "eval_time": 1798736706.8683617,
+          "query": "container_cpu_usage_seconds_total{job=\"cadvisor\",hostname=\"node0\",name=\"aiops-m2-s1-postgres-1\"}",
+          "result": [
+            {
+              "metric": {
+                "__name__": "container_cpu_usage_seconds_total",
+                "container_label_com_docker_compose_project": "aiops-m2-s1",
+                "container_label_com_docker_compose_service": "postgres",
+                "cpu": "total",
+                "env": "stable",
+                "host_id": "s1",
+                "hostname": "node0",
+                "id": "/system.slice/docker-b29edd29d205c89fffc3aa62097f9c3aff1fb512e4880353fd06d6bd52ffc9a2.scope",
+                "image": "postgres:17",
+                "instance": "10.10.1.1:8080",
+                "job": "cadvisor",
+                "name": "aiops-m2-s1-postgres-1"
+              },
+              "value": [
+                1798736706.868,
+                "12693.358646"
+              ]
+            }
+          ],
+          "result_type": "vector"
+        },
+        "peak_24h": {
+          "eval_time": 1798736706.8683617,
+          "query": "max_over_time((rate(container_cpu_usage_seconds_total{container_label_com_docker_compose_project=\"aiops-m2-s1\",container_label_com_docker_compose_service=\"postgres\",cpu=\"total\",env=\"stable\",host_id=\"s1\",hostname=\"node0\",id=\"/system.slice/docker-b29edd29d205c89fffc3aa62097f9c3aff1fb512e4880353fd06d6bd52ffc9a2.scope\",image=\"postgres:17\",instance=\"10.10.1.1:8080\",job=\"cadvisor\",name=\"aiops-m2-s1-postgres-1\"}[1m]))[24h:1m])",
+          "result": [
+            {
+              "metric": {
+                "container_label_com_docker_compose_project": "aiops-m2-s1",
+                "container_label_com_docker_compose_service": "postgres",
+                "cpu": "total",
+                "env": "stable",
+                "host_id": "s1",
+                "hostname": "node0",
+                "id": "/system.slice/docker-b29edd29d205c89fffc3aa62097f9c3aff1fb512e4880353fd06d6bd52ffc9a2.scope",
+                "image": "postgres:17",
+                "instance": "10.10.1.1:8080",
+                "job": "cadvisor",
+                "name": "aiops-m2-s1-postgres-1"
+              },
+              "value": [
+                1798736706.868,
+                "0.035528264409557093"
+              ]
+            }
+          ],
+          "result_type": "vector"
+        },
+        "raw_sample_count_24h": {
+          "eval_time": 1798736706.8683617,
+          "query": "count_over_time(container_cpu_usage_seconds_total{container_label_com_docker_compose_project=\"aiops-m2-s1\",container_label_com_docker_compose_service=\"postgres\",cpu=\"total\",env=\"stable\",host_id=\"s1\",hostname=\"node0\",id=\"/system.slice/docker-b29edd29d205c89fffc3aa62097f9c3aff1fb512e4880353fd06d6bd52ffc9a2.scope\",image=\"postgres:17\",instance=\"10.10.1.1:8080\",job=\"cadvisor\",name=\"aiops-m2-s1-postgres-1\"}[24h])",
+          "result": [
+            {
+              "metric": {
+                "container_label_com_docker_compose_project": "aiops-m2-s1",
+                "container_label_com_docker_compose_service": "postgres",
+                "cpu": "total",
+                "env": "stable",
+                "host_id": "s1",
+                "hostname": "node0",
+                "id": "/system.slice/docker-b29edd29d205c89fffc3aa62097f9c3aff1fb512e4880353fd06d6bd52ffc9a2.scope",
+                "image": "postgres:17",
+                "instance": "10.10.1.1:8080",
+                "job": "cadvisor",
+                "name": "aiops-m2-s1-postgres-1"
+              },
+              "value": [
+                1798736706.868,
+                "3859"
+              ]
+            }
+          ],
+          "result_type": "vector"
+        }
+      },
+      "container_memory_usage_bytes": {
+        "current": {
+          "eval_time": 1798736706.8683617,
+          "query": "container_memory_usage_bytes{job=\"cadvisor\",hostname=\"node0\",name=\"aiops-m2-s1-postgres-1\"}",
+          "result": [
+            {
+              "metric": {
+                "__name__": "container_memory_usage_bytes",
+                "container_label_com_docker_compose_project": "aiops-m2-s1",
+                "container_label_com_docker_compose_service": "postgres",
+                "env": "stable",
+                "host_id": "s1",
+                "hostname": "node0",
+                "id": "/system.slice/docker-b29edd29d205c89fffc3aa62097f9c3aff1fb512e4880353fd06d6bd52ffc9a2.scope",
+                "image": "postgres:17",
+                "instance": "10.10.1.1:8080",
+                "job": "cadvisor",
+                "name": "aiops-m2-s1-postgres-1"
+              },
+              "value": [
+                1798736706.868,
+                "94425088"
+              ]
+            }
+          ],
+          "result_type": "vector"
+        },
+        "peak_24h": {
+          "eval_time": 1798736706.8683617,
+          "query": "max_over_time(container_memory_usage_bytes{container_label_com_docker_compose_project=\"aiops-m2-s1\",container_label_com_docker_compose_service=\"postgres\",env=\"stable\",host_id=\"s1\",hostname=\"node0\",id=\"/system.slice/docker-b29edd29d205c89fffc3aa62097f9c3aff1fb512e4880353fd06d6bd52ffc9a2.scope\",image=\"postgres:17\",instance=\"10.10.1.1:8080\",job=\"cadvisor\",name=\"aiops-m2-s1-postgres-1\"}[24h])",
+          "result": [
+            {
+              "metric": {
+                "container_label_com_docker_compose_project": "aiops-m2-s1",
+                "container_label_com_docker_compose_service": "postgres",
+                "env": "stable",
+                "host_id": "s1",
+                "hostname": "node0",
+                "id": "/system.slice/docker-b29edd29d205c89fffc3aa62097f9c3aff1fb512e4880353fd06d6bd52ffc9a2.scope",
+                "image": "postgres:17",
+                "instance": "10.10.1.1:8080",
+                "job": "cadvisor",
+                "name": "aiops-m2-s1-postgres-1"
+              },
+              "value": [
+                1798736706.868,
+                "104570880"
+              ]
+            }
+          ],
+          "result_type": "vector"
+        },
+        "raw_sample_count_24h": {
+          "eval_time": 1798736706.8683617,
+          "query": "count_over_time(container_memory_usage_bytes{container_label_com_docker_compose_project=\"aiops-m2-s1\",container_label_com_docker_compose_service=\"postgres\",env=\"stable\",host_id=\"s1\",hostname=\"node0\",id=\"/system.slice/docker-b29edd29d205c89fffc3aa62097f9c3aff1fb512e4880353fd06d6bd52ffc9a2.scope\",image=\"postgres:17\",instance=\"10.10.1.1:8080\",job=\"cadvisor\",name=\"aiops-m2-s1-postgres-1\"}[24h])",
+          "result": [
+            {
+              "metric": {
+                "container_label_com_docker_compose_project": "aiops-m2-s1",
+                "container_label_com_docker_compose_service": "postgres",
+                "env": "stable",
+                "host_id": "s1",
+                "hostname": "node0",
+                "id": "/system.slice/docker-b29edd29d205c89fffc3aa62097f9c3aff1fb512e4880353fd06d6bd52ffc9a2.scope",
+                "image": "postgres:17",
+                "instance": "10.10.1.1:8080",
+                "job": "cadvisor",
+                "name": "aiops-m2-s1-postgres-1"
+              },
+              "value": [
+                1798736706.868,
+                "3859"
+              ]
+            }
+          ],
+          "result_type": "vector"
+        }
+      },
+      "container_memory_working_set_bytes": {
+        "current": {
+          "eval_time": 1798736706.8683617,
+          "query": "container_memory_working_set_bytes{job=\"cadvisor\",hostname=\"node0\",name=\"aiops-m2-s1-postgres-1\"}",
+          "result": [
+            {
+              "metric": {
+                "__name__": "container_memory_working_set_bytes",
+                "container_label_com_docker_compose_project": "aiops-m2-s1",
+                "container_label_com_docker_compose_service": "postgres",
+                "env": "stable",
+                "host_id": "s1",
+                "hostname": "node0",
+                "id": "/system.slice/docker-b29edd29d205c89fffc3aa62097f9c3aff1fb512e4880353fd06d6bd52ffc9a2.scope",
+                "image": "postgres:17",
+                "instance": "10.10.1.1:8080",
+                "job": "cadvisor",
+                "name": "aiops-m2-s1-postgres-1"
+              },
+              "value": [
+                1798736706.868,
+                "54435840"
+              ]
+            }
+          ],
+          "result_type": "vector"
+        },
+        "peak_24h": {
+          "eval_time": 1798736706.8683617,
+          "query": "max_over_time(container_memory_working_set_bytes{container_label_com_docker_compose_project=\"aiops-m2-s1\",container_label_com_docker_compose_service=\"postgres\",env=\"stable\",host_id=\"s1\",hostname=\"node0\",id=\"/system.slice/docker-b29edd29d205c89fffc3aa62097f9c3aff1fb512e4880353fd06d6bd52ffc9a2.scope\",image=\"postgres:17\",instance=\"10.10.1.1:8080\",job=\"cadvisor\",name=\"aiops-m2-s1-postgres-1\"}[24h])",
+          "result": [
+            {
+              "metric": {
+                "container_label_com_docker_compose_project": "aiops-m2-s1",
+                "container_label_com_docker_compose_service": "postgres",
+                "env": "stable",
+                "host_id": "s1",
+                "hostname": "node0",
+                "id": "/system.slice/docker-b29edd29d205c89fffc3aa62097f9c3aff1fb512e4880353fd06d6bd52ffc9a2.scope",
+                "image": "postgres:17",
+                "instance": "10.10.1.1:8080",
+                "job": "cadvisor",
+                "name": "aiops-m2-s1-postgres-1"
+              },
+              "value": [
+                1798736706.868,
+                "65667072"
+              ]
+            }
+          ],
+          "result_type": "vector"
+        },
+        "raw_sample_count_24h": {
+          "eval_time": 1798736706.8683617,
+          "query": "count_over_time(container_memory_working_set_bytes{container_label_com_docker_compose_project=\"aiops-m2-s1\",container_label_com_docker_compose_service=\"postgres\",env=\"stable\",host_id=\"s1\",hostname=\"node0\",id=\"/system.slice/docker-b29edd29d205c89fffc3aa62097f9c3aff1fb512e4880353fd06d6bd52ffc9a2.scope\",image=\"postgres:17\",instance=\"10.10.1.1:8080\",job=\"cadvisor\",name=\"aiops-m2-s1-postgres-1\"}[24h])",
+          "result": [
+            {
+              "metric": {
+                "container_label_com_docker_compose_project": "aiops-m2-s1",
+                "container_label_com_docker_compose_service": "postgres",
+                "env": "stable",
+                "host_id": "s1",
+                "hostname": "node0",
+                "id": "/system.slice/docker-b29edd29d205c89fffc3aa62097f9c3aff1fb512e4880353fd06d6bd52ffc9a2.scope",
+                "image": "postgres:17",
+                "instance": "10.10.1.1:8080",
+                "job": "cadvisor",
+                "name": "aiops-m2-s1-postgres-1"
+              },
+              "value": [
+                1798736706.868,
+                "3859"
+              ]
+            }
+          ],
+          "result_type": "vector"
+        }
+      }
+    },
+    "aiops_etl_cycle_duration_last_seconds": {
+      "eval_time": 1798736706.8683617,
+      "query": "aiops_etl_cycle_duration_last_seconds",
+      "result": [
+        {
+          "metric": {
+            "__name__": "aiops_etl_cycle_duration_last_seconds",
+            "env": "stable",
+            "host_id": "s1",
+            "hostname": "node0",
+            "instance": "etl:9108",
+            "job": "etl",
+            "kind": "container",
+            "service_id": "etl",
+            "target_id": "s1.etl"
+          },
+          "value": [
+            1798736706.868,
+            "0.07222938537597656"
+          ]
+        }
+      ],
+      "result_type": "vector"
+    },
+    "aiops_etl_ingestion_lag_seconds": {
+      "eval_time": 1798736706.8683617,
+      "query": "aiops_etl_ingestion_lag_seconds",
+      "result": [
+        {
+          "metric": {
+            "__name__": "aiops_etl_ingestion_lag_seconds",
+            "env": "stable",
+            "host_id": "s1",
+            "hostname": "node0",
+            "instance": "etl:9108",
+            "job": "etl",
+            "kind": "container",
+            "service_id": "etl",
+            "target_id": "s1.etl"
+          },
+          "value": [
+            1798736706.868,
+            "0"
+          ]
+        }
+      ],
+      "result_type": "vector"
+    },
+    "aiops_etl_last_successful_cycle_timestamp_seconds": {
+      "eval_time": 1798736706.8683617,
+      "query": "aiops_etl_last_successful_cycle_timestamp_seconds",
+      "result": [
+        {
+          "metric": {
+            "__name__": "aiops_etl_last_successful_cycle_timestamp_seconds",
+            "env": "stable",
+            "host_id": "s1",
+            "hostname": "node0",
+            "instance": "etl:9108",
+            "job": "etl",
+            "kind": "container",
+            "service_id": "etl",
+            "target_id": "s1.etl"
+          },
+          "value": [
+            1798736706.868,
+            "1798736658.0728796"
+          ]
+        }
+      ],
+      "result_type": "vector"
+    },
+    "aiops_etl_postgresql_up": {
+      "eval_time": 1798736706.8683617,
+      "query": "aiops_etl_postgresql_up",
+      "result": [
+        {
+          "metric": {
+            "__name__": "aiops_etl_postgresql_up",
+            "env": "stable",
+            "host_id": "s1",
+            "hostname": "node0",
+            "instance": "etl:9108",
+            "job": "etl",
+            "kind": "container",
+            "service_id": "etl",
+            "target_id": "s1.etl"
+          },
+          "value": [
+            1798736706.868,
+            "1"
+          ]
+        }
+      ],
+      "result_type": "vector"
+    }
+  },
+  "rules": [
+    {
+      "error": "",
+      "health": "ok",
+      "name": "aiops:target_expected"
+    },
+    {
+      "error": "",
+      "health": "ok",
+      "name": "aiops:target_health"
+    },
+    {
+      "error": "",
+      "health": "ok",
+      "name": "aiops:target_absent"
+    },
+    {
+      "error": "",
+      "health": "ok",
+      "name": "aiops:etl_dependencies_healthy"
+    },
+    {
+      "error": "",
+      "health": "ok",
+      "name": "aiops:etl_lag_s"
+    },
+    {
+      "error": "",
+      "health": "ok",
+      "name": "aiops:etl_cursor_age_s"
+    },
+    {
+      "error": "",
+      "health": "ok",
+      "name": "aiops:etl_stale"
+    },
+    {
+      "error": "",
+      "health": "ok",
+      "name": "aiops:cpu_pct"
+    },
+    {
+      "error": "",
+      "health": "ok",
+      "name": "aiops:ram_pct"
+    },
+    {
+      "error": "",
+      "health": "ok",
+      "name": "aiops:disk_pct"
+    },
+    {
+      "error": "",
+      "health": "ok",
+      "name": "aiops:net_rx_Bps"
+    },
+    {
+      "error": "",
+      "health": "ok",
+      "name": "aiops:net_tx_Bps"
+    },
+    {
+      "error": "",
+      "health": "ok",
+      "name": "aiops:net_err_ps"
+    },
+    {
+      "error": "",
+      "health": "ok",
+      "name": "aiops:uptime_s"
+    },
+    {
+      "error": "",
+      "health": "ok",
+      "name": "AIOpsIncidentActive"
+    },
+    {
+      "error": "",
+      "health": "ok",
+      "name": "AIOpsIncidentSourceDown"
+    },
+    {
+      "error": "",
+      "health": "ok",
+      "name": "AIOpsApiDown"
+    },
+    {
+      "error": "",
+      "health": "ok",
+      "name": "aiops:cpu_pct"
+    },
+    {
+      "error": "",
+      "health": "ok",
+      "name": "aiops:ram_pct"
+    },
+    {
+      "error": "",
+      "health": "ok",
+      "name": "aiops:availability"
+    },
+    {
+      "error": "",
+      "health": "ok",
+      "name": "aiops:latency_ms"
+    },
+    {
+      "error": "",
+      "health": "ok",
+      "name": "aiops:err_pct"
+    }
+  ],
+  "start_utc": "2026-12-31T17:04:56.551819+00:00"
+}

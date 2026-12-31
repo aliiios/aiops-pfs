@@ -1,0 +1,135 @@
+{
+  "cadvisor_targets": [
+    {
+      "health": "up",
+      "labels": {
+        "env": "stable",
+        "host_id": "s1",
+        "hostname": "node0",
+        "instance": "10.10.1.1:8080",
+        "job": "cadvisor"
+      },
+      "last_scrape": "2026-12-31T17:06:42.938578225Z",
+      "scrape_interval": "15s"
+    }
+  ],
+  "containers": [
+    {
+      "cpu_limit_nanocpus": 500000000,
+      "cpu_period": 0,
+      "cpu_quota": 0,
+      "id": "89087a8addc72885253e1e328f6a0815d644949345491c58c422dc20eda218b0",
+      "memory_limit_bytes": 536870912,
+      "memory_swap_limit_bytes": 1073741824,
+      "name": "/aiops-m4-grafana-1"
+    },
+    {
+      "cpu_limit_nanocpus": 250000000,
+      "cpu_period": 0,
+      "cpu_quota": 0,
+      "id": "ecc80c87ba2f734dedf72109981c17997e3102cdc5963951fb84ef61bce09b54",
+      "memory_limit_bytes": 134217728,
+      "memory_swap_limit_bytes": 268435456,
+      "name": "/aiops-m4-alertmanager-1"
+    },
+    {
+      "cpu_limit_nanocpus": 1000000000,
+      "cpu_period": 0,
+      "cpu_quota": 0,
+      "id": "f80fe25bdfc2b9a06583dda0a0d7d0933a9bd780bcedfaba5cfa2a23b8d8068f",
+      "memory_limit_bytes": 536870912,
+      "memory_swap_limit_bytes": 1073741824,
+      "name": "/aiops-m4-aiops-api-1"
+    },
+    {
+      "cpu_limit_nanocpus": 500000000,
+      "cpu_period": 0,
+      "cpu_quota": 0,
+      "id": "460b1eb90e6742b0521c1a125299da99ec8d32a226ff0c0a8925904f48ec19a4",
+      "memory_limit_bytes": 268435456,
+      "memory_swap_limit_bytes": 536870912,
+      "name": "/aiops-m4-incident-worker-1"
+    },
+    {
+      "cpu_limit_nanocpus": 500000000,
+      "cpu_period": 0,
+      "cpu_quota": 0,
+      "id": "ec85ddfe2e14126ee0b14bfea17a069d89d8332cc826d8d96cc81ac7993650c2",
+      "memory_limit_bytes": 268435456,
+      "memory_swap_limit_bytes": 536870912,
+      "name": "/aiops-exporters-node-exporter-1"
+    },
+    {
+      "cpu_limit_nanocpus": 0,
+      "cpu_period": 0,
+      "cpu_quota": 0,
+      "id": "285db4fad0d03e003507e484c812df4167c518d7f739f33fe82e62660b70af30",
+      "memory_limit_bytes": 0,
+      "memory_swap_limit_bytes": 0,
+      "name": "/aiops-m2-s1-etl-1"
+    },
+    {
+      "cpu_limit_nanocpus": 0,
+      "cpu_period": 0,
+      "cpu_quota": 0,
+      "id": "b29edd29d205c89fffc3aa62097f9c3aff1fb512e4880353fd06d6bd52ffc9a2",
+      "memory_limit_bytes": 0,
+      "memory_swap_limit_bytes": 0,
+      "name": "/aiops-m2-s1-postgres-1"
+    },
+    {
+      "cpu_limit_nanocpus": 2000000000,
+      "cpu_period": 0,
+      "cpu_quota": 0,
+      "id": "92659853abc091dcdedd68b36faed5a1a13e2dba75dd5383ca9172526bdca9e8",
+      "memory_limit_bytes": 6442450944,
+      "memory_swap_limit_bytes": 12884901888,
+      "name": "/aiops-s1-prometheus-1"
+    },
+    {
+      "cpu_limit_nanocpus": 250000000,
+      "cpu_period": 0,
+      "cpu_quota": 0,
+      "id": "ced7a40c504b9266c751cf89c165969b42f000fbbf25ef1de7fc2ef4c0cac2fc",
+      "memory_limit_bytes": 134217728,
+      "memory_swap_limit_bytes": 268435456,
+      "name": "/aiops-s1-blackbox-1"
+    },
+    {
+      "cpu_limit_nanocpus": 500000000,
+      "cpu_period": 0,
+      "cpu_quota": 0,
+      "id": "cab8d6bfad9b8cb1e36ed2a685525d89c3c5d84c994fedafce22b0a68aad6984",
+      "memory_limit_bytes": 536870912,
+      "memory_swap_limit_bytes": 1073741824,
+      "name": "/aiops-exporters-cadvisor-1"
+    }
+  ],
+  "deployed_compose_metadata": {
+    "lastConfigTime": "2026-12-29T17:01:01Z",
+    "reloadConfigSuccess": true,
+    "startTime": "2026-12-19T18:26:46.789240839Z",
+    "storageRetention": "1w or 35GiB"
+  },
+  "etl_storage": {
+    "id": "285db4fad0d03e003507e484c812df4167c518d7f739f33fe82e62660b70af30",
+    "mounts": [],
+    "rootfs_bytes": 152256512,
+    "writable_layer_bytes": 8192
+  },
+  "prometheus_identity": "92659853abc091dcdedd68b36faed5a1a13e2dba75dd5383ca9172526bdca9e8",
+  "tsdb_lowest_timestamp": [
+    {
+      "metric": {
+        "__name__": "prometheus_tsdb_lowest_timestamp_seconds",
+        "instance": "localhost:9090",
+        "job": "prometheus"
+      },
+      "value": [
+        1798736814.802,
+        "1798113602"
+      ]
+    }
+  ],
+  "utc": "2026-12-31T17:06:54.285287+00:00"
+}

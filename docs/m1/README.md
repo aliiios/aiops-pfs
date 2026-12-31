@@ -21,6 +21,7 @@ UTC intervals; this PR performs no new server operation.
 
 | Operation | Authoritative guide | Boundary |
 |---|---|---|
+| S1 PostgreSQL / ETL budgets | [Dated resource audit](s1-resource-budget-20261231.md) | Live read-only evidence; CPU/RAM correction local, activation and storage quotas pending |
 | Healthy traffic and metadata | [Traffic generator](traffic-generator.md) | node2; recurring traffic must be coordinated with experiments |
 | CPU / RAM experiments | [CPU](cpu-pressure.md), [RAM](ram-pressure.md) | Approved lab only; preserve UTC phases, config hashes and cleanup evidence |
 | Host CPU / RAM experiments | [Host pressure](host-cpu-ram-pressure.md) | Node2-only implementation; resource-bounded asynchronous execution and immutable M2 evidence; live acceptance pending |
