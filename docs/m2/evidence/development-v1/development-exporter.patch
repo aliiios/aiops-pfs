@@ -1,0 +1,13 @@
+--- dataset_exporter.py
++++ development_exporter.py
+@@ -250 +250 @@
+-        if not rows:
++        if not rows and partition != "test":
+@@ -539,2 +539 @@
+-            ordered_rows[0]
+-            .feature.window_end.isoformat()
++            ordered_rows[0].feature.window_end.isoformat() if ordered_rows else None
+@@ -543,2 +542 @@
+-            ordered_rows[-1]
+-            .feature.window_end.isoformat()
++            ordered_rows[-1].feature.window_end.isoformat() if ordered_rows else None
