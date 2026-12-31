@@ -7,7 +7,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from ml.src.config import load_baseline_config
-from ml.src.dataset_validation import load_verified_dataset
+from ml.src.dataset_validation import (
+    load_verified_dataset,
+    load_verified_development_dataset,
+)
 from ml.src.model_artifacts import (
     FrozenModel,
     file_sha256,
@@ -22,7 +25,7 @@ HEALTHY_SCENARIOS = {"healthy_variable", "healthy_low_extended"}
 CONFIG_PATH = Path(__file__).resolve().parents[1] / "configs" / "baselines.json"
 
 
-def load_approved_dataset(root, expected_sha256):
+def load_approved_dataset(root, expected_sha256, *, development_only=False):
     """Require the explicitly approved dataset fingerprint."""
     manifest_bytes = (root / "manifest.json").read_bytes()
 
@@ -30,7 +33,11 @@ def load_approved_dataset(root, expected_sha256):
         raise ValueError("Approved dataset manifest SHA-256 mismatch")
 
     manifest = json.loads(manifest_bytes)
-    dataset = load_verified_dataset(root)
+    dataset = (
+        load_verified_development_dataset(root, expected_sha256)
+        if development_only
+        else load_verified_dataset(root)
+    )
 
     if dataset.manifest_sha256 != expected_sha256:
         raise ValueError("Dataset manifest changed during validation")
@@ -185,6 +192,7 @@ def main():
     dataset = load_approved_dataset(
         args.dataset,
         args.approved_manifest_sha256,
+        development_only=True,
     )
 
     train = dataset.partitions["train"]

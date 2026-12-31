@@ -119,7 +119,11 @@ def main():
     if args.partition == "validation" and any(approval):
         parser.error("Selection arguments are for test evaluation only")
 
-    dataset = load_approved_dataset(args.dataset, args.approved_manifest_sha256)
+    dataset = load_approved_dataset(
+        args.dataset,
+        args.approved_manifest_sha256,
+        development_only=True,
+    )
 
     registry, provenance = load_evaluation_candidate(
         args.registry, args.registry_sha256
@@ -160,6 +164,12 @@ def main():
             args.selection_sha256,
             args.validation_report,
             identity,
+        )
+
+    if selection is not None:
+        dataset = load_approved_dataset(
+            args.dataset,
+            args.approved_manifest_sha256,
         )
 
     examples = dataset.partitions[args.partition]

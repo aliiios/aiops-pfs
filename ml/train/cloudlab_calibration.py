@@ -39,6 +39,9 @@ def calibrate_cloudlab_models(
         profiles[example.window.profile].append(example)
         targets[example.window.target_id].append(example)
 
+    if set(profiles) != set(fitted.if_models):
+        raise ValueError("Validation profiles must match fitted profiles")
+
     if_thresholds = {}
 
     for profile, model in fitted.if_models.items():
