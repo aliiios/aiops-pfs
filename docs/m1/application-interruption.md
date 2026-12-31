@@ -217,7 +217,8 @@ importer, approval or partition assignment is invoked by these playbooks.
   typed arguments, executing
   only set_fact/assert on localhost. Compose base+opt-in override validates.
 - The Infrastructure CI job runs the new regressions with the pinned existing
-  contract/consumer dependencies and validates the opt-in Compose model. The
+  contract/consumer dependencies in a dedicated virtual environment (isolated
+  Python excludes user-site packages) and validates the opt-in Compose model. The
   existing Data ETL job also runs the real-consumer publication/recovery tests. Existing
   branch-protection check names, security/publication stages and controlled CD
   remain unchanged. PR CI status is reported separately from these local results.

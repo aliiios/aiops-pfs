@@ -38,11 +38,16 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install pinned contract and M2 consumer dependencies for lab compatibility tests
-        run: python3 -m pip install -r data/etl/requirements.txt
+      - name: Install canonical contract parser for lab compatibility tests
+        run: python3 -m pip install PyYAML==6.0.2
+
+      - name: Install isolated M2 consumer dependencies for lab compatibility tests
+        run: |
+          python3 -m venv "$RUNNER_TEMP/application-venv"
+          "$RUNNER_TEMP/application-venv/bin/python" -m pip install -r data/etl/requirements.txt
 
       - name: Run mocked lab scenario tests
-        run: python3 -B -m unittest discover -s tests/lab -v
+        run: '"$RUNNER_TEMP/application-venv/bin/python" -B -m unittest discover -s tests/lab -v'
 
       - name: Validate M1 metadata transport
         run: python3 -B -m unittest discover -s tests/infra -p test_m2_sync.py -v
