@@ -1141,3 +1141,140 @@ def test_prepare_profile_rejects_nonempty_test(tmp_path, monkeypatch):
         preparation.run(args)
 
     assert not args.output_dir.exists()
+
+
+@pytest.mark.parametrize("profile", ["host", "lab_api"])
+def test_freeze_independent_profile_selection(training, validation, profile, tmp_path):
+    import json
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    from ml.eval.evaluate_cloudlab_release import evaluate_partition
+    from ml.eval.freeze_profile_selection import run
+    from ml.src.config import load_baseline_config
+    from ml.src.forecasting import load_forecast_config
+    from ml.src.model_artifacts import file_sha256
+    from ml.src.model_registry import load_evaluation_candidate
+    from ml.train.prepare_cloudlab_release import publish_candidate
+
+    config_dir = Path("ml/configs")
+
+    baseline_path = config_dir / "baselines.json"
+    forecast_path = config_dir / "forecast.json"
+
+    baseline = load_baseline_config(baseline_path)
+    forecast = load_forecast_config(forecast_path)
+
+    train = tuple(item for item in training if item.window.profile == profile)
+
+    valid = tuple(item for item in validation if item.window.profile == profile)
+
+    if profile == "host":
+        valid += tuple(
+            replace(
+                item,
+                run_id="synthetic-disk-validation",
+                window=replace(
+                    item.window,
+                    window_end=(item.window.window_end + timedelta(hours=3)),
+                    ingested_at=(item.window.ingested_at + timedelta(hours=3)),
+                ),
+            )
+            for item in make_disk_sequence()
+        )
+
+    fitted = fit_cloudlab_training(
+        train,
+        development_profile=profile,
+    )
+
+    calibrated = calibrate_cloudlab_models(
+        fitted,
+        valid,
+    )
+
+    provenance = {
+        "dataset_version": "synthetic-v1",
+        "dataset_manifest_sha256": "a" * 64,
+        "source_commit": "b" * 40,
+        "development_only": True,
+        "profile": profile,
+        "baseline_config_sha256": file_sha256(baseline_path),
+        "forecast_config_sha256": file_sha256(forecast_path),
+    }
+
+    publish_candidate(
+        tmp_path / "candidate",
+        "fixture-v1",
+        fitted,
+        calibrated,
+        provenance,
+    )
+
+    candidate = tmp_path / "candidate/candidate-registry.json"
+    candidate_sha = file_sha256(candidate)
+
+    registry, _ = load_evaluation_candidate(
+        candidate,
+        candidate_sha,
+        profile=profile,
+    )
+
+    report_path = tmp_path / "validation.json"
+
+    report_path.write_text(
+        json.dumps(
+            {
+                "status": "development_only",
+                "partition": "validation",
+                "provenance": provenance,
+                "evaluation": evaluate_partition(
+                    valid,
+                    registry,
+                    baseline,
+                    forecast,
+                    partition="validation",
+                ),
+            }
+        )
+    )
+
+    args = SimpleNamespace(
+        profile=profile,
+        method="isolation_forest",
+        forecast_method=("linear" if profile == "host" else None),
+        reason="Synthetic validation integration fixture",
+        candidate=candidate,
+        candidate_sha256=candidate_sha,
+        validation_report=report_path,
+        validation_report_sha256=file_sha256(report_path),
+        development_manifest_sha256="a" * 64,
+        output=tmp_path / "selection.json",
+    )
+
+    output = run(args)
+
+    selection = json.loads(output.read_text())
+
+    assert selection["profile"] == profile
+    assert selection["production_approved"] is False
+    assert selection["selected_method"] == "isolation_forest"
+
+    assert selection["threshold"] == (registry.if_models[profile].threshold)
+
+    if profile == "host":
+        assert selection["selected_forecast_method"] == "linear"
+
+    assert file_sha256(candidate) == candidate_sha
+    assert output.stat().st_mode & 0o777 == 0o600
+
+    with pytest.raises(FileExistsError):
+        run(args)
+
+    args.output = tmp_path / "invalid-selection.json"
+    args.validation_report_sha256 = "0" * 64
+
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+        run(args)
+
+    assert not args.output.exists()
