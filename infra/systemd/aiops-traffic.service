@@ -3,6 +3,7 @@ Description=AIOps Continuous Healthy Traffic Generator
 After=docker.service network-online.target
 Requires=docker.service
 Wants=network-online.target
+RequiresMountsFor=/var/lib/aiops-traffic-maintenance /srv/aiops
 
 [Service]
 Type=simple
@@ -12,6 +13,8 @@ ExecStartPre=/usr/bin/curl --fail --silent --show-error --retry 12 --retry-connr
 ExecStart=/usr/bin/bash /srv/aiops/project/lab/k6/run-cycle.sh
 ExecStop=-/usr/bin/docker stop --time 15 aiops-k6-continuous
 
+SuccessExitStatus=75
+RestartPreventExitStatus=75
 Restart=on-success
 RestartSec=5s
 

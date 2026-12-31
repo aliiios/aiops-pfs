@@ -30,7 +30,9 @@ HOSTS = {'s1.host':('node0','10.10.1.1'), 's2.host':('node1','10.10.1.2'), 's3.h
 CONFLICT = re.compile(r'(cpu.pressure|ram.pressure|disk.saturation|container.failure|network.degradation|'
                       r'aiops.*experiment|aiops.*recovery|deploy.lab|network.acl.*apply|'
                       r'apt.daily|unattended.upgrade|fstrim|maintenance|\breboot\b|\bshutdown\b|\bpoweroff\b|pg_restore|pg_ctl|docker (?:compose.*(?:up|down|restart)|restart|stop|kill))', re.I)
-PENDING = ('/var/lib/aiops-disk-scenario/pending.json', '/var/lib/aiops-lab-release/pending.json',
+PENDING = ('/run/aiops-traffic-maintenance/lease.json', '/run/aiops-traffic-maintenance/releasing.json',
+           '/var/lib/aiops-traffic-maintenance/lease.json', '/var/lib/aiops-traffic-maintenance/releasing.json',
+           '/var/lib/aiops-disk-scenario/pending.json', '/var/lib/aiops-lab-release/pending.json',
            '/srv/aiops/backup/prometheus/pending')
 
 

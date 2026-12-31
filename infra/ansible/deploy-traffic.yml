@@ -28,6 +28,51 @@
         - /srv/aiops/project/lab/k6
         - /srv/aiops/data/runs
 
+    - name: Refuse losing any previous volatile maintenance transaction
+      ansible.builtin.stat:
+        path: '{{ item }}'
+      loop:
+        - /run/aiops-traffic-maintenance/lease.json
+        - /run/aiops-traffic-maintenance/current.json
+        - /run/aiops-traffic-maintenance/releasing.json
+        - /var/lib/aiops-traffic-maintenance/lease.json
+        - /var/lib/aiops-traffic-maintenance/current.json
+        - /var/lib/aiops-traffic-maintenance/releasing.json
+      register: old_maintenance
+    - name: Require coordinated reconciliation before an upgrade of active volatile state
+      ansible.builtin.assert:
+        that: not item.stat.exists
+      loop: '{{ old_maintenance.results }}'
+    - name: Create persistent maintenance and isolated consumer directories
+      ansible.builtin.file:
+        path: '{{ item.path }}'
+        state: directory
+        owner: root
+        group: root
+        mode: '{{ item.mode }}'
+      loop:
+        - {path: /var/lib/aiops-traffic-maintenance, mode: '0700'}
+        - {path: /usr/local/share/aiops-traffic-maintenance/data/datasets, mode: '0755'}
+    - name: Stage unchanged M2 consumer and M1 transport selector
+      ansible.builtin.copy:
+        src: '{{ item.src }}'
+        dest: '/usr/local/share/aiops-traffic-maintenance/{{ item.dest }}'
+        owner: root
+        group: root
+        mode: '0644'
+      loop:
+        - {src: ../../data/datasets/__init__.py, dest: data/datasets/__init__.py}
+        - {src: ../../data/datasets/ground_truth_worker.py, dest: data/datasets/ground_truth_worker.py}
+        - {src: ../../data/datasets/run_importer.py, dest: data/datasets/run_importer.py}
+        - {src: ../../data/datasets/run_repository.py, dest: data/datasets/run_repository.py}
+        - {src: m2_sync.py, dest: m2_sync.py}
+        - {src: ../../data/etl/requirements.txt, dest: requirements.txt}
+    - name: Install existing pinned M2 dependencies in a dedicated virtual environment
+      ansible.builtin.pip:
+        requirements: /usr/local/share/aiops-traffic-maintenance/requirements.txt
+        virtualenv: /usr/local/share/aiops-traffic-maintenance/venv
+        virtualenv_command: /usr/bin/python3 -m venv
+
     - name: Deploy traffic configuration files
       ansible.builtin.copy:
         src: "{{ item.src }}"
@@ -36,6 +81,10 @@
         group: root
         mode: "{{ item.mode }}"
       loop:
+        - src: ../../lab/k6/maintenance.py
+          dest: /srv/aiops/project/lab/k6/maintenance.py
+          mode: "0644"
+
         - src: ../../lab/k6/continuous.js
           dest: /srv/aiops/project/lab/k6/continuous.js
           mode: "0644"

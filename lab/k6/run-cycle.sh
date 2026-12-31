@@ -8,30 +8,10 @@ IMAGE="grafana/k6:1.8.2"
 mountpoint -q /srv/aiops
 
 RUN_ID=$(cat /proc/sys/kernel/random/uuid)
+# Serialize admission with a maintenance request before creating any evidence.
+# Exit75 is an intentional hold, never an interrupted experiment.
+/usr/bin/python3 -IB "$PROJECT/lab/k6/maintenance.py" admit --run-id "$RUN_ID" --parent "$$"
 RUN_DIR="/srv/aiops/data/runs/$RUN_ID"
-
-mkdir -p "$RUN_DIR"
-
-# Preserve the configuration used by this run.
-cp "$PROJECT/lab/k6/continuous.js" "$RUN_DIR/continuous.js"
-
-AIOPS_TRAFFIC_SCRIPT="$RUN_DIR/continuous.js" \
-    docker compose -f "$COMPOSE" config \
-    > "$RUN_DIR/compose.resolved.yml"
-
-IMAGE_ID=$(docker image inspect "$IMAGE" --format '{{.Id}}')
-
-SCRIPT_HASH=$(sha256sum "$RUN_DIR/continuous.js" | awk '{print $1}')
-COMPOSE_HASH=$(sha256sum "$RUN_DIR/compose.resolved.yml" | awk '{print $1}')
-
-printf '{"scenario":"healthy_variable","duration_s":3600,"image":"%s","image_id":"%s","script_sha256":"%s","compose_sha256":"%s"}\n' \
-    "$IMAGE" "$IMAGE_ID" "$SCRIPT_HASH" "$COMPOSE_HASH" \
-    > "$RUN_DIR/config.json"
-
-CONFIG_HASH=$(sha256sum "$RUN_DIR/config.json" | awk '{print $1}')
-
-START=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-START_EPOCH=$(date +%s)
 
 # Record the final run status on exit.
 finish_run() {
@@ -42,6 +22,11 @@ finish_run() {
     trap '' INT TERM
 
     if [[ ! -f "$RUN_DIR/run.started.ndjson" ]]; then
+        # Preparation never became a canonical experiment: preserve all files and
+        # record only control-state recovery, never synthesize run.finished.
+        /usr/bin/python3 -IB "$PROJECT/lab/k6/maintenance.py" recover-preparation \
+            --run-id "$RUN_ID" --parent "$$" || exit 1
+        [[ "$rc" -ne 0 ]] || rc=1
         exit "$rc"
     fi
 
@@ -65,6 +50,10 @@ finish_run() {
     mv "$RUN_DIR/run.finished.ndjson.tmp" \
         "$RUN_DIR/run.finished.ndjson"
 
+    /usr/bin/python3 -IB "$PROJECT/lab/k6/maintenance.py" complete --run-id "$RUN_ID" --parent "$$" || {
+        echo "Admission reconciliation required; preserve terminal evidence" >&2
+        exit 1
+    }
     echo "Cycle $RUN_ID finished: $status"
 
     exit "$rc"
@@ -73,6 +62,29 @@ finish_run() {
 trap finish_run EXIT
 trap 'exit 143' TERM
 trap 'exit 130' INT
+
+mkdir -p "$RUN_DIR"
+
+# Preserve the configuration used by this run.
+cp "$PROJECT/lab/k6/continuous.js" "$RUN_DIR/continuous.js"
+
+AIOPS_TRAFFIC_SCRIPT="$RUN_DIR/continuous.js" \
+    docker compose -f "$COMPOSE" config \
+    > "$RUN_DIR/compose.resolved.yml"
+
+IMAGE_ID=$(docker image inspect "$IMAGE" --format '{{.Id}}')
+
+SCRIPT_HASH=$(sha256sum "$RUN_DIR/continuous.js" | awk '{print $1}')
+COMPOSE_HASH=$(sha256sum "$RUN_DIR/compose.resolved.yml" | awk '{print $1}')
+
+printf '{"scenario":"healthy_variable","duration_s":3600,"image":"%s","image_id":"%s","script_sha256":"%s","compose_sha256":"%s"}\n' \
+    "$IMAGE" "$IMAGE_ID" "$SCRIPT_HASH" "$COMPOSE_HASH" \
+    > "$RUN_DIR/config.json"
+
+CONFIG_HASH=$(sha256sum "$RUN_DIR/config.json" | awk '{print $1}')
+
+START=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+START_EPOCH=$(date +%s)
 
 # Publish startup metadata atomically.
 printf '{"run_id":"%s","target_id":"s3.lab-api","scenario":"healthy_variable","start_utc":"%s","status":"running","config_hash":"%s"}\n' \
