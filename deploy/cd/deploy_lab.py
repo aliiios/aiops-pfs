@@ -1,5 +1,6 @@
 """Operator-invoked node2 release transaction. Never builds or deletes volumes."""
 
+import argparse
 import fcntl
 import hashlib
 import json
@@ -23,6 +24,34 @@ STATE = Path("/var/lib/aiops-lab-release")
 BASE = Path("/srv/aiops/project/infra/compose.s3.yml")
 LOCK = Path("/run/lock/aiops-lab-scenario.lock")
 APP = "aiops-s3-lab-api-1"
+DEGRADATION_ENV = "AIOPS_ALLOW_DEGRADATION"
+
+
+def degradation(descriptor):
+    enabled = descriptor.get("allow_degradation", False)
+    require(type(enabled) is bool, "Explicit boolean degradation intent required")
+    fingerprint = descriptor.get("degradation_control_sha256")
+    require(
+        (
+            enabled
+            and isinstance(fingerprint, str)
+            and re.fullmatch(r"[0-9a-f]{64}", fingerprint)
+        )
+        or (not enabled and fingerprint is None),
+        "Reviewed degradation control fingerprint required only for opt-in",
+    )
+    return enabled, fingerprint
+
+
+def idle_gate(value):
+    require(
+        isinstance(value, dict)
+        and value.get("enabled") is True
+        and value.get("active") is False
+        and "state" in value
+        and value["state"] is None,
+        "Opt-in control must be enabled and idle without retained gate state",
+    )
 
 
 def read(path):
@@ -141,7 +170,13 @@ class Docker:
             and labels.get("com.docker.compose.service") == "lab-api",
             "Unexpected container ownership",
         )
-        return {
+        values = [
+            item.split("=", 1)[1]
+            for item in info["Config"].get("Env", [])
+            if item.startswith(DEGRADATION_ENV + "=")
+        ]
+        require(values in ([], ["0"], ["1"]), "Ambiguous degradation environment")
+        result = {
             "image": info["Image"],
             "running": info["State"]["Running"],
             "mounts": sorted(
@@ -150,9 +185,41 @@ class Docker:
                     for m in info["Mounts"]
                 ]
             ),
+            "allow_degradation": values == ["1"],
         }
+        if result["allow_degradation"]:
+            # Read-only status only: deployment never arms/clears an experiment.
+            idle_gate(
+                json.loads(
+                    command(
+                        "docker",
+                        "exec",
+                        "--user",
+                        "65534:65534",
+                        APP,
+                        "python",
+                        "-IB",
+                        "/app/fault.py",
+                        "status",
+                    )
+                )
+            )
+            result["degradation_control_sha256"] = command(
+                "docker",
+                "exec",
+                "--user",
+                "65534:65534",
+                APP,
+                "python",
+                "-IB",
+                "-c",
+                'import hashlib;print(hashlib.sha256(open("/app/fault.py","rb").read()).hexdigest())',
+            )
+            degradation(result)
+        return result
 
     def image(self, descriptor, pull=False):
+        enabled, fingerprint = degradation(descriptor)
         image = descriptor["image"]
         if descriptor.get("release"):
             validate(descriptor["release"])
@@ -177,14 +244,61 @@ class Docker:
                 == descriptor["release"]["commit"],
                 "Revision mismatch",
             )
+        if enabled:
+            # No host mounts, sockets, service or gate mutation in this bounded
+            # capability check. Verify the approved image before stopping traffic.
+            script = (
+                "import hashlib,importlib.util,json,os,signal;signal.alarm(10);"
+                "assert os.geteuid()==65534;"
+                "assert hashlib.sha256(open('/app/fault.py','rb').read()).hexdigest()=="
+                + repr(fingerprint)
+                + ";"
+                "s=importlib.util.spec_from_file_location('reviewed_fault','/app/fault.py');"
+                "m=importlib.util.module_from_spec(s);s.loader.exec_module(m);"
+                "print(json.dumps(m.status()))"
+            )
+            idle_gate(
+                json.loads(
+                    command(
+                        "docker",
+                        "run",
+                        "--rm",
+                        "--pull=never",
+                        "--network=none",
+                        "--read-only",
+                        "--cap-drop=ALL",
+                        "--security-opt=no-new-privileges:true",
+                        "--cpus=0.25",
+                        "--memory=64m",
+                        "--memory-swap=64m",
+                        "--pids-limit=32",
+                        "--user=65534:65534",
+                        "--env",
+                        DEGRADATION_ENV + "=1",
+                        "--entrypoint=python",
+                        image,
+                        "-IB",
+                        "-c",
+                        script,
+                    )
+                )
+            )
         return info["Id"]
 
     def activate(self, descriptor):
+        enabled, _ = degradation(descriptor)
         atomic(
             STATE / "active.json",
-            {"services": {"lab-api": {"image": descriptor["image"]}}},
+            {
+                "services": {
+                    "lab-api": {
+                        "image": descriptor["image"],
+                        "environment": {DEGRADATION_ENV: "1" if enabled else "0"},
+                    }
+                }
+            },
         )
-        # Override only image; validate before touching the container.
+        # Override only the image and explicit opt-in; retain all safety limits.
         self.compose("config", "--quiet")
         self.compose(
             "up",
@@ -249,10 +363,20 @@ def verify(backend, descriptor):
     require(current.get("running", True), "Application not running")
     require(current["image"] == expected, "Running image differs")
     require(current["mounts"] == descriptor["mounts"], "Volume/mount identity changed")
+    require(
+        degradation(current) == degradation(descriptor),
+        "Degradation configuration differs",
+    )
     backend.smoke()
 
 
-def transact(backend, action, release=None):
+def transact(
+    backend,
+    action,
+    release=None,
+    allow_degradation=False,
+    degradation_control_sha256=None,
+):
     """Called under the shared scenario lock; pending survives failed recovery."""
     backend.preflight()
     state_path, pending_path = STATE / "state.json", STATE / "pending.json"
@@ -264,6 +388,11 @@ def transact(backend, action, release=None):
             state["base_sha256"] == base_hash, "Compose drift requires separate review"
         )
     require(action in ("apply", "rollback"), "Invalid action")
+    require(
+        action == "apply"
+        or (allow_degradation is False and degradation_control_sha256 is None),
+        "Rollback restores recorded configuration; no new opt-in allowed",
+    )
     require(
         not pending or action == "rollback",
         "Interrupted transaction: recover with rollback",
@@ -289,12 +418,18 @@ def transact(backend, action, release=None):
             "image": release["image"],
             "release": release,
             "mounts": before["mounts"],
+            "allow_degradation": allow_degradation,
         }
+        if degradation_control_sha256 is not None:
+            target["degradation_control_sha256"] = degradation_control_sha256
     else:
         require(state and state.get("previous"), "No retained N-1")
         target = state["previous"]
+    degradation(target)
     backend.image(target, pull=action == "apply")
-    if before["image"] == target["image"]:
+    if before["image"] == target["image"] and degradation(before) == degradation(
+        target
+    ):
         return "Unchanged; smoke passed"
     resume = backend.traffic_active()
     atomic(
@@ -354,14 +489,21 @@ def scenario_lock():
 
 
 def main(args):
-    require(len(args) in (1, 2), "Expected apply MANIFEST or rollback")
-    action = args[0]
-    require(
-        (action == "apply" and len(args) == 2)
-        or (action == "rollback" and len(args) == 1),
-        "Invalid arguments",
+    parser = argparse.ArgumentParser(description=__doc__)
+    actions = parser.add_subparsers(dest="action", required=True)
+    apply = actions.add_parser("apply")
+    apply.add_argument("manifest", type=Path)
+    apply.add_argument("--allow-degradation", action="store_true")
+    apply.add_argument("--degradation-control-sha256")
+    actions.add_parser("rollback")
+    parsed = parser.parse_args(args)
+    action = parsed.action
+    enabled = getattr(parsed, "allow_degradation", False)
+    fingerprint = getattr(parsed, "degradation_control_sha256", None)
+    degradation(
+        {"allow_degradation": enabled, "degradation_control_sha256": fingerprint}
     )
-    release = read(Path(args[1])) if action == "apply" else None
+    release = read(parsed.manifest) if action == "apply" else None
     if release is not None:
         validate(release)
     STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -374,7 +516,7 @@ def main(args):
         "Private root-owned state required",
     )
     with scenario_lock():
-        print(transact(Docker(), action, release))
+        print(transact(Docker(), action, release, enabled, fingerprint))
 
 
 if __name__ == "__main__":

@@ -58,7 +58,8 @@ During the fault, the original process/container keeps running:
   `target_id=s3.lab-api`, labels, scrape jobs and recording/alert rules are unchanged.
 
 There is no HTTP administration route and the default image has injection
-**disabled**. The opt-in Compose override is separate from the launcher.
+**disabled**. Controlled deployment records the explicit opt-in separately
+from the launcher; the standalone Compose override documents that same setting.
 The app module executes as UID65534, writes only its private temporary directory,
 uses an atomic gate file, and has a **monotonic, boot-bound expiry**. A corrupt,
 expired or rebooted gate restores responses; the supervisor treats unknown gate
@@ -151,8 +152,10 @@ importer, approval or partition assignment is invoked by these playbooks.
    this implementation never bypasses or modifies historical evidence. Other
    unfinished or uncertain UUIDs remain blocking.
 2. Through the existing [controlled image release/N-1 procedure](continuous-delivery-issue7.md),
-   deploy a digest-pinned reviewed image containing `fault.py` and explicitly
-   include `infra/compose.app-degradation.yml` in the lab app's Compose file list.
+   deploy a digest-pinned reviewed image containing `fault.py` with
+   `release_allow_degradation=true`. The controlled transaction records
+   `AIOPS_ALLOW_DEGRADATION=1` and the reviewed control hash and restores both
+   image and opt-in on rollback; ordinary deployment explicitly disables it.
    This is a separate approved app recreation, never done by the scenario launcher.
    Keep canonical Blackbox routing direct to `10.10.1.3:8081/health`; do not overlap
    the network-proxy experiment. Confirm new image baseline and metrics first.

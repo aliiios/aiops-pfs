@@ -1,6 +1,7 @@
 """Offline fault injection for release transactions; no daemon or live service."""
 
 import copy
+import json
 import sys
 import tempfile
 import unittest
@@ -69,6 +70,317 @@ class Backend:
 
 
 class DeploymentTests(unittest.TestCase):
+    control_sha = "f" * 64
+
+    def opt_in(self, release=None):
+        return d.transact(
+            self.backend,
+            "apply",
+            release or manifest(1),
+            allow_degradation=True,
+            degradation_control_sha256=self.control_sha,
+        )
+
+    def test_same_digest_opt_in_change_is_transactional_and_identical_retry_is_noop(
+        self,
+    ):
+        d.transact(self.backend, "apply", manifest(1))
+        mounts = self.backend.current["mounts"]
+        self.backend.calls.clear()
+        self.opt_in()
+        state = d.read(self.root / "state.json")
+        self.assertTrue(state["current"]["allow_degradation"])
+        self.assertFalse(state["previous"]["allow_degradation"])
+        self.assertTrue(any(c[0] == "activate" for c in self.backend.calls))
+        before = (self.root / "state.json").read_bytes()
+        self.backend.calls.clear()
+        self.assertIn("Unchanged", self.opt_in())
+        self.assertEqual((self.root / "state.json").read_bytes(), before)
+        self.assertFalse(
+            any(c[0] in ("activate", "traffic") for c in self.backend.calls)
+        )
+        d.transact(self.backend, "rollback")
+        self.assertFalse(self.backend.current["allow_degradation"])
+        self.assertEqual(self.backend.current["mounts"], mounts)
+
+    def test_default_apply_disables_opt_in_and_nminus1_restores_enabled_configuration(
+        self,
+    ):
+        self.opt_in()
+        d.transact(self.backend, "apply", manifest(2))
+        self.assertFalse(self.backend.current["allow_degradation"])
+        self.assertNotIn("degradation_control_sha256", self.backend.current)
+        d.transact(self.backend, "rollback")
+        self.assertTrue(self.backend.current["allow_degradation"])
+        self.assertEqual(
+            self.backend.current["degradation_control_sha256"], self.control_sha
+        )
+
+    def test_invalid_or_unpinned_opt_in_never_changes_traffic_or_creates_pending(self):
+        for enabled, fingerprint in [
+            ("1", self.control_sha),
+            (1, self.control_sha),
+            (True, None),
+            (True, "bad"),
+            (False, self.control_sha),
+        ]:
+            with (
+                self.subTest(enabled=enabled, fingerprint=fingerprint),
+                self.assertRaises(ValueError),
+            ):
+                d.transact(self.backend, "apply", manifest(1), enabled, fingerprint)
+            self.assertFalse((self.root / "pending.json").exists())
+            self.assertTrue(self.backend.active)
+            self.assertFalse(
+                any(c[0] in ("activate", "traffic") for c in self.backend.calls)
+            )
+
+    def test_same_image_failed_activation_restores_opt_in_and_exact_previous_state(
+        self,
+    ):
+        self.opt_in()
+        state = (self.root / "state.json").read_bytes()
+        activate = self.backend.activate
+
+        def fail_disabled(target):
+            activate(target)
+            if not target.get("allow_degradation", False):
+                self.backend.failures = 1
+
+        self.backend.activate = fail_disabled
+        with self.assertRaisesRegex(ValueError, "smoke"):
+            d.transact(self.backend, "apply", manifest(1))
+        self.assertTrue(self.backend.current["allow_degradation"])
+        self.assertTrue(self.backend.active)
+        self.assertEqual((self.root / "state.json").read_bytes(), state)
+        self.assertFalse((self.root / "pending.json").exists())
+
+    def test_interrupted_opt_in_restores_legacy_image_only_state_without_new_input(
+        self,
+    ):
+        d.transact(self.backend, "apply", manifest(1))
+        state = d.read(self.root / "state.json")
+        state["current"].pop("allow_degradation")
+        d.atomic(self.root / "state.json", state)
+        d.atomic(
+            self.root / "pending.json",
+            {
+                "before": state["current"],
+                "resume_traffic": True,
+                "base_sha256": state["base_sha256"],
+                "state_before": state,
+            },
+        )
+        self.backend.current.update(
+            allow_degradation=True, degradation_control_sha256=self.control_sha
+        )
+        self.backend.active = False
+        d.transact(self.backend, "rollback")
+        self.assertFalse(d.degradation(self.backend.current)[0])
+        self.assertEqual(d.read(self.root / "state.json"), state)
+        self.assertTrue(self.backend.active)
+        self.assertFalse((self.root / "pending.json").exists())
+
+    def test_failed_opt_in_restore_retains_pending_until_explicit_recovery(self):
+        d.transact(self.backend, "apply", manifest(1))
+        activate = self.backend.activate
+
+        def broken(target):
+            activate(target)
+            self.backend.failures = 1
+
+        self.backend.activate = broken
+        with self.assertRaises(ValueError):
+            self.opt_in()
+        self.assertTrue((self.root / "pending.json").exists())
+        self.assertFalse(self.backend.active)
+        self.backend.activate = activate
+        self.backend.failures = 0
+        d.transact(self.backend, "rollback")
+        self.assertFalse(self.backend.current["allow_degradation"])
+        self.assertTrue(self.backend.active)
+
+    def test_rollback_rejects_new_opt_in_instead_of_reinterpreting_saved_state(self):
+        self.opt_in()
+        with self.assertRaisesRegex(ValueError, "recorded configuration"):
+            d.transact(
+                self.backend,
+                "rollback",
+                allow_degradation=True,
+                degradation_control_sha256=self.control_sha,
+            )
+
+    def test_missing_image_capability_fails_before_traffic_or_pending_mutation(self):
+        image = self.backend.image
+
+        def unsupported(target, pull=False):
+            if d.degradation(target)[0]:
+                raise ValueError("reviewed control unavailable")
+            return image(target, pull)
+
+        self.backend.image = unsupported
+        with self.assertRaisesRegex(ValueError, "control unavailable"):
+            self.opt_in()
+        self.assertTrue(self.backend.active)
+        self.assertFalse((self.root / "pending.json").exists())
+        self.assertFalse(
+            any(c[0] in ("activate", "traffic") for c in self.backend.calls)
+        )
+
+    def test_interrupted_disable_restores_recorded_enabled_control_fingerprint(self):
+        self.opt_in()
+        state = d.read(self.root / "state.json")
+        d.atomic(
+            self.root / "pending.json",
+            {
+                "before": state["current"],
+                "resume_traffic": False,
+                "base_sha256": state["base_sha256"],
+                "state_before": state,
+            },
+        )
+        self.backend.current = {
+            "image": manifest(2)["image"],
+            "mounts": state["current"]["mounts"],
+        }
+        self.backend.active = False
+        d.transact(self.backend, "rollback")
+        self.assertEqual(d.degradation(self.backend.current), (True, self.control_sha))
+        self.assertEqual(d.read(self.root / "state.json"), state)
+        self.assertFalse(self.backend.active)
+
+    def test_runtime_opt_in_drift_rejected_even_when_image_and_mounts_match(self):
+        self.opt_in()
+        descriptor = copy.deepcopy(self.backend.current)
+        self.backend.current.pop("degradation_control_sha256")
+        self.backend.current["allow_degradation"] = False
+        with self.assertRaisesRegex(ValueError, "configuration differs"):
+            d.verify(self.backend, descriptor)
+
+    @patch.object(d, "command")
+    def test_active_override_explicitly_sets_enabled_or_disabled_for_legacy_rollback(
+        self, command
+    ):
+        for descriptor, value in [
+            ({"image": manifest(1)["image"]}, "0"),
+            (
+                {
+                    "image": manifest(1)["image"],
+                    "allow_degradation": True,
+                    "degradation_control_sha256": self.control_sha,
+                },
+                "1",
+            ),
+        ]:
+            with self.subTest(value=value):
+                d.Docker().activate(descriptor)
+                self.assertEqual(
+                    d.read(self.root / "active.json"),
+                    {
+                        "services": {
+                            "lab-api": {
+                                "image": descriptor["image"],
+                                "environment": {d.DEGRADATION_ENV: value},
+                            }
+                        }
+                    },
+                )
+                self.assertIn("--no-build", command.call_args.args)
+                self.assertIn("--no-deps", command.call_args.args)
+
+    @patch.object(d, "command")
+    def test_image_opt_in_checks_reviewed_code_as_bounded_nonroot_status_only(
+        self, command
+    ):
+        target = {
+            "image": manifest(1)["image"],
+            "release": manifest(1),
+            "allow_degradation": True,
+            "degradation_control_sha256": self.control_sha,
+        }
+        metadata = {
+            "RepoDigests": [target["image"]],
+            "Os": "linux",
+            "Architecture": "amd64",
+            "Id": "local-id",
+            "Config": {"Labels": {"org.opencontainers.image.revision": "1" * 40}},
+        }
+        for status in [
+            {"enabled": True, "active": False, "state": None},
+            {"enabled": False, "active": False, "state": None},
+            {"enabled": True, "active": True, "state": {}},
+            {"enabled": True, "active": False, "state": {}},
+        ]:
+            command.reset_mock()
+            command.side_effect = [json.dumps([metadata]), json.dumps(status)]
+            if status == {"enabled": True, "active": False, "state": None}:
+                self.assertEqual(d.Docker().image(target), "local-id")
+            else:
+                with self.assertRaisesRegex(ValueError, "enabled and idle"):
+                    d.Docker().image(target)
+            args = command.call_args.args
+            self.assertEqual(args[:2], ("docker", "run"))
+            for flag in [
+                "--pull=never",
+                "--network=none",
+                "--read-only",
+                "--cap-drop=ALL",
+                "--user=65534:65534",
+                "--memory=64m",
+                "--pids-limit=32",
+            ]:
+                self.assertIn(flag, args)
+            self.assertIn("AIOPS_ALLOW_DEGRADATION=1", args)
+            self.assertIn(self.control_sha, args[-1])
+            self.assertIn("m.status()", args[-1])
+            self.assertNotIn("m.control(", args[-1])
+            self.assertNotIn("--mount", args)
+
+    @patch.object(d, "command")
+    def test_snapshot_captures_only_opt_in_and_rejects_active_or_unknown_gate(
+        self, command
+    ):
+        info = {
+            "Config": {
+                "Labels": {
+                    "com.docker.compose.project": "aiops-s3",
+                    "com.docker.compose.service": "lab-api",
+                },
+                "Env": ["PRIVATE=fixture-do-not-copy", "AIOPS_ALLOW_DEGRADATION=1"],
+            },
+            "Image": "sha256:" + "a" * 64,
+            "State": {"Running": True},
+            "Mounts": [],
+        }
+        idle = {"enabled": True, "active": False, "state": None}
+        command.side_effect = [json.dumps([info]), json.dumps(idle), self.control_sha]
+        result = d.Docker().snapshot()
+        self.assertTrue(result["allow_degradation"])
+        self.assertEqual(result["degradation_control_sha256"], self.control_sha)
+        self.assertNotIn("fixture-do-not-copy", json.dumps(result))
+        for state in [
+            {"enabled": True, "active": True, "state": {}},
+            {"enabled": True, "active": False, "state": {}},
+            {},
+        ]:
+            command.side_effect = [json.dumps([info]), json.dumps(state)]
+            with self.assertRaises(ValueError):
+                d.Docker().snapshot()
+        for env in [[], ["AIOPS_ALLOW_DEGRADATION=0"]]:
+            info["Config"]["Env"] = env
+            command.reset_mock()
+            command.side_effect = [json.dumps([info])]
+            self.assertFalse(d.Docker().snapshot()["allow_degradation"])
+            self.assertEqual(command.call_count, 1)  # Old images need no fault.py.
+        for env in [
+            ["AIOPS_ALLOW_DEGRADATION=yes"],
+            ["AIOPS_ALLOW_DEGRADATION=1", "AIOPS_ALLOW_DEGRADATION=0"],
+        ]:
+            info["Config"]["Env"] = env
+            command.side_effect = [json.dumps([info])]
+            with self.assertRaisesRegex(ValueError, "Ambiguous"):
+                d.Docker().snapshot()
+
     @patch.object(d.subprocess, "run")
     def test_daemon_failure_does_not_expose_auth_output(self, run):
         run.return_value.returncode = 1

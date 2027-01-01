@@ -6,6 +6,7 @@
   any_errors_fatal: true
   vars:
     release_action: apply
+    release_allow_degradation: false
   tasks:
     - name: Require explicit release intent and the isolated node2 target
       ansible.builtin.assert:
@@ -13,6 +14,8 @@
           - inventory_hostname == 'node2'
           - release_action in ['apply', 'rollback']
           - release_action == 'rollback' or release_manifest is defined
+          - release_allow_degradation | string | lower in ['true', 'false']
+          - release_action == 'apply' or not (release_allow_degradation | bool)
 
     - name: Check the lab mount
       ansible.builtin.command: mountpoint -q /srv/aiops
@@ -49,7 +52,12 @@
 
         - name: Execute bounded lab-only transaction
           ansible.builtin.command:
-            argv: "{{ ['python3', release_stage.path + '/deploy_lab.py', release_action] + ([release_stage.path + '/release.json'] if release_action == 'apply' else []) }}"
+            argv: >-
+              {{ ['python3', release_stage.path + '/deploy_lab.py', release_action]
+                 + ([release_stage.path + '/release.json'] if release_action == 'apply' else [])
+                 + (['--allow-degradation', '--degradation-control-sha256',
+                     lookup('file', playbook_dir + '/../../lab/app/fault.py', rstrip=False) | hash('sha256')]
+                    if release_action == 'apply' and release_allow_degradation | bool else []) }}
           register: release_result
           changed_when: "'Unchanged' not in release_result.stdout"
           when: not ansible_check_mode

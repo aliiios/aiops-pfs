@@ -9,7 +9,9 @@ The publication pipeline is now consolidated in the [CI → scan → publish
 workflow](continuous-delivery.md). The historical release evidence below remains
 unchanged and retains its original workflow/run identities. The controlled
 Ansible deployment, smoke gates, volume preservation and deployed N-1 state
-implemented in PR #89 are unchanged; no automatic server deployment is added.
+implemented in PR #89 remain the controlled path. The explicit application
+degradation opt-in below extends its transaction; no automatic server deployment
+is added.
 
 ## Verified publication evidence
 
@@ -66,7 +68,8 @@ timeouts and failures expose generic messages rather than daemon/auth output.
 
 Root-owned mode-0700 `/var/lib/aiops-lab-release` retains mode-0600 atomic
 records and a tiny `active.json` Compose image override. `state.json` holds
-current and previous image/release descriptors, mount identities and the
+current and previous image/release descriptors, degradation opt-in/control hashes,
+mount identities and the
 base Compose checksum. Do not edit these records or discard N/N-1 cached
 images. A changed base Compose file requires a separate infrastructure review.
 
@@ -74,8 +77,10 @@ The first apply captures the existing immutable local image ID as a
 **bootstrap fallback**. That local `:dev` image has no release provenance and
 must not be described as a verified GHCR N-1. After two distinct successful
 approved release applies, `previous` identifies a verified deployed release.
-Reapplying the current digest runs verification without recreating the
-container or rotating previous state. Rollback consumes the retained previous
+Reapplying the current digest with the same opt-in/control hash runs verification
+without recreating the container or rotating previous state. A same-digest
+opt-in change is a real transaction with a retained N-1 configuration.
+Rollback consumes the retained previous
 slot; a later roll-forward must use an approved release manifest.
 
 Before mutation, `pending.json` saves the prior state and traffic intent. A
@@ -122,6 +127,58 @@ operation, retain UTC observations of running image, release/version, smoke
 results, volume names/mounts and recurring traffic recovery. Record the exact
 N→N+1→N sequence; a mock rollback is not live acceptance evidence.
 
+## Explicit HTTP503 capability opt-in — separate deployment approval
+
+For the reviewed [application degradation scenario](application-interruption.md),
+an approved image containing `lab/app/fault.py` can be deployed with
+`release_allow_degradation=true`. The default is false. The controlled helper
+atomically sets `AIOPS_ALLOW_DEGRADATION` to exactly `1` or `0` in its private
+image/configuration override. It preserves the base Compose, resource limits,
+port, mounts and service scope; it accepts no arbitrary extra Compose file.
+`infra/compose.app-degradation.yml` remains the standalone contract fixture.
+
+The playbook hashes the reviewed checkout's `lab/app/fault.py` and passes that
+fingerprint with the explicit opt-in. Before traffic changes, the helper checks
+the existing release digest/platform/revision and runs a short, nonroot,
+read-only, network-isolated status check of that cached image, with no host
+mounts, bounded CPU/memory/PIDs and a ten-second in-container deadline. The
+control bytes must match, and the gate must report enabled, inactive and no
+retained state. This check never arms or clears a fault. The running application
+is then checked for the same opt-in and control hash plus an idle gate and the
+existing HTTP/counter smoke contract. Unknown/active/retained gate state or an
+image missing the reviewed control fails closed.
+
+After the current experiment completes and recovery, locks and a maintenance
+window are verified, a separately approved operator may run:
+
+```sh
+ansible-playbook -i infra/ansible/inventory.ini infra/ansible/release-lab.yml \
+  --limit node2 -e release_manifest=/approved/release.json \
+  -e release_allow_degradation=true
+```
+
+Enabling capability does not execute a scenario. Keep the reviewed asynchronous
+scenario launch and scientific qualification as separate approvals. The release
+manifest schema/publication pipeline is unchanged; the approved digest must
+contain the exact control source from the reviewed deployment checkout.
+
+Pending state durably records both image and opt-in/control hash before traffic
+is stopped. Failure, explicit N-1 rollback and interrupted-transaction recovery
+restore that recorded pair and verify it before traffic resumes. Use the same
+`release_action=rollback` command above without a new opt-in: retained state is
+authoritative. An older image-only descriptor means disabled and remains valid
+even without `fault.py`; restored Compose explicitly supplies `0`. A previously
+enabled N-1 retains its own control fingerprint without depending on the current
+checkout's version. Invalid opt-in/hash inputs and opt-in arguments on rollback
+are rejected. SIGKILL/power loss still require the documented explicit pending
+recovery; no new automatic crash-recovery guarantee is claimed.
+Once opt-in state is recorded, use the corrected helper for all subsequent
+release/recovery operations; an older image-only helper cannot restore that setting.
+
+This integration was implemented and tested offline. No deployment, gate arm,
+traffic interruption or remote check was performed; the running CPU observation
+is unaffected.
+
 ## Validation and remaining live acceptance
 
 Thirty-two existing/new offline CD tests pass, covering prior publication policy,
@@ -130,6 +187,16 @@ pending recovery, mount preservation, resource/port drift, overlapping locks,
 stopped traffic and unsafe references. Infrastructure/lab regressions, Ruff
 lint/format checks, Ansible syntax and node2-only host listing also pass.
 CI runs all CD tests and checks formatting/lint of the new transaction code.
+
+The explicit opt-in extension passes49 offline CD tests, including same-digest
+configuration changes, default-disabled application, capability rejection before
+traffic mutation, control/gate inspection, exact failed-activation restoration,
+enabled and legacy-disabled N-1, interrupted recovery and mount/lock protection.
+All163 infrastructure regressions (one local root-only skip) and167 local lab
+regressions pass. Eight controller-only Ansible cases verify typed arguments,
+source hashing and rejection of ambiguous opt-ins/rollback overrides; actual
+enabled/disabled Compose normalization, playbook syntax and Ruff/format pass.
+These are offline checks, without node2 access or changes to the running CPU run.
 
 Read-only node2 snapshot at **2026-12-28 00:54:51.973796 UTC** confirms the
 application still uses `aiops-lab-api:dev`, local image ID
