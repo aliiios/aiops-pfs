@@ -1,7 +1,7 @@
 # M1 individual contribution report and demo route
 
 Role: infrastructure, monitoring, reproducible lab experiments and delivery.
-Contributor: Elmahdi Ammari (M1). Status at main `d11600d`, 2026-12-28.
+Contributor: Elmahdi Ammari (M1). Status at main `34ef0fb`, 2027-01-01.
 This is a technical contribution report with traceable deliverables, not a
 claim that all project acceptance or peer review has finished.
 
@@ -10,18 +10,49 @@ claim that all project acceptance or peer review has finished.
 | Contribution | Existing implementation / evidence | Result and limit |
 |---|---|---|
 | Three-host infrastructure and storage | [Installation route](installation.md), [inventory](../../infra/ansible/inventory.ini), [network ADR](adr-network.md) | Docker/Ansible roles, SSD guards, private bindings and bounded lab resources; initial screenshot publication and complete segmentation acceptance remain incomplete |
-| Monitoring and shared metric contract | [Host rules](../../monitoring/prometheus/rules/host.yml), [lab rules](../../monitoring/prometheus/rules/lab.yml), [coverage report](healthy-run-scrape-coverage-20261227.md) | Existing 12 canonical v1 recordings retained; 161 healthy candidates exceed 95% raw recording coverage. This does not establish ingestion lag p95 |
+| Monitoring and shared metric contract | [#82](https://github.com/aliiios/aiops-pfs/pull/82), [#88](https://github.com/aliiios/aiops-pfs/pull/88) | ETL monitoring deployed. Latest verified inventory: 12 UP targets, 19 recording rules and three healthy M4 alerts. |
 | Reproducible healthy and fault traffic | [Traffic](traffic-generator.md), [CPU](cpu-pressure.md), [RAM](ram-pressure.md), [174-run manifest](scenario-evidence/2026-12-27/manifest.json) | UUID/UTC/config hashes, workload snapshots, scheduling coordination and cleanup. CF6C validation-only and historical provenance gaps remain explicit |
 | M4 alerting integration | [Merged PR #72](https://github.com/aliiios/aiops-pfs/pull/72), [runbook](prometheus-alerting.md) | Staged validation, checksum snapshots, controlled reload and recovery gates; successful approved live reload preserved container/TSDB. A real rollback was not executed |
-| Restricted M2 metadata transport | [Merged PR #77](https://github.com/aliiios/aiops-pfs/pull/77), [runbook](m2-sync.md), [tests](../../tests/infra/test_m2_sync.py) | One lock spans privileged snapshot reading and restricted sender transfer; service-context permission regression. Installation/one-shot/import/timer acceptance remains pending |
+| Restricted M2 metadata transport | [#77](https://github.com/aliiios/aiops-pfs/pull/77), [runbook](m2-sync.md) | One-shot transfer and transactional import validated: 701 checksums, 8 inserts, 224 unchanged; replay found all 232 unchanged. Recurring timers remain disabled. |
 | CI and image delivery | [CI](../../.github/workflows/ci.yml), [publication guide](continuous-delivery.md), [release policy](../../deploy/cd/release.py) | Added infrastructure/data integration gates and trusted scan/digest promotion; publication is separate from live release deployment |
-| Remaining reviewable implementation | [PR #82](https://github.com/aliiios/aiops-pfs/pull/82), [#88](https://github.com/aliiios/aiops-pfs/pull/88), [#89](https://github.com/aliiios/aiops-pfs/pull/89), [#91](https://github.com/aliiios/aiops-pfs/pull/91) | ETL scrape/health, controlled release/N-1 and isolated recovery work are pending changes, not deployed features. See the central ledger for evidence boundaries |
+| Deployment and recovery automation | [#89](https://github.com/aliiios/aiops-pfs/pull/89), [#91](https://github.com/aliiios/aiops-pfs/pull/91), [#131](https://github.com/aliiios/aiops-pfs/pull/131) | Merged implementation for controlled deployment, rollback and recovery. Full live acceptance remains pending. |
 
 M1 supplies collection, infrastructure and transport. M2 owns PostgreSQL,
 ETL correctness, transactional run import, qualification and approvals. M3 owns
 ML models and evaluation; M4 owns incidents, notifications, API and dashboards.
 Integration work preserves their canonical rules, contracts and ownership.
 No M2/M3/M4 component is credited here as an individual M1 implementation.
+
+## Verified operational progress through January 1, 2027
+
+- Healthy host observations: six qualified runs, two per host,
+  providing 354 valid training-only windows. Three additional
+  observations were executed by M3 under delegated coordination;
+  M2 completed qualification.
+- Network degradation: run `bd090ee1-f356-452a-96c3-3be24ca4cbac`
+  completed successfully. Median latency was 3.635 ms in baseline,
+  253.857 ms during fault and 3.703 ms after recovery.
+  Evidence integrity and rollback were verified.
+- Host CPU/RAM: corrected implementation merged in #133 after
+  an interrupted CPU attempt. Replacement execution remains pending.
+- Disk growth: reviewed implementation staged; the approved bounded
+  payload cannot demonstrate an 80% saturation crossing.
+- Application degradation: #115 and #131 merged; live experiment
+  and recovery acceptance remain pending.
+- ML deployment: #126 merged and trusted ML image publication
+  verified after #134. Production activation remains conditional
+  on scientific release approval.
+- Resource enforcement: reviewed PostgreSQL and ETL CPU/RAM
+  limits are not deployed. Compose drift and maintenance
+  coordination remain unresolved.
+- Network isolation: the custom ACL is not deployed. IPv6 remains
+  enabled on all three nodes, requiring compatibility assessment.
+- Recurring synchronization: #116 merged, but its updated
+  maintenance service is not deployed and timers remain disabled.
+
+Implementation, deployment, operational acceptance and scientific
+qualification are tracked separately. Outstanding requirements
+must not be presented as completed results.
 
 ## Engineering decisions and lessons
 
