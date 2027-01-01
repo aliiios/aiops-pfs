@@ -136,7 +136,18 @@ def conflicts(config):
         if path.is_dir() and path.name != config['run_id'] and not (path / 'final.json').exists():
             findings.append({'surface': 'network_pending', 'run_id': path.name})
     if findings:
-        raise RuntimeError('fault/maintenance/legacy conflict; never bypass admission')
+        # Keep the exact finding before cleanup publishes immutable role evidence.
+        # Do not copy process arguments or unit descriptions into diagnostics.
+        message = ('fault/maintenance/legacy conflict; never bypass admission: '
+                   + json.dumps(findings, sort_keys=True))
+        root, _ = paths(config)
+        if root.is_dir() and not (root / 'role-final.json').exists():
+            try:
+                event(config, event='admission_blocked', findings=findings,
+                      horizon_s=sum(config['phases']) + 240)
+            except OSError as exc:
+                raise RuntimeError(message + '; conflict evidence write failed') from exc
+        raise RuntimeError(message)
 
 
 def verify_sources(config):

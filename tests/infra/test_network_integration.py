@@ -2,6 +2,7 @@
 from contextlib import nullcontext
 from datetime import datetime, timezone, timedelta
 import json
+import hashlib
 import importlib.util
 from pathlib import Path
 import tempfile
@@ -99,6 +100,85 @@ class NetworkIntegrationTests(unittest.TestCase):
         with patch.object(n.guard,'host_identity',return_value={}),patch.object(n.guard,'conflicts',return_value=findings[:1]):n.conflicts(self.config)
         other=n.STATE/str(uuid4());other.mkdir()
         with patch.object(n.guard,'host_identity',return_value={}),patch.object(n.guard,'conflicts',return_value=[]),self.assertRaises(RuntimeError):n.conflicts(self.config)
+
+    def pinned_guard(self):
+        values=json.loads((REPO/'infra/ansible/vars/network-degradation.yml').read_text())
+        source=REPO/'infra/ansible/files/healthy_host.py'
+        self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(),values['network_guard_sha256'])
+        spec=importlib.util.spec_from_file_location('network_pinned_guard',source)
+        guard=importlib.util.module_from_spec(spec);spec.loader.exec_module(guard)
+        return guard
+
+    def test_actual_network_guard_pin_admits_verified_ordinary_timer_transitions(self):
+        guard=self.pinned_guard()
+        # Replay the deployed sysstat identity at the 14:10 UTC pilot boundary,
+        # plus the previously observed S1 replication timer. No timer allowlist.
+        for timer,trigger in [('sysstat-collect.timer','sysstat-collect.service'),
+                              ('aiops-m2-replication.timer','aiops-m2-replication.service')]:
+            fields={'Id':timer,'LoadState':'loaded','ActiveState':'active','SubState':'running',
+                    'MainPID':'0','ControlGroup':'','TasksCurrent':'0','Triggers':trigger}
+            with self.subTest(timer=timer),patch.object(n,'guard',guard), \
+                 patch.object(guard,'host_identity',return_value={}), \
+                 patch.object(guard,'conflicts',side_effect=guard.systemd_conflicts), \
+                 patch.object(guard,'command',side_effect=[timer+' loaded active waiting timer','']), \
+                 patch.object(guard,'unit_properties',return_value=fields):
+                n.conflicts(self.config)
+        for path in ('/var/lib/aiops-traffic-maintenance/lease.json',
+                     '/var/lib/aiops-traffic-maintenance/releasing.json'):
+            self.assertIn(path,guard.PENDING)
+
+    def test_actual_network_guard_pin_still_blocks_fault_and_uncertain_timer_transitions(self):
+        guard=self.pinned_guard()
+        for timer,trigger in [('apt-daily.timer','apt-daily.service'),
+                              ('ordinary.timer','aiops-disk-experiment.service'),
+                              ('sysstat-collect.timer','')]:
+            fields={'Id':timer,'LoadState':'loaded','ActiveState':'active','SubState':'running',
+                    'MainPID':'0','ControlGroup':'','TasksCurrent':'0','Triggers':trigger}
+            with self.subTest(timer=timer),patch.object(n,'guard',guard), \
+                 patch.object(guard,'host_identity',return_value={}), \
+                 patch.object(guard,'conflicts',side_effect=guard.systemd_conflicts), \
+                 patch.object(guard,'command',side_effect=[timer+' loaded active waiting timer','']), \
+                 patch.object(guard,'unit_properties',return_value=fields), \
+                 self.assertRaisesRegex(RuntimeError,'inspection_uncertain'):
+                n.conflicts(self.config)
+
+    def test_exact_rejection_is_hashed_before_cleanup_without_synthesizing_completion(self):
+        finding={'surface':'systemd','unit':'apt-daily.timer','reason':'timer_due_within_window'}
+        with patch.object(n.guard,'host_identity',return_value={}), \
+             patch.object(n.guard,'conflicts',return_value=[finding]), \
+             self.assertRaisesRegex(RuntimeError,'apt-daily.timer'):
+            n.conflicts(self.config)
+        root,_=n.paths(self.config)
+        record=json.loads((root/'timeline.ndjson').read_text())
+        self.assertEqual(record['event'],'admission_blocked')
+        self.assertEqual(record['findings'],[finding]);self.assertEqual(record['horizon_s'],420)
+        with patch.object(n,'run'):n.final_role(self.config,False,{'cleanup_verified':True})
+        final=json.loads((root/'role-final.json').read_text())
+        self.assertFalse(final['success'])
+        self.assertEqual(final['files_sha256']['timeline.ndjson'],n.sha(root/'timeline.ndjson'))
+        self.assertFalse((root/'run.finished.ndjson').exists())
+
+    def test_rejection_remains_fail_closed_when_diagnostic_write_fails(self):
+        finding={'surface':'process','pid':123,'reason':'inspection_uncertain'}
+        with patch.object(n.guard,'host_identity',return_value={}), \
+             patch.object(n.guard,'conflicts',return_value=[finding]), \
+             patch.object(n,'event',side_effect=OSError('disk unavailable')), \
+             self.assertRaisesRegex(RuntimeError,'inspection_uncertain.*conflict evidence write failed'):
+            n.conflicts(self.config)
+
+    def test_rejection_never_changes_terminal_evidence_or_creates_preparation_artifacts(self):
+        root,_=n.paths(self.config)
+        terminal=root/'role-final.json';terminal.write_text('{"success":false}\n')
+        before=(terminal.read_bytes(),terminal.stat().st_mtime_ns)
+        finding={'surface':'unresolved_run','run_id':'ad39e3fc-4a61-4342-9b0b-4b6a662692b5'}
+        with patch.object(n.guard,'host_identity',return_value={}), \
+             patch.object(n.guard,'conflicts',return_value=[finding]),patch.object(n,'event') as event:
+            with self.assertRaisesRegex(RuntimeError,'ad39e3fc'):n.conflicts(self.config)
+            event.assert_not_called()
+            self.assertEqual((terminal.read_bytes(),terminal.stat().st_mtime_ns),before)
+            terminal.unlink();root.rmdir()
+            with self.assertRaisesRegex(RuntimeError,'ad39e3fc'):n.conflicts(self.config)
+            event.assert_not_called();self.assertFalse(root.exists())
 
     def test_only_fresh_matching_original_instance_is_accepted(self):
         now=datetime.now(timezone.utc)
