@@ -153,8 +153,8 @@ def test_independent_evaluator_load_order(
     substitute,
 ):
     import json
-    from uuid import UUID
     from types import SimpleNamespace
+    from uuid import UUID
 
     from ml.eval import evaluate_profile_holdout as evaluator
     from ml.src.model_artifacts import file_sha256
