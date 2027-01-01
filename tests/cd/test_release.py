@@ -21,6 +21,11 @@ WORKFLOW = (ROOT / ".github/workflows/ci.yml").read_text()
 COMMIT = "b83b00f5a61660fa338c580a4ff209a0e51c402b"
 
 
+def workflow_job(name):
+    return re.search(r"^  " + re.escape(name) + r":\n.*?(?=^  [\w-]+:\n|\Z)",
+                     WORKFLOW, re.M | re.S)[0]
+
+
 def digest(raw):
     return "sha256:" + hashlib.sha256(raw).hexdigest()
 
@@ -156,11 +161,11 @@ class WorkflowTests(unittest.TestCase):
             self.assertRegex(ref, r"^[\w/-]+@[a-f0-9]{40}$")
 
     def test_gate_and_scope(self):
-        scan, publish = WORKFLOW.split("\n  publish:")
+        scan, publish = workflow_job("scan"), workflow_job("publish")
         self.assertFalse((ROOT / '.github/workflows/cd-images.yml').exists())
         self.assertNotIn('workflow_run:', WORKFLOW)
         self.assertIn('needs: [infrastructure, ml, api, data, postgres]', scan)
-        for job in (scan.split('\n  scan:')[1], publish):
+        for job in (scan, publish):
             for guard in ("github.event_name == 'push'", "github.ref == 'refs/heads/main'",
                           "github.repository == 'aliiios/aiops-pfs'"):
                 self.assertIn(guard, job)
@@ -173,7 +178,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertLess(publish.index("check-pipeline"), publish.index("docker login"))
         self.assertIn("--password-stdin", publish)
         self.assertNotIn("docker build ", publish)
-        self.assertEqual(WORKFLOW.count("persist-credentials: false"), 7)
+        self.assertEqual(WORKFLOW.count("persist-credentials: false"), 9)
         self.assertIn("permissions: {}", WORKFLOW)
         self.assertIn("cancel-in-progress: ${{ github.event_name == 'pull_request' }}", WORKFLOW)
 
@@ -247,9 +252,11 @@ class PipelineTrustTests(unittest.TestCase):
         self.assertNotIn('ansible-playbook',WORKFLOW)
         self.assertNotIn('pull_request_target:',WORKFLOW)
         self.assertNotIn('workflow_dispatch:',WORKFLOW)
-        self.assertEqual(WORKFLOW.count('packages: write'),1)
-        self.assertEqual(WORKFLOW.count('actions: read'),1)
-        publish=WORKFLOW.split('\n  publish:')[1]
+        self.assertEqual(WORKFLOW.count('packages: write'),2)
+        self.assertEqual(WORKFLOW.count('actions: read'),2)
+        self.assertNotIn('packages: write',workflow_job('ml_scan'))
+        self.assertIn('packages: write',workflow_job('ml_publish'))
+        publish=workflow_job('publish')
         self.assertIn('attempts/$CI_ATTEMPT/jobs?per_page=100',publish)
         self.assertLess(publish.index('check-pipeline'),publish.index('docker login'))
         self.assertLess(publish.index('git/ref/heads/main'),publish.index('docker login'))

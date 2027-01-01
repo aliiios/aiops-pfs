@@ -164,6 +164,8 @@ jobs:
         run: |
           uv run --project ml --locked ruff check deploy/cd/deploy_lab.py tests/cd/test_deploy_lab.py
           uv run --project ml --locked ruff format --check deploy/cd/deploy_lab.py tests/cd/test_deploy_lab.py
+          uv run --project ml --locked ruff check deploy/cd/ml_release.py tests/cd/test_ml_release.py
+          uv run --project ml --locked ruff format --check deploy/cd/ml_release.py tests/cd/test_ml_release.py
 
       - name: Run ML tests
         run: uv run --project ml --locked python -m pytest tests/ml -q
@@ -171,13 +173,12 @@ jobs:
       - name: Build and smoke-test non-root ML image without publication
         run: |
           uv_version="$(uv --version | awk '{print $2}')"
-          docker build --build-arg UV_VERSION="$uv_version" \
+          docker build --platform linux/amd64 --provenance=false --build-arg UV_VERSION="$uv_version" \
             --label org.opencontainers.image.source=https://github.com/aliiios/aiops-pfs \
-            --label org.opencontainers.image.revision="$GITHUB_SHA" -t aiops-ml:ci ml
-          test "$(docker image inspect aiops-ml:ci --format '{{.Config.User}}')" = '10001:10001'
-          docker run --rm --network=none --read-only --cap-drop ALL \
-            --security-opt no-new-privileges:true --cpus 2 --memory 2g --memory-swap 2g \
-            --pids-limit 128 aiops-ml:ci --help
+            --label org.opencontainers.image.revision="$COMMIT" \
+            --label io.aiops.build.uv-version="$uv_version" \
+            -t "ghcr.io/aliiios/aiops-ml:sha-$COMMIT" ml
+          UV_VERSION="$uv_version" python3 deploy/cd/ml_release.py smoke "ghcr.io/aliiios/aiops-ml:sha-$COMMIT"
 
   api:
     permissions:
@@ -398,5 +399,136 @@ jobs:
         with:
           name: lab-release-${{ github.run_id }}-${{ github.run_attempt }}
           path: release.json
+          if-no-files-found: error
+          retention-days: 90
+
+  ml_scan:
+    name: ML security scan
+    needs: [infrastructure, ml, api, data, postgres]
+    if: >-
+      github.repository == 'aliiios/aiops-pfs' &&
+      github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      IMAGE: ghcr.io/aliiios/aiops-ml
+    outputs:
+      archive: ${{ steps.identity.outputs.archive }}
+      config: ${{ steps.identity.outputs.config }}
+      artifact: ${{ steps.identity.outputs.artifact }}
+      uv_version: ${{ steps.identity.outputs.uv_version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.COMMIT }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+        with:
+          version: latest-known
+          require-checksums: true
+      - uses: aquasecurity/setup-trivy@3fb12ec12f41e471780db15c232d5dd185dcb514
+        with:
+          version: v0.77.0
+          cache: 'false'
+      - name: Build and smoke-test the single ML publication candidate
+        id: identity
+        run: |
+          test "$(git rev-parse HEAD)" = "$COMMIT"
+          export UV_VERSION="$(uv --version | awk '{print $2}')"
+          docker build --platform linux/amd64 --provenance=false --build-arg UV_VERSION="$UV_VERSION" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$COMMIT" \
+            --label "io.aiops.build.uv-version=$UV_VERSION" \
+            -t "$IMAGE:sha-$COMMIT" ml
+          python3 deploy/cd/ml_release.py smoke "$IMAGE:sha-$COMMIT"
+          docker save -o "$RUNNER_TEMP/ml.tar" "$IMAGE:sha-$COMMIT"
+          archive="$(sha256sum "$RUNNER_TEMP/ml.tar" | cut -d' ' -f1)"
+          config="$(python3 deploy/cd/ml_release.py archive-config "$RUNNER_TEMP/ml.tar")"
+          echo "archive=$archive" >> "$GITHUB_OUTPUT"
+          echo "config=$config" >> "$GITHUB_OUTPUT"
+          echo "uv_version=$UV_VERSION" >> "$GITHUB_OUTPUT"
+          echo "artifact=ml-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - name: Fail ML publication on scanner errors or critical vulnerabilities
+        run: |
+          cd "$RUNNER_TEMP"
+          trivy image --input ml.tar --scanners vuln --severity CRITICAL \
+            --ignorefile /dev/null --exit-code 1 --format table
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ${{ steps.identity.outputs.artifact }}
+          path: ${{ runner.temp }}/ml.tar
+          if-no-files-found: error
+          retention-days: 1
+
+  ml_publish:
+    name: ML image publication
+    needs: [infrastructure, ml, api, data, postgres, ml_scan]
+    if: >-
+      github.repository == 'aliiios/aiops-pfs' &&
+      github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency: ml-release-${{ github.sha }}
+    permissions:
+      contents: read
+      actions: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/aliiios/aiops-ml
+      UV_VERSION: ${{ needs.ml_scan.outputs.uv_version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.COMMIT }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ${{ needs.ml_scan.outputs.artifact }}
+          path: ${{ runner.temp }}/candidate
+      - name: Verify scanned ML archive and loaded runtime identity
+        env:
+          ARCHIVE: ${{ needs.ml_scan.outputs.archive }}
+          CONFIG: ${{ needs.ml_scan.outputs.config }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$COMMIT"
+          archive="$RUNNER_TEMP/candidate/ml.tar"
+          test "$(sha256sum "$archive" | cut -d' ' -f1)" = "$ARCHIVE"
+          test "$(python3 deploy/cd/ml_release.py archive-config "$archive")" = "$CONFIG"
+          docker load -i "$archive"
+          docker save -o "$RUNNER_TEMP/ml-loaded.tar" "$IMAGE:sha-$COMMIT"
+          test "$(python3 deploy/cd/ml_release.py archive-config "$RUNNER_TEMP/ml-loaded.tar")" = "$CONFIG"
+      - name: Recheck successful ML dependencies and current main before publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CI_ID/attempts/$CI_ATTEMPT" > "$RUNNER_TEMP/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CI_ID/attempts/$CI_ATTEMPT/jobs?per_page=100" > "$RUNNER_TEMP/jobs.json"
+          python3 - "$RUNNER_TEMP/run.json" "$RUNNER_TEMP/jobs.json" <<'PYTHON' | python3 deploy/cd/ml_release.py check-pipeline
+          import json, sys
+          print(json.dumps({"run": json.load(open(sys.argv[1])), "jobs": json.load(open(sys.argv[2]))}))
+          PYTHON
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$COMMIT"
+      - name: Publish verified immutable ML digest and source receipt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE: ${{ needs.ml_scan.outputs.archive }}
+          CONFIG: ${{ needs.ml_scan.outputs.config }}
+        run: |
+          DOCKER_CONFIG="$(mktemp -d)"
+          export DOCKER_CONFIG
+          trap 'rm -f "$DOCKER_CONFIG/config.json"' EXIT
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          unset GH_TOKEN
+          python3 deploy/cd/ml_release.py publish
+          python3 deploy/cd/ml_release.py validate ml-release.json
+          sha256sum ml-release.json > SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ml-release-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ml-release.json
+            SHA256SUMS
           if-no-files-found: error
           retention-days: 90

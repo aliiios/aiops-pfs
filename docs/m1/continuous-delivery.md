@@ -2,7 +2,7 @@
 
 ## Scope and trust boundary
 
-`.github/workflows/ci.yml` runs CI, then a security scan, then lab-api
+`.github/workflows/ci.yml` runs CI, then a security scan, then independent lab-api and ML-worker
 publication for linux/amd64. The former `cd-images.yml` workflow is removed.
 It never connects to a node. Deployment remains a separate operator decision.
 
@@ -29,7 +29,7 @@ in-progress publisher; stale commits fail the current-main check before login.
 `scan`. Both jobs independently require a same-repository push to main and
 check out `github.sha`, never a caller-provided ref. PR/fork CI runs no release
 jobs and receives no package-write token. All jobs have only contents:read;
-the publisher alone additionally gets actions:read and packages:write. Global
+each publisher additionally gets actions:read and packages:write. Global
 permissions are empty. Existing check names `scan` and `publish` are retained.
 
 Before GHCR login the publisher verifies its exact active workflow run ID,
@@ -88,6 +88,55 @@ remain unchanged. No existing registry image or release manifest is rewritten.
    version digest against `image`. Only the full `ghcr.io/aliiios/aiops-lab-api@sha256:…`
    reference may be handed to future deployment tooling. Retain approved
    images and manifests for N and N-1 outside temporary transfer storage.
+
+## ML worker image publication
+
+The same workflow adds `ML security scan` (`ml_scan`) and `ML image publication`
+(`ml_publish`). Both require the five unchanged CI checks and a trusted main
+push; the publisher also requires its own scan. Lab `scan`/`publish`, artifacts
+and release schema remain unchanged. The two publishers have separate
+concurrency groups. PRs run the existing ML tests plus the actual image smoke,
+with no registry writes.
+
+The ML scan job builds M3's existing `ml/Dockerfile` once, using locked
+requirements, an explicit `UV_VERSION` and OCI source/revision labels. The
+Docker context excludes models, datasets, credentials and local environments.
+Before scanning, an offline smoke checks the canonical entrypoint, public
+configuration imports and UID/GID 10001 under read-only, capability-free,
+2-CPU/2-GiB/no-swap/PIDs-128 constraints. It neither loads a model registry nor
+starts inference or accesses PostgreSQL or held-out data. Trivy must complete
+without CRITICAL findings, including unfixed findings. Only then is the exact
+archive transferred for publication (one-day retention).
+
+The ML publisher checks archive SHA-256 and exported config identity before
+loading, checks the loaded image again, and verifies the exact active run,
+attempt, successful dependencies and current main tip before GHCR login.
+`deploy/cd/ml_release.py` reuses the lab publisher's registry manifest/config
+checks and promotion without rebuilding. It publishes
+`ghcr.io/aliiios/aiops-ml:sha-<full-commit>` and `v0.<run-id>.<attempt>`; only the
+verified `ghcr.io/aliiios/aiops-ml@sha256:...` reference identifies the release.
+
+Download `ml-release-<run-id>-<attempt>` from the trusted successful workflow
+and retain its `ml-release.json` and `SHA256SUMS` outside Actions retention
+(requested 90 days). In that extracted directory, run:
+
+```sh
+sha256sum -c SHA256SUMS
+python3 /path/to/aiops/deploy/cd/ml_release.py validate ml-release.json
+```
+
+The strict `ml-release.schema.json` receipt records `source_commit`, OCI source,
+image manifest digest, scanned config digest/archive hash, UV version, runtime
+identity, CI run/attempt and release run/attempt. Compare them with the trusted
+Actions record and registry digest; checksums alone do not authenticate the
+artifact. SHA/version tags can move after a rebuild, so retain approved N/N-1
+digests and receipts.
+
+This receipt proves image publication, and does not approve deployment or a
+model registry. The existing [S2 worker procedure](ml-worker-s2.md) still
+requires a separately approved digest, dual-profile scientific registry and
+operator manifest. There is no server deployment, worker activation, model
+upload or automatic approval in CI.
 
 ## Failure handling and limits
 

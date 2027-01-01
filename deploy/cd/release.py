@@ -24,10 +24,10 @@ def unique_keys(pairs):
     return result
 
 
-def validate(data):
+def validate(data, schema=SCHEMA):
     """Enforce the flat schema subset used here, plus cross-field constraints."""
-    require(type(data) is dict and set(data) == set(SCHEMA["required"]), "invalid fields")
-    for key, rule in SCHEMA["properties"].items():
+    require(type(data) is dict and set(data) == set(schema["required"]), "invalid fields")
+    for key, rule in schema["properties"].items():
         value = data[key]
         expected = {"integer": int, "string": str}[rule["type"]]
         require(type(value) is expected, f"invalid type for {key}")
@@ -60,7 +60,7 @@ CI_CHECKS = {"Infrastructure validation", "ML validation", "API validation",
              "Data validation", "PostgreSQL integration tests", "scan"}
 
 
-def check_pipeline(payload, env):
+def check_pipeline(payload, env, checks=CI_CHECKS):
     """Authenticate successful dependencies while this same workflow is running."""
     run = payload["run"]
     require(run.get("status") == "in_progress" and run.get("conclusion") is None,
@@ -73,7 +73,7 @@ def check_pipeline(payload, env):
     jobs = response["jobs"]
     require(response["total_count"] == len(jobs) and len(jobs) <= 100,
             "incomplete jobs response")
-    for name in CI_CHECKS:
+    for name in checks:
         matches = [job for job in jobs if job.get("name") == name]
         require(len(matches) == 1, "missing or ambiguous required check")
         job = matches[0]
@@ -86,7 +86,7 @@ def docker(*args):
     return subprocess.check_output(["docker", *args])
 
 
-def archive_config(path, commit):
+def archive_config(path, commit, image=IMAGE, verify_config=None):
     """Hash the Docker save config bytes independently of the daemon's image ID."""
     with tarfile.open(path, "r:") as archive:
         def read(name):
@@ -97,13 +97,15 @@ def archive_config(path, commit):
         entries = json.loads(read("manifest.json"), object_pairs_hook=unique_keys)
         require(type(entries) is list and len(entries) == 1, "expected one image")
         entry = entries[0]
-        require(entry["RepoTags"] == [f"{IMAGE}:sha-{commit}"], "unexpected image tag")
+        require(entry["RepoTags"] == [f"{image}:sha-{commit}"], "unexpected image tag")
         raw = read(entry["Config"])
         config = json.loads(raw, object_pairs_hook=unique_keys)
         require(config["os"] == "linux" and config["architecture"] == "amd64",
                 "unexpected platform")
         require(config["config"]["Labels"]["org.opencontainers.image.revision"] == commit,
                 "unexpected revision")
+        if verify_config is not None:
+            verify_config(config)
         return "sha256:" + hashlib.sha256(raw).hexdigest()
 
 
@@ -115,11 +117,11 @@ def resolve(reference, config):
     return "sha256:" + hashlib.sha256(raw).hexdigest()
 
 
-def publish(env):
+def publish(env, image=IMAGE, service="lab-api", validator=validate):
     commit, config = env["COMMIT"], env["CONFIG"]
     require(re.fullmatch("[0-9a-f]{40}", commit), "invalid commit")
     require(re.fullmatch("sha256:[0-9a-f]{64}", config), "invalid config digest")
-    tag = f"{IMAGE}:sha-{commit}"
+    tag = f"{image}:sha-{commit}"
     output = docker("push", "--platform", "linux/amd64", tag)
     pushed = re.findall(rb"\bdigest: (sha256:[0-9a-f]{64}) size: [0-9]+", output)
     require(len(pushed) == 1, "missing or ambiguous push digest")
@@ -127,13 +129,13 @@ def publish(env):
     require(digest == pushed[0].decode("ascii"), "SHA tag changed after push")
     run, attempt = int(env["GITHUB_RUN_ID"]), int(env["GITHUB_RUN_ATTEMPT"])
     data = {
-        "schema_version": 1, "service": "lab-api", "source": REPO, "commit": commit,
+        "schema_version": 1, "service": service, "source": REPO, "commit": commit,
         "ci_run": int(env["CI_ID"]), "ci_attempt": int(env["CI_ATTEMPT"]),
         "release_run": run, "release_attempt": attempt, "version": f"v0.{run}.{attempt}",
-        "image": f"{IMAGE}@{digest}", "scan": "trivy-critical-passed",
+        "image": f"{image}@{digest}", "scan": "trivy-critical-passed",
     }
-    validate(data)
-    version_tag = f"{IMAGE}:{data['version']}"
+    validator(data)
+    version_tag = f"{image}:{data['version']}"
     docker("buildx", "imagetools", "create", "--prefer-index=false",
            "--tag", version_tag, data["image"])
     require(resolve(version_tag, config) == digest, "promotion changed manifest digest")
