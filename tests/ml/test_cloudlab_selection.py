@@ -205,3 +205,68 @@ def test_unapproved_release_rejected(release_evidence):
 
     with pytest.raises(ValueError, match="Explicit release approval"):
         verify_release_evidence(**release_evidence)
+
+
+def test_legacy_cli_rejects_even_valid_frozen_selection(
+    monkeypatch,
+    frozen_selection,
+    tmp_path,
+    capsys,
+):
+    from ml.eval import evaluate_cloudlab_release as evaluator
+
+    selection, validation, identity = frozen_selection
+    selection_sha = file_sha256(selection)
+
+    verified = verify_selection(
+        selection,
+        selection_sha,
+        validation,
+        identity,
+    )
+
+    assert verified["status"] == "frozen_validation_selection"
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Dataset access must not occur")
+
+    monkeypatch.setattr(
+        evaluator,
+        "load_approved_dataset",
+        forbidden,
+    )
+
+    output = tmp_path / "evaluation.json"
+
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "evaluation",
+            "--dataset",
+            str(tmp_path),
+            "--approved-manifest-sha256",
+            "a" * 64,
+            "--registry",
+            str(tmp_path / "candidate.json"),
+            "--registry-sha256",
+            "b" * 64,
+            "--partition",
+            "test",
+            "--selection",
+            str(selection),
+            "--selection-sha256",
+            selection_sha,
+            "--validation-report",
+            str(validation),
+            "--output",
+            str(output),
+        ],
+    )
+
+    with pytest.raises(SystemExit) as exc:
+        evaluator.main()
+
+    assert exc.value.code == 2
+    assert "Legacy test evaluation is disabled" in capsys.readouterr().err
+    assert not output.exists()

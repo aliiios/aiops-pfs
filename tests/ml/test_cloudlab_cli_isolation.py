@@ -143,7 +143,7 @@ def test_validation_cli_never_requests_heldout(
     assert report["partition"] == "validation"
 
 
-def test_invalid_selection_prevents_heldout_access(
+def test_legacy_test_prevents_all_dataset_access(
     monkeypatch,
     tmp_path,
     evaluation_setup,
@@ -172,11 +172,9 @@ def test_invalid_selection_prevents_heldout_access(
         ],
     )
 
-    with pytest.raises(
-        ValueError,
-        match="Frozen selection SHA-256 mismatch",
-    ):
+    with pytest.raises(SystemExit) as exc:
         evaluation.main()
 
-    assert calls == [True]
+    assert exc.value.code == 2
+    assert calls == []
     assert not output.exists()
