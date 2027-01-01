@@ -208,81 +208,24 @@ et non depuis une nouvelle mesure du fichier courant.
 
 ## 6. Evaluation finale
 
-Ne proceder qu'apres confirmation held-out M3 et qualification M2
-consignees, et apres verification des empreintes attendues :
+Le mode test du CLI historique evaluate_cloudlab_release
+est desactive pour proteger les observations held-out.
 
-    verify_sha256 "$DATASET_DIR/manifest.json" "$APPROVED_MANIFEST_SHA256"
-    verify_sha256 "$WORK_DIR/candidate/candidate-registry.json" "$CANDIDATE_SHA256"
-    verify_sha256 "$WORK_DIR/validation.json" "$VALIDATION_SHA256"
-    verify_sha256 "$WORK_DIR/selection.json" "$SELECTION_SHA256"
+Une selection gelee ne constitue pas une autorisation
+d'evaluation independante.
 
-    uv run --project ml --locked python \
-      -m ml.eval.evaluate_cloudlab_release \
-      --dataset "$DATASET_DIR" \
-      --approved-manifest-sha256 "$APPROVED_MANIFEST_SHA256" \
-      --registry "$WORK_DIR/candidate/candidate-registry.json" \
-      --registry-sha256 "$CANDIDATE_SHA256" \
-      --partition test \
-      --selection "$WORK_DIR/selection.json" \
-      --selection-sha256 "$SELECTION_SHA256" \
-      --validation-report "$WORK_DIR/validation.json" \
-      --output "$WORK_DIR/test.json"
-
-Conserver le resultat sans modifier les seuils
-ou les methodes d'apres les observations du test. Consigner son
-empreinte pour la remise scientifique :
-
-    TEST_SHA256=$(sha256_file "$WORK_DIR/test.json")
-    record_sha256 test "$TEST_SHA256"
+Utiliser le protocole d'evaluation independante par profil
+apres integration de la PR #125, avec autorisation M2
+explicite et inventaire reserve verifie.
 
 ## 7. Promotion
 
-Exiger un document approval.json explicitement approuve
-et lie aux empreintes de la selection, des rapports,
-du dataset, du registre et des configurations.
+La promotion reste conditionnee par les evaluations
+independantes, les preuves scientifiques epinglees et une
+approbation explicite de release.
 
-Son schema est defini dans `ml/train/release_approval.py`.
-L'approbation doit provenir d'une remise explicite autorisee,
-avec l'identite du responsable, la reference de preuve et les
-empreintes de la selection, des rapports et de la release.
-Obtenir `APPROVAL_SHA256` du responsable de cette remise ou de sa
-preuve de reference protegee ; ne pas fabriquer une approbation
-en calculant simplement le SHA-256 d'un JSON local.
-
-Avant la promotion, comparer chaque fichier a l'empreinte deja
-consignee ou communiquee :
-
-    verify_sha256 "$WORK_DIR/candidate/candidate-registry.json" "$CANDIDATE_SHA256"
-    verify_sha256 "$WORK_DIR/selection.json" "$SELECTION_SHA256"
-    verify_sha256 "$WORK_DIR/validation.json" "$VALIDATION_SHA256"
-    verify_sha256 "$WORK_DIR/test.json" "$TEST_SHA256"
-    verify_sha256 "$WORK_DIR/approval.json" "$APPROVAL_SHA256"
-    record_sha256 approval "$APPROVAL_SHA256"
-
-En cas de relance, reprendre l'empreinte d'approbation deja
-enregistree et verifier de nouveau les fichiers, sans reexecuter
-`record_sha256` pour une preuve existante. Le CLI recoupe en plus les
-identites et empreintes du dossier de preuves avant publication.
-
-    uv run --project ml --locked python \
-      -m ml.train.promote_cloudlab_release \
-      --candidate "$WORK_DIR/candidate/candidate-registry.json" \
-      --candidate-sha256 "$CANDIDATE_SHA256" \
-      --selection "$WORK_DIR/selection.json" \
-      --selection-sha256 "$SELECTION_SHA256" \
-      --validation-report "$WORK_DIR/validation.json" \
-      --test-report "$WORK_DIR/test.json" \
-      --approval "$WORK_DIR/approval.json" \
-      --approval-sha256 "$APPROVAL_SHA256" \
-      --output-dir "$WORK_DIR/release"
-
-La politique actuelle accepte Isolation Forest pour
-les deux profils et la regression lineaire.
-
-Si une autre methode gagne, coordonner une evolution
-de la politique avec M4 avant promotion.
-
-Ne jamais modifier la selection pour contourner ce controle.
+Utiliser le protocole de composition des deux profils
+apres integration et validation de la PR #125.
 
 ## 8. Deploiement
 

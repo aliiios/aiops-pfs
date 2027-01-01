@@ -9,10 +9,12 @@ import subprocess
 import sys
 from dataclasses import replace
 from types import SimpleNamespace
+from uuid import UUID
 
 import pytest
 
 from infra.ansible.files import ml_worker_release as deployment
+from ml.eval import evaluate_profile_holdout as evaluator
 from ml.eval.freeze_profile_selection import run as freeze_selection
 from ml.src.main import CONFIG_DIR, build_runtime_engine
 from ml.src.model_registry import load_model_registry
@@ -46,8 +48,16 @@ def deployment_manifest(root):
 
 
 @pytest.fixture
-def combined_release(training, validation, tmp_path):
+def combined_release(training, validation, tmp_path, monkeypatch):
     tmp_path.chmod(0o700)
+    # Match M3's isolated evaluator fixtures: synthetic inventory and commitment,
+    # with the actual UUID/fingerprint checks intact. Never read real holdout data.
+    reserved = [str(UUID(int=i)) for i in range(1, 5)]
+    monkeypatch.setattr(
+        evaluator,
+        "LAB_API_RESERVED_RUN_IDS_SHA256",
+        evaluator.reserved_inventory_sha256(reserved),
+    )
     approvals = {}
     for index, profile in enumerate(("host", "lab_api")):
         work = tmp_path / profile
@@ -128,7 +138,11 @@ def combined_release(training, validation, tmp_path):
             "selection_sha256": deployment.digest(selection_path),
             "validation_report_sha256": validation_sha,
         }
-        runs = [profile + "-test-" + str(i) for i in range(4)]
+        runs = (
+            reserved
+            if profile == "lab_api"
+            else [profile + "-test-" + str(i) for i in range(4)]
+        )
         authorization = {
             "schema_version": 1,
             "status": "approved_for_independent_evaluation",
@@ -183,6 +197,43 @@ def combined_release(training, validation, tmp_path):
         output=output,
     )
     return output
+
+
+@pytest.mark.parametrize("canonical", [False, True])
+def test_actual_composer_rejects_substituted_reserved_inventory(
+    combined_release, canonical
+):
+    work = combined_release.parent
+    path = work / "lab_api/authorization.json"
+    authorization = json.loads(path.read_text())
+    runs = (
+        [str(UUID(int=i)) for i in range(101, 105)]
+        if canonical
+        else ["unreserved-" + str(i) for i in range(4)]
+    )
+    authorization["test_run_ids"] = runs
+    authorization_sha = write(path, authorization)
+    approval_path = work / "approval.json"
+    approval = json.loads(approval_path.read_text())
+    approval["profiles"]["lab_api"].update(
+        authorization_sha256=authorization_sha, test_run_ids=runs
+    )
+    approval_sha = write(approval_path, approval)
+    output = work / "rejected-release"
+    message = (
+        "Reserved lab_api inventory fingerprint mismatch"
+        if canonical
+        else "Invalid reserved lab_api UUID inventory"
+    )
+    with pytest.raises(ValueError, match=message):
+        compose_release(
+            host_work=work / "host",
+            lab_api_work=work / "lab_api",
+            approval_path=approval_path,
+            approval_sha256=approval_sha,
+            output=output,
+        )
+    assert not output.exists()
 
 
 def test_actual_composer_bundle_and_separate_provenance_load_in_runtime(

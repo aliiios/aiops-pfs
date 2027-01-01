@@ -7,11 +7,21 @@ It does not train/evaluate real data, approve scientific results or change grant
 
 ## Reviewed dependency and single deployment procedure
 
-PR #126 integrates the exact unmerged #125 head `ff01775bf4c920d110a9f83224d8eb12a59745ae`
-to exercise `ml/train/compose_profile_release.py` and its dependencies. #125's
-scientific implementation is reused unchanged; merge/review coordination remains
-required. Independent evaluation and explicit production release approval precede
-any real composition/activation; the test fixture grants neither.
+PR #126 is synchronized with main `1c160d747a4d178f401bf0034c55cb8db6493746`,
+including merged #124/#125 scientific safeguards and #129's reserved-inventory
+commitment. `ml/train/compose_profile_release.py`, the actual dual-profile runtime
+and M3's scientific implementation are reused unchanged. Legacy test evaluation
+is disabled; independent lab_api evaluation requires the exact approved four-run
+inventory. Independent evaluation and explicit production release approval still
+precede any real composition/activation; the test fixture grants neither.
+
+Compatibility tests build the actual combined registry using synthetic models,
+reports and canonical synthetic UUIDs. As in M3's evaluator tests, only the
+test-scoped inventory commitment is replaced with its synthetic fingerprint;
+production checks and the production inventory commitment remain unchanged.
+The real composer rejects non-UUID or substituted canonical four-run inventories
+even when their synthetic authorization/approval checksums are updated. No real
+held-out features, model outputs or dataset files are read by these tests.
 
 The **only** Compose source is `infra/compose.ml.yml`, installed at M3's existing
 `/srv/aiops/ml/compose.ml.yml`; project `aiops-ml`, service `worker`, container
@@ -278,17 +288,22 @@ Live verification and approved publication/model inputs remain pending.
 
 ## Offline validation and pending acceptance
 
-With main `74bdbf54` and pinned #125 `ff01775`, the infrastructure suite passes185
-tests (four expected local skips), and the ML suite passes489 tests (seven existing
-skips). Sixteen integration cases use the real #125 composer, frozen-selection
-verifier and M3 registry/runtime engine with synthetic per-profile fixtures;
-no scientific verifier is mocked and no real held-out data is read. They cover
+After synchronization with main `1c160d7` (merged #124/#125/#129), the
+infrastructure suite passes188 tests (two expected local root-only skips), and
+the ML suite passes497 tests (seven existing skips). Eighteen integration cases
+use the real composer, frozen-selection verifier and M3 registry/runtime engine
+with synthetic per-profile fixtures. Only their test-scoped reserved-inventory
+commitment is synthetic, as described above; no real held-out data is read. They cover
 separate training commits/evidence, both profiles' configuration checks,
-per-profile evidence tampering, missing profiles and cross-profile model provenance.
+per-profile evidence tampering, missing profiles, cross-profile model provenance
+and rejection of substituted reserved inventories despite repinned approvals.
 Canonical identity/known-source adoption and duplicate-worker rejection also pass. Ansible
 syntax passes for preparation, release and existing Prometheus deployment;
-Compose normalization, systemd unit verification and promtool3.17.0 configuration
+Compose normalization and promtool3.17.0 configuration
 validation (all four rule files) and canonical PromQL fixtures pass.
+M3 production composer, evaluators, registry loader and runtime remain byte-identical
+to the synchronized main; the canonical worker deployment assets are unchanged
+by this synchronization. Ruff and formatting checks pass.
 
 The unprivileged local environment cannot exercise UID switching or kernel
 nftables namespaces. CI runs the permission smoke as root and checks the scoped

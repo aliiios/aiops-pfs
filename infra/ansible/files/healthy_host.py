@@ -168,15 +168,21 @@ def systemd_conflicts(horizon_s):
             continue
         try:
             fields = unit_properties(unit)
-            if (loaded, active, sub) != (fields['LoadState'], fields['ActiveState'], fields['SubState']):
-                raise ValueError('unit state changed during inspection')
-            if loaded not in ('loaded', 'not-found') or (loaded != 'loaded' and (active, sub) != ('inactive', 'dead')):
+            if (loaded != fields['LoadState'] or loaded not in ('loaded', 'not-found')
+                    or (loaded != 'loaded' and (active, sub) != ('inactive', 'dead'))):
                 raise ValueError('unit load state uncertain')
             if unit.endswith('.timer'):
                 triggers = fields.get('Triggers', '').split()
+                if not triggers:
+                    raise ValueError('timer trigger unknown')
                 relevant = relevant or any(conflict_name(t) for t in triggers)
                 if not relevant:
+                    # Ordinary timers may fire between list-units and show.
+                    # Classify their verified identity/triggers before comparing
+                    # volatile states; known/hidden conflicts still fail closed.
                     continue
+            if (active, sub) != (fields['ActiveState'], fields['SubState']):
+                raise ValueError('unit state changed during inspection')
             if active in ('inactive', 'failed'):
                 if unit.endswith('.target') and sub == 'dead':
                     continue  # Targets have no processes/cgroup; queued jobs are checked below.

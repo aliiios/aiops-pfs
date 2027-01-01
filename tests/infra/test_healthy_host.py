@@ -244,6 +244,41 @@ class AdmissionGuardTests(unittest.TestCase):
                 for name in ('finalrd.service', 'systemd-update-utmp.service'):
                     self.assertFalse(h.conflict_name(name))
 
+    def timer_transition(self, timer, trigger, *, loaded='loaded', triggers=True):
+        inventory = timer + ' loaded active waiting ordinary background timer'
+        fields = self.unit(timer, sub='running', LoadState=loaded)
+        if triggers:
+            fields['Triggers'] = trigger
+        with patch.object(h, 'command', side_effect=[inventory, '']), \
+             patch.object(h, 'unit_properties', return_value=fields):
+            return h.systemd_conflicts(3720)
+
+    def test_live_ordinary_timer_transitions_do_not_become_uncertain_conflicts(self):
+        for host, timer, trigger in [
+                ('node0', 'aiops-m2-replication.timer', 'aiops-m2-replication.service'),
+                ('node2', 'sysstat-collect.timer', 'sysstat-collect.service')]:
+            with self.subTest(host=host):
+                self.assertEqual(self.timer_transition(timer, trigger), [])
+        # Node1's already completed observation needs no replay or exception.
+        self.assertEqual(self.systemd(self.fixtures['node1']['units']), [])
+
+    def test_timer_transition_cannot_hide_named_or_triggered_conflict(self):
+        for timer, trigger in [('apt-daily.timer', 'apt-daily.service'),
+                               ('ordinary.timer', 'aiops-disk-experiment.service')]:
+            with self.subTest(timer=timer):
+                self.assertEqual(self.timer_transition(timer, trigger)[0]['reason'],
+                                 'inspection_uncertain')
+
+    def test_ordinary_timer_unknown_trigger_load_and_failed_inspection_still_block(self):
+        for options in ({'triggers': False}, {'loaded': 'not-found'}):
+            with self.subTest(options=options):
+                self.assertEqual(self.timer_transition('sysstat-collect.timer',
+                    'sysstat-collect.service', **options)[0]['reason'], 'inspection_uncertain')
+        with patch.object(h, 'command', side_effect=[
+                'sysstat-collect.timer loaded active waiting description', '']), \
+             patch.object(h, 'unit_properties', side_effect=PermissionError('unreadable')):
+            self.assertEqual(h.systemd_conflicts(3720)[0]['reason'], 'inspection_uncertain')
+
     def test_active_faults_and_active_exited_fault_state_still_block(self):
         for active, sub in [('active', 'running'), ('active', 'exited'),
                             ('activating', 'start'), ('deactivating', 'stop')]:
