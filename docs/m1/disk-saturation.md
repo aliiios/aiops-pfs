@@ -102,6 +102,10 @@ k6 summary and cleanup events. `timeline.ndjson` carries phase boundaries for
 M1→M2's allowlisted transport. Do not confuse exporter/stat observations with
 retained canonical Prometheus samples or a completed forecast evaluation.
 
+Staging syntax validation covers the CPU, RAM and disk wrappers with `bash -n`
+and a boolean `changed_when: false`. Parsed-task regressions protect against a
+misplaced list item becoming a runtime condition that syntax checking accepts.
+
 Static deployment and asynchronous launch are separate procedures. Neither
 command was run against node2:
 
