@@ -1,0 +1,46 @@
+{
+  "action": "clone-network-negative",
+  "start_utc": "2027-01-01T23:45:01.242312+00:00",
+  "end_utc": "2027-01-01T23:45:24.156507+00:00",
+  "end_unix_seconds": 1798847124.1565104,
+  "result": {
+    "fault_observed": true,
+    "recovered_up": 1,
+    "volume": "aiops-recovery-clone_data",
+    "duration_s": 10,
+    "containers_before": [
+      {
+        "id": "f2b0865958f4c80dccaae1e3b841e1e320470db78aa726532aff832dc1312b7d",
+        "image": "sha256:ed95f356a4d5c29fc03951217ff4db6fbbb3c78f05dd92b09ec721f73ec21d4a",
+        "started_at": "2027-01-01T23:44:58.808677034Z",
+        "mounts": [
+          [
+            "bind",
+            "/srv/aiops/recovery-clone/prometheus.yml",
+            "/etc/prometheus/prometheus.yml",
+            false
+          ],
+          [
+            "volume",
+            "aiops-recovery-clone_data",
+            "/prometheus",
+            true
+          ]
+        ]
+      },
+      {
+        "id": "cf3ef30fb0a562d478fcf065409d1cd3fe65b57efcc83c3d8f0758ac3494e511",
+        "image": "sha256:6ee80c49713c04681d2c626f7a5a9f775c33a11d20f8ac2c78bb5a3b3d24a65b",
+        "started_at": "2027-01-01T23:44:36.003711901Z",
+        "mounts": []
+      }
+    ],
+    "events": {
+      "fault_requested_utc": "2027-01-01T23:45:01.373533+00:00",
+      "fault_observed_utc": "2027-01-01T23:45:07.729782+00:00",
+      "restore_started_utc": "2027-01-01T23:45:17.730029+00:00",
+      "restored_utc": "2027-01-01T23:45:24.156445+00:00",
+      "observed_recovery_s": 6.426438775999998
+    }
+  }
+}

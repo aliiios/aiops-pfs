@@ -1,0 +1,15 @@
+{
+  "action": "clone-rollback",
+  "start_utc": "2027-01-01T23:45:24.218107+00:00",
+  "end_utc": "2027-01-01T23:45:24.421743+00:00",
+  "end_unix_seconds": 1798847124.4217472,
+  "result": {
+    "restored": true,
+    "volume": "aiops-recovery-clone_data",
+    "events": {
+      "restore_started_utc": "2027-01-01T23:45:24.279161+00:00",
+      "restored_utc": "2027-01-01T23:45:24.421688+00:00",
+      "observed_recovery_s": 0.14254449800000657
+    }
+  }
+}

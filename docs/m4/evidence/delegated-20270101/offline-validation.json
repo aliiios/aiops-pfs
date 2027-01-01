@@ -1,0 +1,41 @@
+{
+  "collected_utc_date": "2027-01-01",
+  "scope": "offline workspace only; no CloudLab node was contacted",
+  "commit": "34ef0fb",
+  "checks": {
+    "tests/cd": "68 run, 2 skipped, 0 failed",
+    "tests/lab": "170 run, 0 failed",
+    "tests/infra": "194 run, 8 skipped, 0 failed",
+    "tests/data/test_recording_contract.py": "2 run, 0 failed",
+    "promtool_3.17.0_rules": "pass (tests/prometheus/rules.test.yml)",
+    "promtool_3.17.0_config": "pass: host 7, lab 5, health 7 recordings; incidents 3 alerts",
+    "ansible_syntax": "pass: release-lab, deploy/launch-application-degradation, monitoring-clone, recover-exporter, measure-monitoring",
+    "docs/m1/evidence_SHA256SUMS": "12 directories verified, 0 mismatch"
+  },
+  "degradation_control": {
+    "file": "lab/app/fault.py",
+    "sha256": "d84ec788381f294be4e75b033be16e9b618320edf383127af60b1d3c247661a2",
+    "identical_at": ["47ba4bc", "34ef0fb"]
+  },
+  "publications_checked_in_actions": {
+    "N-1": {"run": 53177299195, "commit": "47ba4bc", "ci_scan_publish": "success"},
+    "N": {"run": 53177572886, "commit": "34ef0fb", "ci_scan_publish": "success"},
+    "manifest_digests": "not read: artifact storage and GHCR unreachable from this workspace"
+  },
+  "release_sequence_simulation": {
+    "method": "deploy_lab.transact with the fake backend of tests/cd/test_deploy_lab.py",
+    "steps": [
+      "apply N-1 default -> current N-1 opt-in off, previous bootstrap",
+      "apply N opt-in -> current N opt-in on, previous N-1 opt-in off",
+      "rollback -> current N-1 opt-in off, previous none",
+      "second rollback -> refused: No retained N-1"
+    ],
+    "mounts_preserved": true,
+    "pending_left": false
+  },
+  "clone_rehearsal": {
+    "method": "unchanged infra/ansible/files/monitoring_recovery.py and monitoring/recovery files in a disposable VM whose UTS hostname was set to node2",
+    "images": "assembled locally from checksum-verified official Prometheus 3.17.0 and node_exporter 1.13.1 binaries; not the official container images",
+    "value": "procedure check only; not node2 acceptance evidence"
+  }
+}
