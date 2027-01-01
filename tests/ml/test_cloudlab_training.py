@@ -911,3 +911,73 @@ def test_unsupported_development_profile(training):
             training,
             development_profile="unknown",
         )
+
+
+def test_development_rejects_unexpected_validation_profile(training, validation):
+    train = tuple(item for item in training if item.window.profile == "lab_api")
+
+    fitted = fit_cloudlab_training(
+        train,
+        development_profile="lab_api",
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="Validation profiles",
+    ):
+        calibrate_cloudlab_models(fitted, validation)
+
+
+def test_single_profile_candidate_stays_offline(training, validation, tmp_path):
+    from ml.src.model_artifacts import file_sha256
+    from ml.src.model_registry import (
+        load_evaluation_candidate,
+        load_model_registry,
+    )
+    from ml.train.prepare_cloudlab_release import publish_candidate
+
+    train = tuple(item for item in training if item.window.profile == "lab_api")
+
+    valid = tuple(item for item in validation if item.window.profile == "lab_api")
+
+    fitted = fit_cloudlab_training(
+        train,
+        development_profile="lab_api",
+    )
+
+    calibrated = calibrate_cloudlab_models(fitted, valid)
+
+    output = tmp_path / "candidate"
+
+    publish_candidate(
+        output,
+        "offline-test",
+        fitted,
+        calibrated,
+        {
+            "dataset_version": "fixture",
+            "dataset_manifest_sha256": "a" * 64,
+            "source_commit": "b" * 40,
+        },
+    )
+
+    path = output / "candidate-registry.json"
+    digest = file_sha256(path)
+
+    registry, _ = load_evaluation_candidate(
+        path,
+        digest,
+        profile="lab_api",
+    )
+
+    assert set(registry.if_models) == {"lab_api"}
+
+    with pytest.raises(ValueError):
+        load_evaluation_candidate(
+            path,
+            digest,
+            profile="host",
+        )
+
+    with pytest.raises(ValueError):
+        load_model_registry(path)

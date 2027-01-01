@@ -71,7 +71,12 @@ def load_model_registry(path: Path) -> ModelRegistry:
     return _load_registry(path)[0]
 
 
-def load_evaluation_candidate(path: Path, expected_sha256: str):
+def load_evaluation_candidate(
+    path: Path,
+    expected_sha256: str,
+    *,
+    profile: str | None = None,
+):
     """Load frozen candidates for offline evaluation only."""
     if not re.fullmatch("[a-f0-9]{64}", expected_sha256):
         raise ValueError("Invalid candidate registry SHA-256")
@@ -80,6 +85,7 @@ def load_evaluation_candidate(path: Path, expected_sha256: str):
         path,
         status="cloudlab_candidate",
         expected_sha256=expected_sha256,
+        evaluation_profile=profile,
     )
 
 
@@ -88,8 +94,14 @@ def _load_registry(
     *,
     status="cloudlab_validated",
     expected_sha256=None,
+    evaluation_profile=None,
 ):
     """Load a registry from a trusted, read-only model directory."""
+    if evaluation_profile is not None and (
+        status != "cloudlab_candidate" or evaluation_profile not in FEATURE_NAMES
+    ):
+        raise ValueError("Invalid offline evaluation profile")
+
     path = path.resolve()
     root = path.parent
 
@@ -207,8 +219,20 @@ def _load_registry(
             model=bundle.model,
         )
 
-    if set(if_models) != set(FEATURE_NAMES):
-        raise ValueError("Both Isolation Forest profiles are required")
+    required_profiles = (
+        set(FEATURE_NAMES) if evaluation_profile is None else {evaluation_profile}
+    )
+
+    if set(if_models) != required_profiles:
+        if evaluation_profile is None:
+            raise ValueError("Both Isolation Forest profiles are required")
+
+        raise ValueError("Candidate does not match offline evaluation profile")
+
+    if evaluation_profile is not None and any(
+        TARGET_PROFILES[target] != evaluation_profile for target, _ in mad_models
+    ):
+        raise ValueError("Unexpected MAD evaluation profile")
 
     if not mad_models and status == "cloudlab_validated":
         raise ValueError("At least one usable MAD model is required")

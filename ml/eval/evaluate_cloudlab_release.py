@@ -11,7 +11,6 @@ from ml.eval.cloudlab_evaluation import (
     evaluate_cloudlab_anomalies,
     evaluate_cloudlab_forecasts,
 )
-from ml.eval.freeze_cloudlab_selection import verify_selection
 from ml.src.config import load_baseline_config
 from ml.src.forecasting import load_forecast_config
 from ml.src.model_artifacts import file_sha256
@@ -113,13 +112,20 @@ def main():
         args.validation_report,
     )
 
-    if args.partition == "test" and not all(approval):
-        parser.error("Test evaluation requires a frozen selection")
+    if args.partition == "test":
+        parser.error(
+            "Legacy test evaluation is disabled. "
+            "Use the authorized independent profile evaluator."
+        )
 
-    if args.partition == "validation" and any(approval):
-        parser.error("Selection arguments are for test evaluation only")
+    if any(approval):
+        parser.error("Selection arguments are not accepted in validation mode")
 
-    dataset = load_approved_dataset(args.dataset, args.approved_manifest_sha256)
+    dataset = load_approved_dataset(
+        args.dataset,
+        args.approved_manifest_sha256,
+        development_only=True,
+    )
 
     registry, provenance = load_evaluation_candidate(
         args.registry, args.registry_sha256
@@ -152,16 +158,6 @@ def main():
         "forecast_config_sha256": file_sha256(forecast_path),
     }
 
-    selection = None
-
-    if args.partition == "test":
-        selection = verify_selection(
-            args.selection,
-            args.selection_sha256,
-            args.validation_report,
-            identity,
-        )
-
     examples = dataset.partitions[args.partition]
 
     report = {
@@ -178,15 +174,10 @@ def main():
         ),
     }
 
-    if selection is None:
-        report["eda"] = development_eda(
-            dataset.partitions["train"],
-            dataset.partitions["validation"],
-        )
-    else:
-        report["selected_methods"] = selection["selected_methods"]
-        report["selection_sha256"] = args.selection_sha256
-        report["validation_report_sha256"] = selection["validation_report_sha256"]
+    report["eda"] = development_eda(
+        dataset.partitions["train"],
+        dataset.partitions["validation"],
+    )
 
     content = json.dumps(report, indent=2, allow_nan=False)
 
