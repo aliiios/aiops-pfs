@@ -3,21 +3,26 @@
 ## Identification
 
 - Responsable : M3 - Ali Saba
-- Statut : en attente de validation scientifique
+- Statut : lab_api évalué indépendamment ; host en cours ; production non approuvée
 - Méthodes : MAD et Isolation Forest
 - Profils : host et lab_api
 - Usage : détection d'anomalies d'infrastructure
 
 ## Données d'entraînement
 
-| Élément | Valeur |
-|---|---|
-| Version du dataset | En attente |
-| SHA-256 du manifeste | En attente |
-| Nombre de fenêtres train | En attente |
-| Nombre de fenêtres validation | En attente |
-| Nombre de fenêtres test | En attente |
-| Runs autorisés | En attente de qualification |
+| Élément | lab_api | host |
+|---|---|---|
+| Dataset développement | cloudlab-lab-api-development-v1 | En attente |
+| Dataset indépendant | cloudlab-lab-api-independent-v1 | En attente |
+| Runs train | 16 | En attente |
+| Fenêtres train | 945 | En attente |
+| Runs validation | 3 | En attente |
+| Fenêtres validation | 75 | En attente |
+| Runs test | 4 | En attente |
+| Fenêtres test | 82 | En attente |
+
+Empreintes et résultats détaillés :
+[évaluation scientifique lab_api](lab-api-scientific-results.md).
 
 ## Configuration
 
@@ -29,14 +34,25 @@
 
 ## Performance réelle
 
-| Méthode | Precision | Recall | F1 | Couverture |
-|---|---|---|---|---|
-| Static | Pending | Pending | Pending | Pending |
-| MAD | Pending | Pending | Pending | Pending |
-| Isolation Forest | Pending | Pending | Pending | Pending |
+### lab_api — Validation
 
-Les performances seront rapportées par profil,
-cible et scénario.
+| Méthode | Précision | Rappel | F1 | Couverture |
+|---|---:|---:|---:|---:|
+| Seuil statique | 100.00 % | 50.00 % | 66.67 % | 100.00 % |
+| MAD | 100.00 % | 50.00 % | 66.67 % | 100.00 % |
+| Isolation Forest | 88.89 % | 100.00 % | 94.12 % | 100.00 % |
+
+### lab_api — Test indépendant
+
+| Méthode | Précision | Rappel | F1 | Couverture |
+|---|---:|---:|---:|---:|
+| Seuil statique | 100.00 % | 16.67 % | 28.57 % | 100.00 % |
+| MAD | 100.00 % | 33.33 % | 50.00 % | 100.00 % |
+| Isolation Forest | 57.14 % | 100.00 % | 72.73 % | 100.00 % |
+
+Voir le [rapport scientifique détaillé](lab-api-scientific-results.md).
+
+Les résultats du profil host restent en attente de qualification.
 
 ## Prévision disque
 
@@ -67,7 +83,7 @@ et une vérification opérationnelle M1/M3/M4.
 
 ## Approbation de la release
 
-En attente du dataset J10 et des résultats scientifiques.
+Le profil lab_api a terminé son évaluation indépendante. La qualification scientifique du profil host, la prévision disque et l'approbation explicite du registre de production restent nécessaires.
 
 Ne pas utiliser cette model card comme autorisation
 de déploiement en production.
