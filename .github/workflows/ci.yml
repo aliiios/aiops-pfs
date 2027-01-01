@@ -58,6 +58,9 @@ jobs:
       - name: Verify ML worker non-root credential permissions offline
         run: sudo -n python3 -B -m unittest discover -s tests/infra -p test_ml_worker_service_context.py -v
 
+      - name: Verify isolated host payload inspection and lock transfer without load
+        run: sudo -n python3 -B -m unittest discover -s tests/infra -p test_host_pressure_service_context.py -v
+
       - name: Test scoped network ACL and rollback offline
         run: python3 -B -m unittest discover -s tests/infra -p test_network_acl.py -v
 
