@@ -116,10 +116,14 @@ be repointed to different bytes, an image or a different approval.
 
 The image must come from the project's trusted-main build/scan publication
 process with operator review of source commit, CI/security results and digest.
-The existing lab publication workflow does not automatically publish an ML
-image. **An approved ML publication is an activation prerequisite.** Do not
-substitute a local tag or build on node1. CI builds/tests the ML Dockerfile but
-never publishes or activates this worker from a PR.
+The [trusted-main publication workflow](continuous-delivery.md#ml-worker-image-publication)
+provides a separate `ml-release-<run-id>-<attempt>` artifact with checksummed
+`ml-release.json`. Verify its immutable `image` and `source_commit` against the
+trusted successful CI run and registry. **An approved ML publication is an
+activation prerequisite.** The receipt is not the operator approval manifest;
+model registry/scientific approval and the existing activation gates remain
+mandatory. Do not substitute a local tag or build on node1. PR CI builds/tests
+the ML Dockerfile but never publishes or activates this worker from a PR.
 
 A reviewed publisher builds the existing `ml/Dockerfile` with its required
 explicit `UV_VERSION`, the committed `uv.lock`, and OCI labels
