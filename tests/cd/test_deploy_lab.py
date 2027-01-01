@@ -303,7 +303,10 @@ class DeploymentTests(unittest.TestCase):
             "Os": "linux",
             "Architecture": "amd64",
             "Id": "local-id",
-            "Config": {"Labels": {"org.opencontainers.image.revision": "1" * 40}},
+            "Config": {
+                "User": "65534:65534",
+                "Labels": {"org.opencontainers.image.revision": "1" * 40},
+            },
         }
         for status in [
             {"enabled": True, "active": False, "state": None},
@@ -342,6 +345,7 @@ class DeploymentTests(unittest.TestCase):
     ):
         info = {
             "Config": {
+                "User": "65534:65534",
                 "Labels": {
                     "com.docker.compose.project": "aiops-s3",
                     "com.docker.compose.service": "lab-api",
@@ -380,6 +384,45 @@ class DeploymentTests(unittest.TestCase):
             command.side_effect = [json.dumps([info])]
             with self.assertRaisesRegex(ValueError, "Ambiguous"):
                 d.Docker().snapshot()
+
+    @patch.object(d, "command")
+    def test_opt_in_rejects_root_or_foreign_application_uid_before_control_execution(
+        self, command
+    ):
+        target = {
+            "image": manifest(1)["image"],
+            "release": manifest(1),
+            "allow_degradation": True,
+            "degradation_control_sha256": self.control_sha,
+        }
+        info = {
+            "RepoDigests": [target["image"]],
+            "Os": "linux",
+            "Architecture": "amd64",
+            "Id": "local-id",
+            "Image": "local-id",
+            "State": {"Running": True},
+            "Mounts": [],
+            "Config": {
+                "Labels": {
+                    "org.opencontainers.image.revision": "1" * 40,
+                    "com.docker.compose.project": "aiops-s3",
+                    "com.docker.compose.service": "lab-api",
+                },
+                "Env": ["AIOPS_ALLOW_DEGRADATION=1"],
+            },
+        }
+        for user in (None, "0", "root", "10001:10001"):
+            info["Config"]["User"] = user
+            for inspect in (lambda: d.Docker().image(target), d.Docker().snapshot):
+                with (
+                    self.subTest(user=user),
+                    self.assertRaisesRegex(ValueError, "UID65534"),
+                ):
+                    command.reset_mock()
+                    command.return_value = json.dumps([info])
+                    inspect()
+                self.assertEqual(command.call_count, 1)
 
     @patch.object(d.subprocess, "run")
     def test_daemon_failure_does_not_expose_auth_output(self, run):

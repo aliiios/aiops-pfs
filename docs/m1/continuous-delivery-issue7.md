@@ -142,7 +142,8 @@ fingerprint with the explicit opt-in. Before traffic changes, the helper checks
 the existing release digest/platform/revision and runs a short, nonroot,
 read-only, network-isolated status check of that cached image, with no host
 mounts, bounded CPU/memory/PIDs and a ten-second in-container deadline. The
-control bytes must match, and the gate must report enabled, inactive and no
+image and running application must use UID65534, the control bytes must match,
+and the gate must report enabled, inactive and no
 retained state. This check never arms or clears a fault. The running application
 is then checked for the same opt-in and control hash plus an idle gate and the
 existing HTTP/counter smoke contract. Unknown/active/retained gate state or an
@@ -188,10 +189,11 @@ stopped traffic and unsafe references. Infrastructure/lab regressions, Ruff
 lint/format checks, Ansible syntax and node2-only host listing also pass.
 CI runs all CD tests and checks formatting/lint of the new transaction code.
 
-The explicit opt-in extension passes49 offline CD tests, including same-digest
+The explicit opt-in extension passes50 offline CD tests, including same-digest
 configuration changes, default-disabled application, capability rejection before
 traffic mutation, control/gate inspection, exact failed-activation restoration,
-enabled and legacy-disabled N-1, interrupted recovery and mount/lock protection.
+enabled and legacy-disabled N-1, interrupted recovery, nonroot identity and
+mount/lock protection.
 All163 infrastructure regressions (one local root-only skip) and167 local lab
 regressions pass. Eight controller-only Ansible cases verify typed arguments,
 source hashing and rejection of ambiguous opt-ins/rollback overrides; actual

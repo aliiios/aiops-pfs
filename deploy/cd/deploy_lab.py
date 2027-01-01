@@ -188,6 +188,10 @@ class Docker:
             "allow_degradation": values == ["1"],
         }
         if result["allow_degradation"]:
+            require(
+                info["Config"].get("User") in ("65534", "65534:65534"),
+                "Opt-in application must run as UID65534",
+            )
             # Read-only status only: deployment never arms/clears an experiment.
             idle_gate(
                 json.loads(
@@ -245,6 +249,10 @@ class Docker:
                 "Revision mismatch",
             )
         if enabled:
+            require(
+                info["Config"].get("User") in ("65534", "65534:65534"),
+                "Opt-in image must run as UID65534",
+            )
             # No host mounts, sockets, service or gate mutation in this bounded
             # capability check. Verify the approved image before stopping traffic.
             script = (
