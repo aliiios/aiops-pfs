@@ -1,0 +1,17 @@
+[Unit]
+Description=Approved AIOps S2 ML inference worker
+Requires=docker.service aiops-ml-metrics-acl.service aiops-ml-boot-recovery.service
+After=docker.service aiops-ml-metrics-acl.service aiops-ml-boot-recovery.service network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=3
+[Service]
+Type=simple
+WorkingDirectory=/srv/aiops/ml
+ExecStart=/usr/bin/docker compose --env-file /var/lib/aiops-ml-deployment/active.env -f /srv/aiops/ml/compose.ml.yml up --no-deps --no-build --pull never --abort-on-container-exit --exit-code-from worker worker
+ExecStop=/usr/bin/docker compose --env-file /var/lib/aiops-ml-deployment/active.env -f /srv/aiops/ml/compose.ml.yml stop -t 90 worker
+Restart=always
+RestartSec=10
+TimeoutStopSec=100
+[Install]
+WantedBy=multi-user.target

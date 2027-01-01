@@ -33,7 +33,7 @@
           - item.stat.checksum | default('') == item.item.value
       loop: '{{ network_m3_sources.results }}'
       run_once: true
-    - name: Verify pinned PR109 guard source
+    - name: Verify pinned guard including PR127 timer inspection correction
       ansible.builtin.stat:
         path: '{{ network_guard_source_dir }}/infra/ansible/files/healthy_host.py'
         checksum_algorithm: sha256

@@ -1,0 +1,138 @@
+{
+  "confirmed_defect": {
+    "corrected_commit": "b58302b42f0d8353f19fac8af3f252137b26a4ad",
+    "corrected_sha256": "0308370532eca0d362a3ef15ffd4b8d7e732d1aa17c0e94de942be1d86842e9f",
+    "deployed_sha256": "155fdbd2c20ea8123b708d262b3484624bcf8ba6e28225674c34753e6ec2fc2e",
+    "description": "Network stage/launch still pin the pre-PR127 timer inspector. Verified ordinary timers are compared for volatile state changes before trigger classification.",
+    "replay": {
+      "corrected_result": [],
+      "list_state": "loaded active waiting",
+      "old_result": [
+        {
+          "reason": "inspection_uncertain",
+          "surface": "systemd",
+          "unit": "sysstat-collect.timer"
+        }
+      ],
+      "show_state": "loaded active running",
+      "timer": "sysstat-collect.timer",
+      "trigger": "sysstat-collect.service"
+    }
+  },
+  "current_pinned_guard": {
+    "host": "node2.project2.ensam-pg0.wisc.cloudlab.us",
+    "pinned_findings_now": [],
+    "pinned_guard_sha256": "155fdbd2c20ea8123b708d262b3484624bcf8ba6e28225674c34753e6ec2fc2e",
+    "timers": {
+      "apt-daily-upgrade.timer": "NextElapseUSecRealtime=Sat 2027-01-02 06:29:11 CST\nNextElapseUSecMonotonic=0\nLastTriggerUSec=Fri 2027-01-01 06:15:55 CST\nResult=success\nId=apt-daily-upgrade.timer\nTriggers=apt-daily-upgrade.service\nLoadState=loaded\nActiveState=active\nSubState=waiting",
+      "apt-daily.timer": "NextElapseUSecRealtime=Fri 2027-01-01 17:06:54 CST\nNextElapseUSecMonotonic=0\nLastTriggerUSec=Fri 2027-01-01 02:12:08 CST\nResult=success\nId=apt-daily.timer\nTriggers=apt-daily.service\nLoadState=loaded\nActiveState=active\nSubState=waiting",
+      "fstrim.timer": "NextElapseUSecRealtime=Mon 2027-01-04 00:07:34 CST\nNextElapseUSecMonotonic=0\nLastTriggerUSec=Mon 2026-12-28 00:38:23 CST\nResult=success\nId=fstrim.timer\nTriggers=fstrim.service\nLoadState=loaded\nActiveState=active\nSubState=waiting",
+      "sysstat-collect.service": "MainPID=0\nResult=success\nExecMainStartTimestamp=Fri 2027-01-01 08:10:01 CST\nExecMainExitTimestamp=Fri 2027-01-01 08:10:01 CST\nControlGroup=\nTasksCurrent=[not set]\nId=sysstat-collect.service\nTriggers=\nLoadState=loaded\nActiveState=inactive\nSubState=dead",
+      "sysstat-collect.timer": "NextElapseUSecRealtime=Fri 2027-01-01 08:20:00 CST\nNextElapseUSecMonotonic=0\nLastTriggerUSec=Fri 2027-01-01 08:10:01 CST\nResult=success\nId=sysstat-collect.timer\nTriggers=sysstat-collect.service\nLoadState=loaded\nActiveState=active\nSubState=waiting"
+    },
+    "utc": "2027-01-01T14:14:39.270030Z"
+  },
+  "historical_trigger": {
+    "correlated_service": "sysstat-collect.service",
+    "exact_finding": null,
+    "exception": "RuntimeError: fault/maintenance/legacy conflict; never bypass admission",
+    "exception_location": "network_integration.py:416 calls conflicts; :139 raises",
+    "journal_excerpt": [
+      "2027-01-01T14:10:01+00:00 node2.project2.ensam-pg0.wisc.cloudlab.us systemd[1]: Starting sysstat-collect.service - system activity accounting tool...",
+      "2027-01-01T14:10:01+00:00 node2.project2.ensam-pg0.wisc.cloudlab.us systemd[1]: sysstat-collect.service: Deactivated successfully.",
+      "2027-01-01T14:10:01+00:00 node2.project2.ensam-pg0.wisc.cloudlab.us systemd[1]: Finished sysstat-collect.service - system activity accounting tool.",
+      "2027-01-01T14:10:07+00:00 node2.project2.ensam-pg0.wisc.cloudlab.us python3[3681660]: RuntimeError: fault/maintenance/legacy conflict; never bypass admission"
+    ],
+    "limitation": "Deployed helper discarded finding details; exact historical unit/reason cannot be recovered.",
+    "service_start_and_success_utc": "2027-01-01T14:10:01Z"
+  },
+  "investigated_utc": "2027-01-01T14:14:39.270030Z",
+  "launch_performed": false,
+  "main_base": "1c160d7",
+  "next_step": "Review and merge corrected pin/diagnostics, authorize file-only staging, then fresh preflight and a new pilot. No full experiment until a successful pilot.",
+  "outcome": "failed_lab_guard_during_post_phase_hold",
+  "partitions_assigned": false,
+  "pilot_evidence": {
+    "ETL_fresh": true,
+    "M4_alert_rules_healthy": 3,
+    "availability_min": 1.0,
+    "baseline_matches": true,
+    "latency_median_ms": {
+      "baseline": 3.6315135,
+      "fault": 253.893512,
+      "recovery": 3.475659
+    },
+    "latency_samples_per_phase": 4,
+    "normal_probe": true,
+    "owned_acl_absent": true,
+    "proxy_listener_absent": true,
+    "recording_rules_healthy": 19,
+    "roles": {
+      "core": {
+        "all_declared_hashes_verified": true,
+        "config_hash": "2d2882b41033dc32531b63d6afd70f09645707b4d8d40ed329924a8d4f9ab8ba",
+        "lock": "free",
+        "normal_identity_unchanged": true,
+        "receipt": {
+          "end_utc": "2027-01-01T14:10:16.128787Z",
+          "files_sha256": {
+            "config.json": "2d2882b41033dc32531b63d6afd70f09645707b4d8d40ed329924a8d4f9ab8ba",
+            "monitoring.ndjson": "842c0246ceab2258f396588be827317568da36b4449a54734f582126cce65a71",
+            "timeline.ndjson": "9d19a756f37ffe48b9dcdaca508ebec321feadf1b1336599e9c383cea892f892"
+          },
+          "proof": {
+            "baseline_sha256": {
+              "infra/compose.s1.yml": "6384447cc9a28b9ca10da6b51ac3eabae075bfbc920a093dc6276bc537f8e0f5",
+              "monitoring/blackbox/blackbox.yml": "bcb77812270d2cedfad06e537f48c26fd2cbdbfbe190766bbbd5d71b2efaf7b5",
+              "monitoring/prometheus/prometheus.yml": "241a6201b35ba19b8e6a890a71993dae77796562d931f7a19cdf82511f468508",
+              "monitoring/prometheus/rules/health.yml": "6dcebb33db1a6b8b6244cb6005696c6c04707ad3b08e69226add860439b42907",
+              "monitoring/prometheus/rules/host.yml": "3551a6702891bf4e985462d3ecb02ad6c1fcc4a275fb64c36a773776a3d9cb45",
+              "monitoring/prometheus/rules/incidents.yml": "bc8a0a3e1107d46603e521777213bdca11e94d0bced02a77d451bb10e3fcec65",
+              "monitoring/prometheus/rules/lab.yml": "b7ed22f0b2110933ad32b7b77a3ad733596fe190a5a34f05ee72171dd4fe5c57"
+            },
+            "normal_identity_unchanged": true,
+            "original_probe_fresh": true
+          },
+          "role": "core",
+          "run_id": "22d8f0d3-bbea-4fb3-99b8-623e7290cbf0",
+          "success": true
+        },
+        "state_receipt_matches": true
+      },
+      "lab": {
+        "all_declared_hashes_verified": true,
+        "config_hash": "2401fe6b5538e43c8148c13f6402ae2c0d2d3ca43cbc3417fcf3b988c151b18b",
+        "lock": "free",
+        "normal_identity_unchanged": true,
+        "receipt": {
+          "end_utc": "2027-01-01T14:10:06.586483Z",
+          "files_sha256": {
+            "config.json": "2401fe6b5538e43c8148c13f6402ae2c0d2d3ca43cbc3417fcf3b988c151b18b",
+            "controller.ndjson": "2e86da0f6311f96632c1af13297005492c10dfb9fcb6c4a6191287b627a29968",
+            "run.started.ndjson": "6ba954eac0a8438e1a3b6a9b3b32d6415c462c7cbf3b40b72e4a374a1ab28e73",
+            "timeline.ndjson": "1a095d5c51cbc815476c8f4fd2b0457aba0c6ebab3e1ae315c7eef4290964e17"
+          },
+          "proof": {
+            "controller_stopped": true,
+            "normal_identity_unchanged": true,
+            "proxy_listener_absent": true,
+            "scoped_acl_removed": true
+          },
+          "role": "lab",
+          "run_id": "22d8f0d3-bbea-4fb3-99b8-623e7290cbf0",
+          "success": false
+        },
+        "state_receipt_matches": true
+      }
+    },
+    "targets_up": 12
+  },
+  "private_receipt_sha256": {
+    "/tmp/aiops-network-guard-investigation-20270101/node2-current-guard.json": "d756be732cf191d23e1088ffda671f280f42c3824f087db631f10df451fc2791",
+    "/tmp/aiops-network-guard-investigation-20270101/node2-incident-journal-utc.log": "68a9617ca5cc5f654e636e599c362f4274095cba184c249db2e5c7c15f7a66c2",
+    "/tmp/aiops-network-scientific-20270101/node0-pilot.json": "c9860b5d5e65c9a1d72d2c4b439eb4c4068ed0e0c9a9508b86694310f05c6d99",
+    "/tmp/aiops-network-scientific-20270101/node2-pilot.json": "dafd326e77ae12a3e12c0ca07001e1cabb4525894f72a5bb7738d07eff191462"
+  },
+  "run_id": "22d8f0d3-bbea-4fb3-99b8-623e7290cbf0",
+  "schema_version": 1
+}

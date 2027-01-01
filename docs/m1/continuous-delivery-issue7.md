@@ -92,6 +92,24 @@ stopped/missing. SIGTERM/SIGINT during activation attempt the same restoration.
 SIGKILL, power loss and daemon failure require explicit pending recovery;
 there is no claim of automatic recovery from an uncatchable termination.
 
+The producer stays stopped through the durable `state.json` commit and read-back
+validation. Only then may the saved traffic intent resume it. This applies to
+same-digest opt-in changes as well as image changes. Before every recreation,
+including automatic rollback and explicit interrupted-transaction recovery,
+the helper stops and verifies the producer independently of its saved intent.
+Verification requires the known traffic unit to be inactive/failed with no main
+PID or remaining cgroup, and no running `aiops-k6-*` container. An unknown unit
+state, failed inspection or surviving container blocks recreation; untracked
+containers are not stopped to make admission pass.
+
+Recovery validates the restored image/opt-in/mounts and durably restores the
+saved deployment state before resuming traffic. Restoring bootstrap state also
+fsyncs state-file removal. A late state-write acknowledgement failure or partial
+producer-start failure rechecks quiescence before rollback. If stop, restore,
+smoke or state confirmation cannot be established, pending remains and traffic
+is left paused wherever its stop was confirmed. No rollback recreation is
+allowed while the producer is observed running.
+
 The old `infra/ansible/deploy-lab.yml` is the historical source-build bootstrap
 path. It is not the release/rollback path and must not be run during managed
 release operations. Future control-plane deployment must use the shared lock;
@@ -182,19 +200,26 @@ is unaffected.
 
 ## Validation and remaining live acceptance
 
-Thirty-two existing/new offline CD tests pass, covering prior publication policy,
+The original Issue #7 validation covered32 offline CD tests for publication policy,
 immutable identity, N-1 selection, idempotence, smoke failure, failed recovery,
 pending recovery, mount preservation, resource/port drift, overlapping locks,
 stopped traffic and unsafe references. Infrastructure/lab regressions, Ruff
 lint/format checks, Ansible syntax and node2-only host listing also pass.
 CI runs all CD tests and checks formatting/lint of the new transaction code.
 
-The explicit opt-in extension passes50 offline CD tests, including same-digest
+The explicit opt-in extension and M2 ordering correction pass59 offline CD tests, including same-digest
 configuration changes, default-disabled application, capability rejection before
 traffic mutation, control/gate inspection, exact failed-activation restoration,
 enabled and legacy-disabled N-1, interrupted recovery, nonroot identity and
 mount/lock protection.
-All163 infrastructure regressions (one local root-only skip) and167 local lab
+The fake backend rejects every recreation while its producer is active. New
+ordering assertions cover same-digest failures before replacement and after
+durable write, successful commit-before-resume, interrupted recovery with an
+unexpectedly active producer, partial start acknowledgement failure and failed
+saved-state confirmation. They check exact restored state and retain pending
+without resumption when recovery is uncertain. The synchronized branch includes
+main `30b663d`; no live service operation is used by these tests.
+All193 infrastructure regressions (two local root-only skips) and167 local lab
 regressions pass. Eight controller-only Ansible cases verify typed arguments,
 source hashing and rejection of ambiguous opt-ins/rollback overrides; actual
 enabled/disabled Compose normalization, playbook syntax and Ruff/format pass.

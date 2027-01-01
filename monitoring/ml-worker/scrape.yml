@@ -1,0 +1,13 @@
+# Optional operational job. Render into a candidate; never installed by default.
+job_name: ml-worker
+scrape_interval: 15s
+scrape_timeout: 5s
+metrics_path: /metrics
+static_configs:
+  - targets: ['10.10.1.2:9108']
+    labels:
+      host_id: s2
+      hostname: node1
+      service_id: ml-worker
+      kind: service
+      env: stable

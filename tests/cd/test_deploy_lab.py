@@ -50,6 +50,8 @@ class Backend:
         return descriptor["image"]
 
     def activate(self, descriptor):
+        if self.active:
+            raise AssertionError("Application recreation while producer is active")
         self.calls.append(("activate", descriptor["image"]))
         self.current = copy.deepcopy(descriptor)
         if self.drift_mount:
@@ -63,6 +65,9 @@ class Backend:
 
     def traffic_active(self):
         return self.active
+
+    def traffic_stopped(self):
+        return not self.active
 
     def traffic(self, active):
         self.calls.append(("traffic", active))
@@ -80,6 +85,287 @@ class DeploymentTests(unittest.TestCase):
             allow_degradation=True,
             degradation_control_sha256=self.control_sha,
         )
+
+    def test_same_digest_late_write_failure_never_exposes_rollback_to_running_traffic(
+        self,
+    ):
+        d.transact(self.backend, "apply", manifest(1))
+        prior = d.read(self.root / "state.json")
+        original_atomic = d.atomic
+        events = []
+        activate, traffic, smoke = (
+            self.backend.activate,
+            self.backend.traffic,
+            self.backend.smoke,
+        )
+
+        def activate_paused(target):
+            self.assertFalse(self.backend.active)
+            events.append(("activate", d.degradation(target)[0]))
+            activate(target)
+
+        def record_traffic(active):
+            if active:
+                self.assertEqual(d.read(self.root / "state.json"), prior)
+                self.assertFalse(d.degradation(self.backend.current)[0])
+            events.append(("traffic", active))
+            traffic(active)
+
+        def record_smoke():
+            events.append(("smoke", d.degradation(self.backend.current)[0]))
+            smoke()
+
+        def late_failure(path, value):
+            original_atomic(path, value)
+            if path.name == "state.json":
+                self.assertFalse(self.backend.active)
+                events.append(("commit", d.degradation(value["current"])[0]))
+                if d.degradation(value["current"])[0]:
+                    raise OSError("state acknowledgement lost after durable write")
+
+        self.backend.activate, self.backend.traffic, self.backend.smoke = (
+            activate_paused,
+            record_traffic,
+            record_smoke,
+        )
+        with (
+            patch.object(d, "atomic", side_effect=late_failure),
+            self.assertRaises(OSError),
+        ):
+            self.opt_in()
+        self.assertEqual(
+            events,
+            [
+                ("smoke", False),
+                ("traffic", False),
+                ("activate", True),
+                ("smoke", True),
+                ("commit", True),
+                ("activate", False),
+                ("smoke", False),
+                ("commit", False),
+                ("traffic", True),
+            ],
+        )
+        self.assertEqual(d.read(self.root / "state.json"), prior)
+        self.assertFalse((self.root / "pending.json").exists())
+        self.assertTrue(self.backend.active)
+
+    def test_interrupted_recovery_stops_unexpectedly_running_producer_before_restore(
+        self,
+    ):
+        d.transact(self.backend, "apply", manifest(1))
+        prior = d.read(self.root / "state.json")
+        d.atomic(
+            self.root / "pending.json",
+            {
+                "before": prior["current"],
+                "resume_traffic": True,
+                "base_sha256": prior["base_sha256"],
+                "state_before": prior,
+            },
+        )
+        self.backend.current.update(
+            allow_degradation=True, degradation_control_sha256=self.control_sha
+        )
+        self.backend.active = True
+        self.backend.calls.clear()
+        d.transact(self.backend, "rollback")
+        self.assertEqual(
+            [c for c in self.backend.calls if c[0] in ("traffic", "activate")],
+            [
+                ("traffic", False),
+                ("activate", prior["current"]["image"]),
+                ("traffic", True),
+            ],
+        )
+        self.assertEqual(d.read(self.root / "state.json"), prior)
+
+    def test_same_digest_write_failure_before_replace_restores_while_paused(self):
+        d.transact(self.backend, "apply", manifest(1))
+        prior = d.read(self.root / "state.json")
+        atomic, activate, traffic = (
+            d.atomic,
+            self.backend.activate,
+            self.backend.traffic,
+        )
+        modes = []
+
+        def write(path, value):
+            if path.name == "state.json" and d.degradation(value["current"])[0]:
+                self.assertFalse(self.backend.active)
+                raise OSError("write failed before replace")
+            atomic(path, value)
+
+        def restore(target):
+            modes.append(d.degradation(target)[0])
+            activate(target)
+
+        def resume(active):
+            if active:
+                self.assertEqual(d.read(self.root / "state.json"), prior)
+            traffic(active)
+
+        self.backend.activate, self.backend.traffic = restore, resume
+        with patch.object(d, "atomic", side_effect=write), self.assertRaises(OSError):
+            self.opt_in()
+        self.assertEqual(modes, [True, False])
+        self.assertEqual(d.read(self.root / "state.json"), prior)
+        self.assertTrue(self.backend.active)
+        self.assertFalse((self.root / "pending.json").exists())
+
+    def test_successful_same_digest_opt_in_commits_before_resume(self):
+        d.transact(self.backend, "apply", manifest(1))
+        traffic = self.backend.traffic
+
+        def resume(active):
+            if active:
+                state = d.read(self.root / "state.json")
+                self.assertTrue(state["current"]["allow_degradation"])
+                self.assertEqual(
+                    d.degradation(state["current"]), d.degradation(self.backend.current)
+                )
+            traffic(active)
+
+        self.backend.traffic = resume
+        self.opt_in()
+        self.assertTrue(self.backend.active)
+
+    def test_partial_producer_resume_is_stopped_again_before_automatic_rollback(self):
+        d.transact(self.backend, "apply", manifest(1))
+        prior = d.read(self.root / "state.json")
+        traffic = self.backend.traffic
+        failed = [False]
+        self.backend.calls.clear()
+
+        def partial_resume(active):
+            traffic(active)
+            if active and not failed[0]:
+                failed[0] = True
+                self.assertTrue(
+                    d.read(self.root / "state.json")["current"]["allow_degradation"]
+                )
+                raise OSError("start acknowledgement lost")
+
+        self.backend.traffic = partial_resume
+        with self.assertRaises(OSError):
+            self.opt_in()
+        self.assertEqual(
+            [c for c in self.backend.calls if c[0] == "traffic"],
+            [
+                ("traffic", False),
+                ("traffic", True),
+                ("traffic", False),
+                ("traffic", True),
+            ],
+        )
+        self.assertEqual(d.read(self.root / "state.json"), prior)
+        self.assertFalse(d.degradation(self.backend.current)[0])
+        self.assertTrue(self.backend.active)
+
+    def test_pending_recovery_state_failure_retains_pause_until_replay_validates(self):
+        d.transact(self.backend, "apply", manifest(1))
+        prior = d.read(self.root / "state.json")
+        d.atomic(
+            self.root / "pending.json",
+            {
+                "before": prior["current"],
+                "resume_traffic": True,
+                "base_sha256": prior["base_sha256"],
+                "state_before": prior,
+            },
+        )
+        self.backend.current.update(
+            allow_degradation=True, degradation_control_sha256=self.control_sha
+        )
+        self.backend.active = True
+        atomic = d.atomic
+
+        def late_restore_failure(path, value):
+            atomic(path, value)
+            if path.name == "state.json":
+                self.assertFalse(self.backend.active)
+                raise OSError("saved-state acknowledgement lost")
+
+        with (
+            patch.object(d, "atomic", side_effect=late_restore_failure),
+            self.assertRaises(OSError),
+        ):
+            d.transact(self.backend, "rollback")
+        self.assertFalse(self.backend.active)
+        self.assertTrue((self.root / "pending.json").exists())
+        d.transact(self.backend, "rollback")
+        self.assertTrue(self.backend.active)
+        self.assertFalse((self.root / "pending.json").exists())
+        self.assertEqual(d.read(self.root / "state.json"), prior)
+
+    def test_unconfirmed_producer_stop_blocks_all_recreation_and_retains_pending(self):
+        d.transact(self.backend, "apply", manifest(1))
+        self.backend.calls.clear()
+        with (
+            patch.object(self.backend, "traffic_stopped", return_value=False),
+            self.assertRaisesRegex(ValueError, "stop not confirmed"),
+        ):
+            self.opt_in()
+        self.assertFalse(any(c[0] == "activate" for c in self.backend.calls))
+        self.assertTrue((self.root / "pending.json").exists())
+        self.assertFalse(self.backend.active)
+
+    def test_state_readback_must_match_and_bootstrap_removal_is_synced(self):
+        path = self.root / "state.json"
+        with (
+            patch.object(
+                d, "atomic", side_effect=lambda p, v: p.write_text('{"wrong":true}')
+            ),
+            self.assertRaisesRegex(ValueError, "commit not confirmed"),
+        ):
+            d.commit_state(path, {"expected": True})
+        with (
+            patch.object(
+                d, "sync_directory", side_effect=OSError("directory sync failed")
+            ),
+            self.assertRaises(OSError),
+        ):
+            d.commit_state(path, None)
+        self.assertFalse(path.exists())
+
+    @patch.object(d, "command")
+    def test_stopped_producer_requires_inactive_empty_unit_and_no_k6_container(
+        self, command
+    ):
+        fields = {
+            "Id": "aiops-traffic.service",
+            "LoadState": "loaded",
+            "ActiveState": "inactive",
+            "SubState": "dead",
+            "MainPID": "0",
+            "ControlGroup": "",
+        }
+        text = lambda state: "\n".join(k + "=" + v for k, v in state.items())
+        command.side_effect = [text(fields), ""]
+        self.assertTrue(d.Docker().traffic_stopped())
+        self.assertEqual(command.call_args_list[0].kwargs, {"timeout": 10})
+        for names in ("aiops-k6-continuous", "aiops-k6-foreign"):
+            command.side_effect = [text(fields), names]
+            self.assertFalse(d.Docker().traffic_stopped())
+        for change in (
+            {"ActiveState": "active", "SubState": "running", "MainPID": "42"},
+            {"ControlGroup": "/system.slice/aiops-traffic.service"},
+            {"MainPID": "42"},
+        ):
+            command.side_effect = [text({**fields, **change})]
+            self.assertFalse(d.Docker().traffic_stopped())
+        for change in (
+            {"LoadState": "not-found"},
+            {"Id": "foreign.service"},
+            {"ActiveState": "deactivating"},
+        ):
+            command.side_effect = [text({**fields, **change})]
+            with self.assertRaisesRegex(ValueError, "state uncertain"):
+                d.Docker().traffic_stopped()
+        command.side_effect = ValueError("systemctl unavailable")
+        with self.assertRaises(ValueError):
+            d.Docker().traffic_stopped()
 
     def test_same_digest_opt_in_change_is_transactional_and_identical_retry_is_noop(
         self,

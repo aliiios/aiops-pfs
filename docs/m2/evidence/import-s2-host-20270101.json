@@ -1,0 +1,48 @@
+{
+  "event": "single_ground_truth_run_imported_and_replayed",
+  "run_id": "bb4f1f42-4adc-47dc-a13a-33d19c344e12",
+  "target_id": "s2.host",
+  "scenario": "healthy_variable",
+  "status": "done",
+  "start_utc": "2026-12-31T19:20:10.997524Z",
+  "end_utc": "2026-12-31T20:20:13.502323Z",
+  "config_sha256": "f8236615f3764750ca86c27bba3933c93432794b1c322c32af37c1a82eb6fd6a",
+  "inventory_sha256": "7d5cd0f69b5adf9634ba6556b721dfa8f93635fae7b2de896451664999faa2c8",
+  "verified_source_files": 3,
+  "provenance_ref": "https://github.com/aliiios/aiops-pfs/pull/127",
+  "authorization": "M2 owner authorized the exact UUID and inventory after relaying M1's verified handover confirmation",
+  "repository_code_base": "928ac5ff21ca2ae91e168b4a6efc6032512a4806",
+  "backup": {
+    "id": "aiops-20270101T000000Z-3854843",
+    "snapshot_utc": "2027-01-01T00:00:00.489324Z",
+    "s1_verified_files": 4,
+    "replica_ciphertext_sha256_s1_s2": "9a9105a3e0c789972acc46cc8485c2cac8e00ab1d7090273c04c3e618251eb2e"
+  },
+  "preflight": {
+    "uuid_absent_under_transaction_lock": true,
+    "overlapping_runs": 0,
+    "worker_lock_acquired": true,
+    "database_table_lock_acquired_without_wait": true,
+    "sender_timer": "disabled/inactive",
+    "importer_timer": "disabled/inactive"
+  },
+  "import": {
+    "utc": "2027-01-01T00:39:29.013403Z",
+    "inserted": 1,
+    "updated": 0,
+    "unchanged": 0,
+    "conflicts": 0
+  },
+  "replay": {
+    "utc": "2027-01-01T00:39:29.016992Z",
+    "inserted": 0,
+    "updated": 0,
+    "unchanged": 1,
+    "conflicts": 0,
+    "row_version_unchanged": true
+  },
+  "final_read_only": {
+    "row_matches_exact_metadata": true
+  },
+  "scientific_partition": null
+}

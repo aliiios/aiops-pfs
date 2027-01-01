@@ -1,10 +1,18 @@
-*
+# Allow only reviewed runtime/build inputs into the context.
+**
 !Dockerfile
+!.dockerignore
 !pyproject.toml
 !uv.lock
 !src/
 !src/**
 !configs/
 !configs/**
-**/__pycache__/
+**/__pycache__
 **/*.pyc
+**/.env*
+**/*.key
+**/*.pem
+**/*.crt
+**/pgpass
+**/.pgpass

@@ -58,6 +58,14 @@ def read(path):
     return json.loads(path.read_text(), object_pairs_hook=unique_keys)
 
 
+def sync_directory(path):
+    directory = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(directory)
+    finally:
+        os.close(directory)
+
+
 def atomic(path, value):
     with tempfile.NamedTemporaryFile(dir=path.parent, mode="w", delete=False) as f:
         json.dump(value, f, indent=2)
@@ -65,17 +73,29 @@ def atomic(path, value):
         os.fsync(f.fileno())
         tmp = Path(f.name)
     tmp.replace(path)
-    directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
-    try:
-        os.fsync(directory)
-    finally:
-        os.close(directory)
+    sync_directory(path.parent)
 
 
-def command(*args):
+def commit_state(path, value):
+    if value is None:
+        path.unlink(missing_ok=True)
+        sync_directory(path.parent)
+        require(not path.exists(), "Deployment state removal not confirmed")
+    else:
+        atomic(path, value)
+        require(read(path) == value, "Deployment state commit not confirmed")
+
+
+def stop_producer(backend):
+    if not backend.traffic_stopped():
+        backend.traffic(False)
+    require(backend.traffic_stopped(), "Traffic producer stop not confirmed")
+
+
+def command(*args, timeout=90):
     # Never echo daemon output: it can include private registry/auth details.
     result = subprocess.run(
-        args, capture_output=True, text=True, timeout=90, check=False
+        args, capture_output=True, text=True, timeout=timeout, check=False
     )
     require(result.returncode == 0, "Controlled deployment command failed")
     return result.stdout.strip()
@@ -319,16 +339,41 @@ class Docker:
             "lab-api",
         )
 
-    def traffic_active(self):
-        return (
-            subprocess.run(
-                ["systemctl", "is-active", "--quiet", "aiops-traffic.service"],
-                check=False,
-                capture_output=True,
+    def traffic_status(self):
+        fields = dict(
+            line.split("=", 1)
+            for line in command(
+                "systemctl",
+                "show",
+                "aiops-traffic.service",
+                "--property=Id,LoadState,ActiveState,SubState,MainPID,ControlGroup",
                 timeout=10,
-            ).returncode
-            == 0
+            ).splitlines()
         )
+        require(
+            fields.get("Id") == "aiops-traffic.service"
+            and fields.get("LoadState") == "loaded"
+            and fields.get("ActiveState") in ("active", "inactive", "failed"),
+            "Traffic producer state uncertain",
+        )
+        return fields
+
+    def traffic_active(self):
+        return self.traffic_status()["ActiveState"] == "active"
+
+    def traffic_stopped(self):
+        fields = self.traffic_status()
+        if not (
+            fields["ActiveState"] in ("inactive", "failed")
+            and fields.get("SubState") in ("dead", "failed")
+            and fields.get("MainPID") == "0"
+            and fields.get("ControlGroup") == ""
+        ):
+            return False
+        # ExecStop tolerates Docker errors; independently verify no k6 container
+        # survived it. Never stop an untracked/foreign container to make it pass.
+        names = command("docker", "ps", "--format", "{{.Names}}").splitlines()
+        return not any(name.startswith("aiops-k6-") for name in names)
 
     def traffic(self, active):
         command("systemctl", "start" if active else "stop", "aiops-traffic.service")
@@ -408,14 +453,12 @@ def transact(
     if pending:
         require(pending["base_sha256"] == base_hash, "Pending Compose drift")
         target, resume = pending["before"], pending["resume_traffic"]
+        stop_producer(backend)
         backend.activate(target)
         verify(backend, target)
+        commit_state(state_path, pending["state_before"])
         if resume:
             backend.traffic(True)
-        if pending["state_before"] is None:
-            state_path.unlink(missing_ok=True)
-        else:
-            atomic(state_path, pending["state_before"])
         pending_path.unlink()
         return "Recovered interrupted transaction"
     before = state["current"] if state else dict(backend.snapshot(), release=None)
@@ -451,13 +494,10 @@ def transact(
         },
     )
     try:
-        if resume:
-            backend.traffic(False)
+        stop_producer(backend)
         backend.activate(target)
         verify(backend, target)
-        if resume:
-            backend.traffic(True)
-        atomic(
+        commit_state(
             state_path,
             {
                 "current": target,
@@ -465,16 +505,16 @@ def transact(
                 "base_sha256": base_hash,
             },
         )
-    except BaseException:
-        # Do not clear pending or resume traffic if restore/smoke fails.
-        backend.activate(before)
-        verify(backend, before)
         if resume:
             backend.traffic(True)
-        if state is None:
-            state_path.unlink(missing_ok=True)
-        else:
-            atomic(state_path, state)
+    except BaseException:
+        # Do not clear pending or resume traffic if restore/smoke fails.
+        stop_producer(backend)
+        backend.activate(before)
+        verify(backend, before)
+        commit_state(state_path, state)
+        if resume:
+            backend.traffic(True)
         pending_path.unlink()
         raise
     pending_path.unlink()

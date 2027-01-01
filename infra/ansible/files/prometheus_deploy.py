@@ -34,6 +34,7 @@ RECORDINGS = {
 }
 API_TARGET = ("aiops-api", "aiops-api:8000")
 ETL_TARGET = ("etl", "etl:9108")
+ML_TARGET = ("ml-worker", "10.10.1.2:9108")
 MAX_ETL_SCRAPE_AGE_S = 60  # Four intervals of the configured 15-second job.
 BASE_TARGETS = {
     ("prometheus", "localhost:9090"),
@@ -128,6 +129,12 @@ def etl_configured():
         r'''^\s*-\s*job_name:\s*['"]?etl['"]?\s*$''', path.read_text(), re.MULTILINE))
 
 
+def ml_configured():
+    path = LIVE / PROM / CONFIG
+    return path.is_file() and bool(re.search(
+        r"^\s*-\s*job_name:\s*['\"]?ml-worker['\"]?\s*$", path.read_text(), re.MULTILINE))
+
+
 def layout_ok(expect_m4):
     """Verify the known S1 baseline, plus M4 only for integrated snapshots."""
     groups = api("rules")["groups"]
@@ -152,6 +159,8 @@ def layout_ok(expect_m4):
     wanted = BASE_TARGETS | ({API_TARGET} if expect_m4 else set())
     if etl_configured():
         wanted.add(ETL_TARGET)
+    if ml_configured():
+        wanted.add(ML_TARGET)
     if len(active) != len(wanted) or keys != wanted:
         return False
     managers = api("alertmanagers")["activeAlertmanagers"]
@@ -164,9 +173,12 @@ def scrapes_ok(previous, expect_m4=True):
     current = healthy_scrapes()
     if etl_configured() and not current.get(ETL_TARGET):
         return False
+    if ml_configured() and not current.get(ML_TARGET):
+        return False
     # Explicit removal of M4 also retires the API scrape.
     if any(key not in current or current[key] == stamp for key, stamp in previous.items()
-           if (expect_m4 or key != API_TARGET) and (key != ETL_TARGET or etl_configured())):
+           if (expect_m4 or key != API_TARGET) and (key != ETL_TARGET or etl_configured())
+           and (key != ML_TARGET or ml_configured())):
         return False
     if not expect_m4:
         return True
@@ -185,7 +197,15 @@ def etl_scrape_fresh(after):
     """A configured ETL needs a real successful scrape beyond the phase boundary."""
     if not etl_configured():
         return True
-    stamp = healthy_scrapes().get(ETL_TARGET)
+    return scrape_fresh(ETL_TARGET, after)
+
+
+def ml_scrape_fresh(after):
+    return not ml_configured() or scrape_fresh(ML_TARGET, after)
+
+
+def scrape_fresh(target, after):
+    stamp = healthy_scrapes().get(target)
     if not stamp or after is None:
         return False
     try:
@@ -275,7 +295,7 @@ def activate(root, container, expect_m4, previous):
     loaded_at = reload_config(container, expect_m4)
     # Require new samples after the reload, including newly discovered targets.
     before = {**previous, **healthy_scrapes()}
-    wait_for(lambda: scrapes_ok(before, expect_m4) and etl_scrape_fresh(loaded_at))
+    wait_for(lambda: scrapes_ok(before, expect_m4) and etl_scrape_fresh(loaded_at) and ml_scrape_fresh(loaded_at))
 
 
 def verify_snapshot(root):
@@ -301,7 +321,8 @@ def update(root, container, expect_m4, restoring=False):
     )
     if unchanged and not restoring:
         if (not layout_ok(True) or not scrapes_ok({})
-                or not etl_scrape_fresh(time.time() - MAX_ETL_SCRAPE_AGE_S)):
+                or not etl_scrape_fresh(time.time() - MAX_ETL_SCRAPE_AGE_S)
+                or not ml_scrape_fresh(time.time() - MAX_ETL_SCRAPE_AGE_S)):
             raise RuntimeError("Disk unchanged but runtime unhealthy or incomplete")
         print("Configuration unchanged")
         return
@@ -361,9 +382,9 @@ def deploy(stage, restore):
         compose(LIVE, "up", "-d", "--no-recreate", "--pull", "never")
         wait_for(ready)
         wait_for(lambda: layout_ok(True))
-        if etl_configured():
+        if etl_configured() or ml_configured():
             # No previous snapshot exists on first startup: fail rather than warn.
-            wait_for(lambda: etl_scrape_fresh(started_after))
+            wait_for(lambda: etl_scrape_fresh(started_after) and ml_scrape_fresh(started_after))
         if not scrapes_ok({}):
             print("WARNING: S1 started, verify M4 scrapes once its services are available")
         print("CHANGED: started S1 services")

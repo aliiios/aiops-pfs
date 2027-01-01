@@ -1,8 +1,9 @@
 # Issue #21: controlled Blackbox-path integration
 
 Implementation for [Issue #21](https://github.com/aliiios/aiops-pfs/issues/21).
-No scenario, deployment, reload, ACL change or service restart was executed.
-Only existing network headers and configuration were inspected read-only.
+The original implementation used read-only network/configuration checks.
+The separately authorized 1 January pilot and its read-only failure investigation
+are recorded below; the correction described here has not been deployed.
 
 ## Dependencies and verified endpoint
 
@@ -10,11 +11,13 @@ Reuse **unchanged** M3 [merged PR #108](https://github.com/aliiios/aiops-pfs/pul
 commit `5f0f13a7cc4a879b6a4d2caaf7ef098b748d3801`: `proxy.py` and `control.py`.
 Its contract is [M3's runbook](https://github.com/aliiios/aiops-pfs/blob/5f0f13a7cc4a879b6a4d2caaf7ef098b748d3801/docs/m3/network-degradation.md).
 M1 implements orchestration, not a second proxy, gate or Unix-socket protocol.
-Also requires the corrected admission guard from
-[PR #109](https://github.com/aliiios/aiops-pfs/pull/109), commit `8d84bb6`.
-Both dependencies are merged in main `053bec6` as of 30 December 2026;
-this branch is synchronized with that main. Deployment still requires review/merge
-of this integration and explicit approval. Source paths may point to separately reviewed
+Admission reuses the guard from [PR #109](https://github.com/aliiios/aiops-pfs/pull/109),
+including merged [PR #127](https://github.com/aliiios/aiops-pfs/pull/127)'s
+timer inspection correction, pinned to `b58302b42f0d8353f19fac8af3f252137b26a4ad`
+(SHA-256 `0308370532eca0d362a3ef15ffd4b8d7e732d1aa17c0e94de942be1d86842e9f`).
+Both dependencies are merged; the dependency correction is based on main `1c160d7`.
+Deploying this correction still requires review/merge and explicit approval.
+Source paths may point to separately reviewed
 checkouts; stage and launch verify exact SHA-256 fingerprints from
 `infra/ansible/vars/network-degradation.yml`. There is no remote Git fetch or
 implicit checkout of a moving branch. Changed dependency contents need new review
@@ -82,7 +85,7 @@ reconciliation; the checks do not establish absence of all external actions.
 Node2 first admits a zero-delay controller. Ansible waits only for admission and
 node0's validated routing barrier, then releases phases; it does not wait for the
 experiment. A missing, stale or failed barrier aborts and invokes rollback.
-Global admission probes inspect all three nodes using the pinned #109 guard;
+Global admission probes inspect all three nodes using the same pinned corrected guard;
 node0/node2 continue checking known conflicts, storage/boot identity and monitoring.
 Cross-host maintenance remains subject to the real coordination window.
 
@@ -195,6 +198,56 @@ PostgreSQL write, approval, labeling, partition change or transfer to M2 occurs.
 Preserve J10 chronological boundaries, held-out runs and embargo during review.
 
 ## Validation scope
+
+### Pilot guard incident — 1 January 2027 UTC
+
+Pilot `22d8f0d3-bbea-4fb3-99b8-623e7290cbf0` completed all three 60-second
+phases, but the node2 guard rejected its post-phase hold. Its immutable lab
+receipt remains `success=false`; this run is not a passed pilot. Both roles'
+declared file hashes verify. Direct routing was restored by 14:10:16 UTC,
+the proxy/controller and scoped ACL were removed, both locks were free and
+all 12 targets, 19 recordings and three M4 alert rules were healthy. Median
+canonical latency was 3.632/253.894/3.476 ms (four samples per phase);
+availability remained 1. These observations do not qualify data or assign splits.
+
+The integration still deployed the pre-#127 guard (`155fdbd2...`). The UTC-bounded
+node2 journal records ordinary `sysstat-collect.service` starting and finishing
+successfully at 14:10:01, immediately before the rejection. An offline replay
+of a waiting→running transition for its verified timer/trigger produces
+`inspection_uncertain` with those deployed bytes, and no finding with #127's
+bytes. This confirms an obsolete dependency and a reproducible inspection defect.
+The historical rejection discarded its finding, so its exact unit/reason cannot
+be established retrospectively; sysstat is correlated evidence, not proof of the
+specific triggering exception. No genuine fault or maintenance conflict has been
+established by this evidence. The current pinned probe is clear, which does not
+prove what happened at the historical rejection.
+
+This correction pins stage and launch to #127 without copying or relaxing the
+guard. It also records the exact findings and horizon as an `admission_blocked`
+timeline event before cleanup hashes the evidence, and includes findings in the
+exception/journal. Preparation rejects without creating a run; diagnostics never
+change an existing terminal bundle. A diagnostic-write failure still rejects.
+Process arguments and unit descriptions are not included. Active/uncertain
+faults, maintenance, legacy evidence, locks and independent rollback remain guarded.
+
+[Checksummed investigation evidence](evidence/network-pilot-guard-20270101/evidence.json)
+and its [manifest](evidence/network-pilot-guard-20270101/SHA256SUMS) preserve the
+observations and uncertainty. No correction was staged and no retry or full run
+was launched. After review/merge and separately approved staging, use the existing
+stage/launch commands above from the corrected checkout (without the old guard
+source override), with fresh source, monitoring and maintenance checks. Retry a
+new `pilot` UUID first; the full profile remains blocked until that pilot passes.
+
+Offline validation of this correction: 168 infrastructure tests (one local
+service-context skip), 249 M2 data tests (10 opt-in database skips), and all 167
+lab tests pass. The network tests include the actual configured guard source,
+real M2 consumer validation and immutable completion replay. All three network
+playbooks pass Ansible syntax checks; the evidence manifest verifies. Local
+HTTP/Unix test fixtures require socket permission; their sandbox-denied first
+attempt passed when rerun with that permission. No remote test or DB integration
+was used. CI results are separate from these local checks.
+
+### Earlier validation
 
 Review correction on main `053bec6` (30 December): 33 network integration/handoff
 tests pass, including the real M2 consumer, a SIGKILL before final rename, checksum

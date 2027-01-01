@@ -1,5 +1,6 @@
 """Kernel-backed syntax checking in an empty network namespace; never installs rules."""
 import subprocess
+from pathlib import Path
 from infra.ansible.files import network_acl as n
 from infra.ansible.files.network_integration import nft_policy
 
@@ -15,3 +16,6 @@ for host in n.HOSTS:
 subprocess.run(['unshare', '--net', 'nft', '--check', '-f', '-'],
                input=nft_policy(), text=True, check=True, timeout=20)
 print('All six ACL variants and restricted proxy INPUT policy pass nft --check; no rules applied')
+
+subprocess.run(['unshare','--net','nft','--check','-f','-'], input=(Path(__file__).resolve().parents[2]/'monitoring/ml-worker/metrics.nft').read_text(), text=True, check=True, timeout=20)
+print('Scoped ML metrics policy passes nft --check in an isolated namespace')

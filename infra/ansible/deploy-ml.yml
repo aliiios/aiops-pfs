@@ -1,60 +1,254 @@
----
-- name: Stage CloudLab ML worker configuration
-  hosts: "analysis:&node1"
+- name: Prepare approved S2 worker files without activation
+  hosts: analysis:&node1
   become: true
-
+  gather_facts: false
+  any_errors_fatal: true
   tasks:
-    - name: Confirm authorized ML staging
-      ansible.builtin.assert:
-        that:
-          - inventory_hostname == "node1"
-          - ml_stage_confirmed | default(false) | bool
-        fail_msg: "Explicit ML staging authorization required"
-
-    - name: Verify SSD mount
-      ansible.builtin.command:
-        cmd: mountpoint -q /srv/aiops
-      changed_when: false
-      check_mode: false
-
-    - name: Verify Docker availability
-      ansible.builtin.command:
-        cmd: docker version
-      changed_when: false
-      check_mode: false
-
-    - name: Verify Docker Compose availability
-      ansible.builtin.command:
-        cmd: docker compose version
-      changed_when: false
-      check_mode: false
-
-    - name: Create ML deployment directories
-      ansible.builtin.file:
-        path: "{{ item.path }}"
-        state: directory
-        owner: root
-        group: root
-        mode: "{{ item.mode }}"
-      loop:
-        - path: /srv/aiops/ml
-          mode: "0755"
-        - path: /srv/aiops/ml/runtime
-          mode: "0700"
-        - path: /srv/aiops/ml/releases
-          mode: "0755"
-
-    - name: Stage reviewed ML Compose configuration
+  - name: Require explicit reviewed staging inputs
+    ansible.builtin.assert:
+      that:
+      - inventory_hostname == 'node1'
+      - ml_stage_confirmed | default(false) | bool
+      - ml_window_confirmed | default(false) | bool
+      - ml_coordination_ref | default('') | length > 0
+      - ml_release_manifest is defined
+      - ml_release_manifest_sha256 is defined
+      - ml_model_source is defined
+      - ml_ca_source is defined
+      - ml_pgpass_source is defined
+      - lookup('file', ml_release_manifest, rstrip=False) | hash('sha256') == ml_release_manifest_sha256
+  - name: Refuse configuration restaging while a worker or transaction exists
+    ansible.builtin.command:
+      argv:
+      - python3
+      - -B
+      - -c
+      - import pathlib,subprocess; p=pathlib.Path('/var/lib/aiops-ml-deployment'); assert not (p/'pending.json').exists(); s=subprocess.check_output(['systemctl','show','aiops-ml-worker.service','--property=ActiveState,SubState'],text=True);
+        assert 'ActiveState=inactive' in s and 'SubState=dead' in s
+    changed_when: false
+  - name: Reject running ML containers outside the controlled service
+    ansible.builtin.command:
+      argv:
+      - python3
+      - -B
+      - -c
+      - import subprocess; names=subprocess.check_output(['docker','ps','--format','{{ "{{.Names}}" }}'],text=True).splitlines(); assert not any('ml' in n.lower() for n in names)
+    changed_when: false
+  - name: Verify Docker Compose before staging
+    ansible.builtin.command: docker compose version
+    changed_when: false
+  - name: Refuse deployment preparation during host observations on any node
+    ansible.builtin.command:
+      argv:
+      - python3
+      - -B
+      - -c
+      - from pathlib import Path; r=Path('/srv/aiops/data/host-runs'); assert not r.exists() or not any(p.is_dir() and (p/'run.started.ndjson').exists()
+        and not (p/'run.finished.ndjson').exists() for p in r.iterdir())
+    delegate_to: '{{ item }}'
+    loop: '{{ groups[''aiops''] }}'
+    changed_when: false
+  - name: Inspect global conflicts without changing traffic
+    ansible.builtin.script:
+      cmd: files/healthy_host.py probe --duration-s 900
+      executable: /usr/bin/python3
+    delegate_to: '{{ item }}'
+    loop: '{{ groups[''aiops''] }}'
+    changed_when: false
+  - name: Require persistent storage
+    ansible.builtin.command: mountpoint -q /srv/aiops
+    changed_when: false
+  - name: Inspect existing dedicated paths
+    ansible.builtin.stat:
+      path: '{{ item }}'
+    loop:
+    - /srv/aiops/ml
+    - /srv/aiops/ml/releases
+    - /srv/aiops/ml/credentials
+    - /var/lib/aiops-ml-deployment
+    - /etc/aiops-ml
+    register: ml_paths
+  - name: Refuse unsafe paths before changing permissions
+    ansible.builtin.assert:
+      that:
+      - not item.stat.exists or (item.stat.isdir and not item.stat.islnk and item.stat.uid == 0 and (item.stat.mode in ['0700','0710'] or (item.item in ['/srv/aiops/ml','/srv/aiops/ml/releases'] and item.stat.mode == '0755')))
+    loop: '{{ ml_paths.results }}'
+  - name: Create private persistent directories
+    ansible.builtin.file:
+      path: '{{ item }}'
+      state: directory
+      owner: root
+      group: '10001'
+      mode: '0710'
+    loop:
+    - /srv/aiops/ml
+    - /srv/aiops/ml/releases
+    - /srv/aiops/ml/credentials
+  - name: Create private deployment state and configuration
+    ansible.builtin.file:
+      path: '{{ item }}'
+      state: directory
+      owner: root
+      group: root
+      mode: '0700'
+    loop:
+    - /var/lib/aiops-ml-deployment
+    - /etc/aiops-ml
+  - name: Inspect credentials without reading contents
+    ansible.builtin.stat:
+      path: /srv/aiops/ml/credentials/{{ item }}
+      get_checksum: false
+    loop:
+    - ca.crt
+    - pgpass
+    register: ml_credentials
+  - name: Preserve existing credential ownership and fail on unsafe inputs
+    ansible.builtin.assert:
+      that:
+      - not item.stat.exists or (item.stat.isreg and not item.stat.islnk)
+      - not item.stat.exists or item.item != 'pgpass' or (item.stat.uid == 10001 and item.stat.mode == '0400')
+    loop: '{{ ml_credentials.results }}'
+  - name: Copy M2 CA only when absent
+    ansible.builtin.copy:
+      src: '{{ ml_ca_source }}'
+      remote_src: true
+      dest: /srv/aiops/ml/credentials/ca.crt
+      owner: root
+      group: root
+      mode: '0444'
+    when: not ml_credentials.results[0].stat.exists
+  - name: Copy private credential without changing the native M2 file
+    ansible.builtin.copy:
+      src: '{{ ml_pgpass_source }}'
+      remote_src: true
+      dest: /srv/aiops/ml/credentials/pgpass
+      owner: '10001'
+      group: '10001'
+      mode: '0400'
+    no_log: true
+    diff: false
+    when: not ml_credentials.results[1].stat.exists
+  - name: Inspect the already staged canonical M3 Compose file
+    ansible.builtin.stat:
+      path: /srv/aiops/ml/compose.ml.yml
+      checksum_algorithm: sha256
+    register: ml_existing_compose
+  - name: Require explicit known-source adoption or an identical canonical configuration
+    ansible.builtin.assert:
+      that:
+      - not ml_existing_compose.stat.exists or (ml_existing_compose.stat.isreg and not ml_existing_compose.stat.islnk and ml_existing_compose.stat.uid == 0)
+      - >-
+        not ml_existing_compose.stat.exists or
+        ml_existing_compose.stat.checksum == lookup('file', playbook_dir + '/../compose.ml.yml', rstrip=False) | hash('sha256') or
+        (ml_adopt_staged_config | default(false) | bool and
+         ml_existing_compose_sha256 | default('') == 'd4a320cb6a491a42df2169e986c5863e9489af7f939322c01c17e0c9cc62742a' and
+         ml_existing_compose.stat.checksum == ml_existing_compose_sha256)
+  - name: Stage the single canonical Compose configuration after inactive-worker checks
+    ansible.builtin.copy:
+      src: ../compose.ml.yml
+      dest: /srv/aiops/ml/compose.ml.yml
+      owner: root
+      group: root
+      mode: '0644'
+      backup: true
+  - name: Stage configuration and transaction helper
+    ansible.builtin.copy:
+      src: '{{ item.src }}'
+      dest: /etc/aiops-ml/{{ item.dest }}
+      owner: root
+      group: root
+      mode: '0600'
+      force: false
+    loop:
+    - src: ../../monitoring/ml-worker/metrics.nft
+      dest: metrics.nft
+    - src: files/ml_worker_release.py
+      dest: ml_worker_release.py
+    register: ml_config_copy
+  - name: Stage systemd units without starting or enabling them
+    ansible.builtin.copy:
+      src: ../systemd/{{ item }}
+      dest: /etc/systemd/system/{{ item }}
+      owner: root
+      group: root
+      mode: '0644'
+      force: false
+    loop:
+    - aiops-ml-worker.service
+    - aiops-ml-metrics-acl.service
+    - aiops-ml-boot-recovery.service
+    register: ml_unit_copy
+  - name: Read staged immutable configuration checksums
+    ansible.builtin.stat:
+      path: '{{ item.dest }}'
+      checksum_algorithm: sha256
+    loop:
+    - src: ../compose.ml.yml
+      dest: /srv/aiops/ml/compose.ml.yml
+    - src: ../../monitoring/ml-worker/metrics.nft
+      dest: /etc/aiops-ml/metrics.nft
+    - src: files/ml_worker_release.py
+      dest: /etc/aiops-ml/ml_worker_release.py
+    - src: ../systemd/aiops-ml-worker.service
+      dest: /etc/systemd/system/aiops-ml-worker.service
+    - src: ../systemd/aiops-ml-metrics-acl.service
+      dest: /etc/systemd/system/aiops-ml-metrics-acl.service
+    - src: ../systemd/aiops-ml-boot-recovery.service
+      dest: /etc/systemd/system/aiops-ml-boot-recovery.service
+    register: ml_staged_configuration
+  - name: Refuse installed configuration drift rather than overwriting an active transaction
+    ansible.builtin.assert:
+      that:
+      - item.stat.isreg and not item.stat.islnk and item.stat.uid == 0
+      - item.stat.checksum == lookup('file', playbook_dir + '/' + item.item.src, rstrip=False) | hash('sha256')
+    loop: '{{ ml_staged_configuration.results }}'
+  - name: Allocate isolated model-input directory
+    ansible.builtin.tempfile:
+      state: directory
+      path: /srv/aiops/ml/releases
+      prefix: .incoming-
+    register: ml_input
+  - name: Stage and validate immutable approved model release
+    block:
+    - name: Copy complete operator-approved promoted bundle
       ansible.builtin.copy:
-        src: ../compose.ml.yml
-        dest: /srv/aiops/ml/compose.ml.yml
-        owner: root
-        group: root
-        mode: "0644"
-
-    - name: Confirm staging boundary
-      ansible.builtin.debug:
-        msg: >
-          Configuration staged only. Credentials, approved model
-          registry, resource limits, image and service activation
-          require coordinated approval.
+        src: '{{ ml_model_source }}/'
+        dest: '{{ ml_input.path }}/models/'
+        mode: '0600'
+        directory_mode: '0700'
+    - name: Copy pinned nonsecret deployment manifest
+      ansible.builtin.copy:
+        src: '{{ ml_release_manifest }}'
+        dest: '{{ ml_input.path }}/deployment.json'
+        mode: '0600'
+    - name: Publish without executing the worker or loading pickles
+      ansible.builtin.command:
+        argv:
+        - python3
+        - -B
+        - /etc/aiops-ml/ml_worker_release.py
+        - stage
+        - --manifest
+        - '{{ ml_input.path }}/deployment.json'
+        - --manifest-sha256
+        - '{{ ml_release_manifest_sha256 }}'
+        - --source
+        - '{{ ml_input.path }}/models'
+    - name: Verify credential and complete bundle contract
+      ansible.builtin.command:
+        argv:
+        - python3
+        - -B
+        - /etc/aiops-ml/ml_worker_release.py
+        - validate
+        - --manifest
+        - '{{ ml_input.path }}/deployment.json'
+        - --manifest-sha256
+        - '{{ ml_release_manifest_sha256 }}'
+      no_log: true
+      changed_when: false
+    always:
+    - name: Remove temporary operator-input copies only
+      ansible.builtin.file:
+        path: '{{ ml_input.path }}'
+        state: absent

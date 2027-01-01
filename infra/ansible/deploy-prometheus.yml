@@ -53,6 +53,18 @@
             - { src: "prometheus_deploy.py", dest: "prometheus_deploy.py" }
           changed_when: false
 
+        - name: Require explicit approval for an alternate complete candidate
+          ansible.builtin.assert:
+            that: prometheus_config_source_approved | default(false) | bool
+          when: prometheus_config_source is defined
+
+        - name: Stage the separately approved complete candidate configuration
+          ansible.builtin.copy:
+            src: '{{ prometheus_config_source }}'
+            dest: '{{ stage.path }}/monitoring/prometheus/prometheus.yml'
+            mode: '0644'
+          when: prometheus_config_source is defined
+
         - name: Validate, back up and activate with rollback on reload failure
           ansible.builtin.command:
             argv:
