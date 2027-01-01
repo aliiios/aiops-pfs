@@ -21,8 +21,11 @@ def fit_cloudlab_training(
     *,
     random_seed: int = 42,
     min_samples: int = 5,
+    development_profile: str | None = None,
 ) -> FittedCloudLabModels:
-    """Fit models using verified healthy training examples."""
+    """Fit healthy models, optionally for one offline development profile."""
+    if development_profile is not None and development_profile not in FEATURE_NAMES:
+        raise ValueError("Unsupported development profile")
     if not train:
         raise ValueError("Empty training partition")
 
@@ -54,12 +57,21 @@ def fit_cloudlab_training(
         for metric in metrics:
             metric_values[window.target_id, metric].append(window.metrics[metric])
 
-    if set(profile_vectors) != set(FEATURE_NAMES):
-        raise ValueError("Both training profiles are required")
+    required_profiles = (
+        set(FEATURE_NAMES) if development_profile is None else {development_profile}
+    )
+
+    if set(profile_vectors) != required_profiles:
+        if development_profile is None:
+            raise ValueError("Both training profiles are required")
+
+        raise ValueError("Training data must match the development profile")
 
     if_models = {}
 
-    for profile, names in FEATURE_NAMES.items():
+    for profile in sorted(required_profiles):
+        names = FEATURE_NAMES[profile]
+
         frame = pd.DataFrame(
             profile_vectors[profile],
             columns=list(names),

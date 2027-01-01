@@ -331,3 +331,68 @@ def test_healthy_scenario_cannot_contain_fault_labels(dataset):
 
     with pytest.raises(ValueError, match="Healthy scenario"):
         load_verified_dataset(root)
+
+
+def test_development_loader_never_requires_test_files(dataset):
+    from ml.src.dataset_validation import (
+        load_verified_development_dataset,
+    )
+
+    root, _ = dataset
+
+    digest = sha256_file(root / "manifest.json")
+
+    (root / "test/features.csv").unlink()
+    (root / "test/ground_truth.csv").unlink()
+    (root / "phase_audit.csv").unlink()
+
+    loaded = load_verified_development_dataset(root, digest)
+
+    assert set(loaded.partitions) == {"train", "validation"}
+
+    with pytest.raises(FileNotFoundError):
+        load_verified_dataset(root)
+
+
+def test_development_loader_rejects_wrong_manifest_hash(dataset):
+    from ml.src.dataset_validation import (
+        load_verified_development_dataset,
+    )
+
+    root, _ = dataset
+
+    with pytest.raises(ValueError, match="manifest SHA-256"):
+        load_verified_development_dataset(root, "0" * 64)
+
+
+def test_development_loader_rejects_modified_training(dataset):
+    from ml.src.dataset_validation import (
+        load_verified_development_dataset,
+    )
+
+    root, _ = dataset
+    digest = sha256_file(root / "manifest.json")
+
+    path = root / "train/features.csv"
+    path.write_text(path.read_text() + "\n")
+
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+        load_verified_development_dataset(root, digest)
+
+
+def test_development_loader_rejects_heldout_inventory_mismatch(dataset):
+    from ml.src.dataset_validation import (
+        load_verified_development_dataset,
+    )
+
+    root, manifest = dataset
+
+    manifest["partitions"]["test"]["run_ids"] = [manifest["runs"][0]["run_id"]]
+
+    publish_manifest(root, manifest)
+
+    with pytest.raises(ValueError, match="held-out run inventory"):
+        load_verified_development_dataset(
+            root,
+            sha256_file(root / "manifest.json"),
+        )

@@ -874,3 +874,40 @@ def test_promotion_cleans_failed_publication(promotion_case, monkeypatch):
     assert not promotion_case["output"].exists()
 
     assert not list(promotion_case["output"].parent.glob(".ml-release-*"))
+
+
+@pytest.mark.parametrize("profile", ["host", "lab_api"])
+def test_independent_profile_training(training, validation, profile):
+    train = tuple(item for item in training if item.window.profile == profile)
+
+    valid = tuple(item for item in validation if item.window.profile == profile)
+
+    fitted = fit_cloudlab_training(
+        train,
+        development_profile=profile,
+    )
+
+    assert set(fitted.if_models) == {profile}
+
+    calibrated = calibrate_cloudlab_models(fitted, valid)
+
+    assert set(calibrated.if_thresholds) == {profile}
+
+    assert fitted.mad_baselines
+    assert calibrated.mad_thresholds
+
+
+def test_development_profile_rejects_mixed_training(training):
+    with pytest.raises(ValueError, match="match the development profile"):
+        fit_cloudlab_training(
+            training,
+            development_profile="lab_api",
+        )
+
+
+def test_unsupported_development_profile(training):
+    with pytest.raises(ValueError, match="Unsupported development profile"):
+        fit_cloudlab_training(
+            training,
+            development_profile="unknown",
+        )
