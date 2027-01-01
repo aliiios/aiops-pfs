@@ -30,6 +30,9 @@ COPY --from=builder /opt/venv /opt/venv
 COPY src/ /app/ml/src/
 COPY configs/ /app/ml/configs/
 
+# Normalize source permissions independently of the build context umask.
+RUN chmod -R a+rX,go-w /app/ml/src /app/ml/configs
+
 RUN groupadd --gid 10001 aiops && \
     useradd --uid 10001 --gid 10001 \
     --no-create-home aiops
