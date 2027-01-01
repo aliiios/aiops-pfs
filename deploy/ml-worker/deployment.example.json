@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "status": "approval_required",
+  "release_id": "REPLACE_WITH_IMMUTABLE_VERSION",
+  "approved_by": "",
+  "evidence_ref": "",
+  "image": "ghcr.io/aliiios/aiops-ml@sha256:REPLACE_WITH_APPROVED_DIGEST",
+  "source_commit": "REPLACE_WITH_REVIEWED_40_CHARACTER_COMMIT",
+  "registry_sha256": "REPLACE_WITH_APPROVED_REGISTRY_SHA256",
+  "ca_sha256": "REPLACE_WITH_M2_PUBLIC_CA_SHA256",
+  "files_sha256": {}
+}

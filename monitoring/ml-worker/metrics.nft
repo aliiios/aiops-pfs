@@ -1,0 +1,6 @@
+# Atomic, idempotent transaction confined to this component's table.
+add table inet aiops_ml_metrics
+flush table inet aiops_ml_metrics
+add chain inet aiops_ml_metrics input { type filter hook input priority -10; policy accept; }
+add rule inet aiops_ml_metrics input iifname "lo" ip daddr 10.10.1.2 tcp dport 9108 accept
+add rule inet aiops_ml_metrics input ip daddr 10.10.1.2 tcp dport 9108 ip saddr != 10.10.1.1 drop

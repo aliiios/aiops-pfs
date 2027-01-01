@@ -1,0 +1,10 @@
+[Unit]
+Description=Scoped S1 access to private S2 ML metrics
+Before=aiops-ml-worker.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/aiops-ml/metrics.nft
+# Keep the restriction installed when the unit stops; remove only in reviewed maintenance.
+[Install]
+WantedBy=multi-user.target
