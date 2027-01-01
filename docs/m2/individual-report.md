@@ -181,13 +181,15 @@ SQL, le client Prometheus, le contrat ML et le déploiement ETL.
 - Le dataset final J10 nécessite davantage d'approbations,
   de preuves et de couverture expérimentale.
 - Le candidat de 77 fenêtres reste limité à l'intégration.
-- La couverture saine >= 95 % et le lag p95 <= 90 s doivent
-  être mesurés avec des dénominateurs et périodes explicites.
-- L’ETL S1 à `0c8917a` répond sur les deux endpoints internes. M1 doit intégrer le scrape partagé.
-- Le déploiement de la synchronisation automatique sur CloudLab
-  reste soumis à la coordination infrastructure.
+- Le run observé sur S2 a 59/59 fenêtres SQL valides et un lag p95 de
+  0 s sur 59 slots. L’acceptation host reste à documenter sur la cohorte
+  prospective approuvée.
+- Le scrape ETL partagé a été validé dans le
+  [suivi CloudLab](cloudlab-validation-20261228.md).
+- L’importeur a été utilisé en mode ponctuel. Les cycles automatiques
+  restent soumis à la coordination infrastructure.
 - Les expérimentations disque/DB doivent rester isolées de S1.
-- La revue finale et la démonstration collective restent à réaliser.
+- La présentation collective et la revue de son reçu restent à réaliser.
 
 ## 8. Conclusion
 

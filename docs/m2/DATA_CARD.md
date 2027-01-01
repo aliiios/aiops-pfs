@@ -102,3 +102,8 @@ records eight further inserts and a replay with 232 unchanged UUIDs.
 The [qualification matrix](evidence/matrice-j10-20261230.csv) lists catalog
 membership and proposed partitions separately. The integration candidate uses
 its original [version and manifest checksum](dataset-candidate-20261227.md).
+
+The [separate lab_api development publication](evidence/development-v1/README.md)
+has 945 train windows, 75 validation windows and an empty test partition.
+The [S2 host import and replay receipt](evidence/import-s2-host-20270101.json)
+records a factual import with no scientific partition assigned to the run.

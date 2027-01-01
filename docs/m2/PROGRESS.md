@@ -1,5 +1,22 @@
 # PFS AIOps M2 — suivi de conformité Niveau 1
 
+## Import factuel S2 et préparation de la remise — 1er janvier 2027
+
+[Reçu d’import](evidence/import-s2-host-20270101.json) pour un seul run
+`s2.host`. Les trois empreintes concordent, le backup S1 et son réplica
+S2 ont été vérifiés et les timers étaient inactifs. PostgreSQL a inséré
+une ligne sans conflit ni mise à jour. Le rejeu donne une ligne inchangée,
+zéro écriture et le même `xmin`. La vérification finale READ ONLY
+confirme les métadonnées. Le run reste hors partition.
+
+La [fiche #16](presentation-16.md) rassemble les preuves pour la séance
+collective et le reçu à compléter. La [procédure host](construction-host.md)
+prépare les deux versions sur snapshot privé, après décisions M1/M3.
+Le gel #13, les cycles automatiques #77 et la présentation restent distincts.
+Préparation locale sur main `ab8233d` : reçu rapproché du journal
+d’exécution, syntaxe Python et applicabilité du patch vérifiées hors ligne.
+La construction host attend les entrées approuvées.
+
 ## Publication de développement lab_api — 31 décembre 2026
 
 [Reçu S1 et S2, correction du 19e UUID et procédure reproductible](evidence/development-v1/README.md). 945 fenêtres train, 75 validation, test vide.

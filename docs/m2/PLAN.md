@@ -2,6 +2,13 @@
 
 ## Acceptation au 30 décembre 2026
 
+**Incrément du 1er janvier.** Le [reçu S2](evidence/import-s2-host-20270101.json)
+confirme l’import factuel et le rejeu d’un run host. Sur son intervalle,
+59/59 fenêtres SQL valides et 59 observations de lag ETL avec p95 à 0 s
+ont été mesurées. L’accord prospectif et les décisions J10 restent requis.
+La [préparation host](construction-host.md) et la [fiche #16](presentation-16.md)
+décrivent les prochaines validations.
+
 Les lots 1, 2, 3, 5 et 6 ont une livraison acceptée (#10–12, #14–15).
 Sur les quatre runs sains lab-api de #87, PostgreSQL conserve 237/237 fenêtres valides et le journal donne un lag p95 de 0 s. Les 128/177 ci-dessous décrivent une période antérieure. La [mesure datée](cloudlab-validation-20261228.md) donne les dénominateurs et la définition du lag.
 
