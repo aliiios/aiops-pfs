@@ -1,11 +1,11 @@
 {
   "network_m3_commit": "5f0f13a7cc4a879b6a4d2caaf7ef098b748d3801",
-  "network_guard_commit": "8d84bb682e617f1791208638eaefba3824f51107",
+  "network_guard_commit": "b58302b42f0d8353f19fac8af3f252137b26a4ad",
   "network_m3_sha256": {
     "lab/scenarios/network/proxy.py": "f17ba11ad5718f3efb048fa0f10a3491f27414d03747303725ae723d75368518",
     "lab/scenarios/network/control.py": "9942f3ba7367d9830b721eeb11e3157181ae0668bf919d72b645658c2d17c49b"
   },
-  "network_guard_sha256": "155fdbd2c20ea8123b708d262b3484624bcf8ba6e28225674c34753e6ec2fc2e",
+  "network_guard_sha256": "0308370532eca0d362a3ef15ffd4b8d7e732d1aa17c0e94de942be1d86842e9f",
   "network_baseline_sha256": {
     "infra/compose.s1.yml": "6384447cc9a28b9ca10da6b51ac3eabae075bfbc920a093dc6276bc537f8e0f5",
     "monitoring/blackbox/blackbox.yml": "bcb77812270d2cedfad06e537f48c26fd2cbdbfbe190766bbbd5d71b2efaf7b5",
