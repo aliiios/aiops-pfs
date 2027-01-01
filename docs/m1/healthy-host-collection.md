@@ -68,6 +68,12 @@ During collection the selected host checks on every sample:
 - Unfinished fault or ambiguous run metadata in the existing run root, boot/mount
   identity, free evidence-storage reserve and the staged producer/contract hash.
 
+Ordinary timers are classified by their verified names and trigger identities
+before comparing volatile waiting/running states. Known or hidden conflict timers
+retain strict state/deadline checks; unknown triggers/load changes remain blocked.
+See the [31 December timer diagnosis](healthy-host-timer-inspection-20261231.md)
+for preserved evidence and the node0/node2-only retry procedure.
+
 Unreadable state, inventory races, missing tools (including `busctl`) and malformed
 inspection results fail closed. Direct conflict-check callers without an explicit
 horizon retain the six-hour maximum plus 120-second lookahead.
