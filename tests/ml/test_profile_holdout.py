@@ -145,12 +145,15 @@ def test_rejects_missing_anomaly_class(manifests):
         verify(development, evaluation)
 
 
+@pytest.mark.parametrize("substitute", [False, True])
 def test_independent_evaluator_load_order(
     manifests,
     tmp_path,
     monkeypatch,
+    substitute,
 ):
     import json
+    from uuid import UUID
     from types import SimpleNamespace
 
     from ml.eval import evaluate_profile_holdout as evaluator
@@ -160,7 +163,16 @@ def test_independent_evaluator_load_order(
 
     test_run = evaluation["runs"].pop()
 
-    reserved = [f"test-{index}" for index in range(4)]
+    reserved = [str(UUID(int=i)) for i in range(1, 5)]
+
+    monkeypatch.setattr(
+        evaluator,
+        "LAB_API_RESERVED_RUN_IDS_SHA256",
+        evaluator.reserved_inventory_sha256(reserved),
+    )
+
+    if substitute:
+        reserved = [str(UUID(int=i)) for i in range(101, 105)]
 
     for run_id in reserved:
         evaluation["runs"].append({**test_run, "run_id": run_id})
@@ -210,6 +222,26 @@ def test_independent_evaluator_load_order(
         authorization_sha256=file_sha256(authorization),
         output=tmp_path / "test-report.json",
     )
+
+    if substitute:
+
+        def forbidden(*args, **kwargs):
+            pytest.fail("Dataset access must not occur")
+
+        monkeypatch.setattr(
+            evaluator,
+            "load_approved_dataset",
+            forbidden,
+        )
+
+        with pytest.raises(
+            ValueError,
+            match="Reserved lab_api inventory fingerprint mismatch",
+        ):
+            evaluator.run(args)
+
+        assert not args.output.exists()
+        return
 
     provenance = {"dataset_version": development["dataset_version"]}
 

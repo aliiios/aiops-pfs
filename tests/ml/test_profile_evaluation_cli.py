@@ -1,5 +1,6 @@
 import json
 from types import SimpleNamespace
+from uuid import UUID
 
 import pytest
 
@@ -8,14 +9,22 @@ from ml.src.model_artifacts import file_sha256
 
 
 @pytest.fixture
-def evaluation_args(tmp_path):
+def evaluation_args(tmp_path, monkeypatch):
+    reserved = [str(UUID(int=i)) for i in range(1, 5)]
+
+    monkeypatch.setattr(
+        evaluator,
+        "LAB_API_RESERVED_RUN_IDS_SHA256",
+        evaluator.reserved_inventory_sha256(reserved),
+    )
+
     approval = {
         "schema_version": 1,
         "status": "approved_for_independent_evaluation",
         "profile": "lab_api",
         "approved_by": "synthetic-test-fixture",
         "evidence_ref": "synthetic-evidence",
-        "test_run_ids": ["run-a", "run-b", "run-c", "run-d"],
+        "test_run_ids": reserved,
         "selection_sha256": "a" * 64,
         "validation_report_sha256": "b" * 64,
         "candidate_registry_sha256": "c" * 64,
@@ -148,3 +157,40 @@ def test_existing_report_not_overwritten(
         evaluator.run(args)
 
     assert args.output.read_text() == "original report"
+
+
+def test_production_inventory_pin_matches_reviewed_m2_digest():
+    assert evaluator.LAB_API_RESERVED_RUN_IDS_SHA256 == (
+        "6f367339c3614e12514eec4f65ff8f837cb8dcb450b7672c03e8f3a5016db3cf"
+    )
+
+
+@pytest.mark.parametrize("case", ["missing", "malformed", "substitute"])
+def test_reserved_inventory_rejected_before_loading(
+    monkeypatch,
+    evaluation_args,
+    case,
+):
+    args, approval = evaluation_args
+
+    if case == "missing":
+        del approval["test_run_ids"]
+        message = "Invalid authorized test run inventory"
+
+    elif case == "malformed":
+        approval["test_run_ids"] = [f"invalid-{i}" for i in range(4)]
+        message = "Invalid reserved lab_api UUID inventory"
+
+    else:
+        approval["test_run_ids"] = [str(UUID(int=i)) for i in range(101, 105)]
+        message = "Reserved lab_api inventory fingerprint mismatch"
+
+    args.authorization.write_text(json.dumps(approval))
+    args.authorization_sha256 = file_sha256(args.authorization)
+
+    forbid_dataset_loading(monkeypatch)
+
+    with pytest.raises(ValueError, match=message):
+        evaluator.run(args)
+
+    assert not args.output.exists()

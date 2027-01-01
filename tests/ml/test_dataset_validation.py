@@ -550,7 +550,7 @@ def build_synthetic_profile_dataset(root, profile, *, heldout):
     return manifest
 
 
-def make_synthetic_profile_case(tmp_path, profile):
+def make_synthetic_profile_case(tmp_path, profile, monkeypatch):
     """Exercise real loaders, training, freezing and evaluation."""
     from types import SimpleNamespace
 
@@ -635,6 +635,15 @@ def make_synthetic_profile_case(tmp_path, profile):
         "validation_report_sha256": sha256_file(validation),
     }
 
+    if profile == "lab_api":
+        monkeypatch.setattr(
+            evaluate_profile_holdout,
+            "LAB_API_RESERVED_RUN_IDS_SHA256",
+            evaluate_profile_holdout.reserved_inventory_sha256(
+                approval["test_run_ids"]
+            ),
+        )
+
     authorization.write_text(json.dumps(approval, indent=2))
 
     result_path = work / "independent-test.json"
@@ -692,19 +701,19 @@ def make_synthetic_profile_case(tmp_path, profile):
 
 
 @pytest.mark.parametrize("profile", ["host", "lab_api"])
-def test_complete_independent_profile_pipeline(tmp_path, profile):
-    make_synthetic_profile_case(tmp_path, profile)
+def test_complete_independent_profile_pipeline(tmp_path, profile, monkeypatch):
+    make_synthetic_profile_case(tmp_path, profile, monkeypatch)
 
 
-def test_compose_independently_approved_profiles(tmp_path):
+def test_compose_independently_approved_profiles(tmp_path, monkeypatch):
     from copy import deepcopy
 
     from ml.src.model_registry import load_model_registry
     from ml.train.compose_profile_release import compose_release
 
-    host_work, host_pins = make_synthetic_profile_case(tmp_path, "host")
+    host_work, host_pins = make_synthetic_profile_case(tmp_path, "host", monkeypatch)
 
-    lab_work, lab_pins = make_synthetic_profile_case(tmp_path, "lab_api")
+    lab_work, lab_pins = make_synthetic_profile_case(tmp_path, "lab_api", monkeypatch)
 
     approval = {
         "schema_version": 1,

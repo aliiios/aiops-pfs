@@ -1,9 +1,11 @@
 """Evaluate an independently authorized, frozen profile."""
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
+from uuid import UUID
 
 from ml.eval.evaluate_cloudlab_release import evaluate_partition
 from ml.eval.profile_holdout import verify_holdout_metadata
@@ -15,6 +17,36 @@ from ml.train.prepare_cloudlab_release import load_approved_dataset
 from ml.train.release_approval import read_pinned_json
 
 CONFIG_DIR = Path(__file__).resolve().parents[1] / "configs"
+
+# Independently reviewed M2 reserved inventory commitment.
+# Source: docs/m2/evidence/development-v1/read.sql (PR #121).
+# Canonical form: sorted UUID strings, comma-separated, UTF-8.
+LAB_API_RESERVED_RUN_IDS_SHA256 = (
+    "6f367339c3614e12514eec4f65ff8f837cb8dcb450b7672c03e8f3a5016db3cf"
+)
+
+
+def reserved_inventory_sha256(run_ids):
+    """Compute the canonical M2 inventory fingerprint."""
+    payload = ",".join(sorted(run_ids)).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
+
+
+def verify_lab_api_reserved_inventory(run_ids):
+    """Reject every inventory except the reviewed reserved set."""
+    if len(run_ids) != 4:
+        raise ValueError("Expected the four reserved lab_api runs")
+
+    try:
+        canonical = all(str(UUID(value)) == value for value in run_ids)
+    except (ValueError, AttributeError, TypeError):
+        canonical = False
+
+    if not canonical:
+        raise ValueError("Invalid reserved lab_api UUID inventory")
+
+    if reserved_inventory_sha256(run_ids) != LAB_API_RESERVED_RUN_IDS_SHA256:
+        raise ValueError("Reserved lab_api inventory fingerprint mismatch")
 
 
 def verify_authorization(args):
@@ -44,8 +76,8 @@ def verify_authorization(args):
     ):
         raise ValueError("Invalid authorized test run inventory")
 
-    if args.profile == "lab_api" and len(run_ids) != 4:
-        raise ValueError("Expected the four reserved lab_api runs")
+    if args.profile == "lab_api":
+        verify_lab_api_reserved_inventory(run_ids)
 
     return approval
 
