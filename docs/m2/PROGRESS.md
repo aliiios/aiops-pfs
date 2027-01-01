@@ -1,5 +1,15 @@
 # PFS AIOps M2 — suivi de conformité Niveau 1
 
+## Import S1/S3 et évaluation indépendante lab_api — 1er janvier 2027
+
+[Import et rejeu S1/S3](evidence/import-s1-s3-host-20270101.json) vérifiés.
+Le [bilan agrégé](bilan-independant-20270101.md) consigne la publication
+privée et la vérification du rapport M3 : 82 fenêtres test, F1 de 72,73 %
+pour Isolation Forest gelée et 3/3 épisodes détectés. Les preuves détaillées
+restent en privé. Le profil host reste à qualifier dans un protocole
+prospectif traçable. Le reçu de présentation collective #16 reste attendu.
+
+
 ## Import factuel S2 et préparation de la remise — 1er janvier 2027
 
 [Reçu d’import](evidence/import-s2-host-20270101.json) pour un seul run

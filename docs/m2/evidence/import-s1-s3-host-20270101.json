@@ -1,0 +1,72 @@
+{
+  "event": "host_ground_truth_import_and_idempotent_replay",
+  "runs": [
+    {
+      "run_id": "ae8f6ada-c91c-4b13-b455-3116e781ec1c",
+      "target": "s1.host",
+      "start_utc": "2027-01-01T00:25:50.599821Z",
+      "end_utc": "2027-01-01T01:25:53.692537Z",
+      "control_total": 197,
+      "control_clear": 197,
+      "expected_sha256": "cfb493c6b912a0a786dd3ee87634f2d5db70fe83bf771d20cbd8f960c53c3ea0",
+      "reference_present": true,
+      "sql_present": 0,
+      "sql_overlaps": 0,
+      "sql_valid": 59,
+      "canonical_samples_each": 236,
+      "etl_lag_p95_s": 0,
+      "scientific_partition": null,
+      "source_and_stage_checksums_verified": 3
+    },
+    {
+      "run_id": "a473bdb1-a113-4556-b40b-c80283dd2630",
+      "target": "s3.host",
+      "start_utc": "2027-01-01T00:25:50.930892Z",
+      "end_utc": "2027-01-01T01:25:54.627323Z",
+      "control_total": 194,
+      "control_clear": 194,
+      "expected_sha256": "b25b3b2ca865bdf72512ffe0bbcf3361190b8fae12179bb30cd1a5789bef5973",
+      "reference_present": true,
+      "sql_present": 0,
+      "sql_overlaps": 0,
+      "sql_valid": 59,
+      "canonical_samples_each": 236,
+      "etl_lag_p95_s": 0,
+      "scientific_partition": null,
+      "source_and_stage_checksums_verified": 3
+    }
+  ],
+  "backup": {
+    "id": "aiops-20270101T143000Z-4104236",
+    "snapshot_utc": "2027-01-01T14:30:00.507542Z",
+    "s1_s2_ciphertext_sha256": "b90006c5bfe84dd3f7292c7c12a3b70340ac61613294a973f81e9ef3a0bcf013"
+  },
+  "preflight": {
+    "timers": "disabled/inactive",
+    "worker_file_lock": "acquired_without_wait",
+    "sql_table_lock": "acquired_without_wait",
+    "uuid_absent": 2,
+    "conflicting_runs": 0
+  },
+  "import": {
+    "stage": "import",
+    "utc": "2027-01-01T14:59:56.105225+00:00",
+    "conflicts": 0,
+    "inserted": 2,
+    "updated": 0,
+    "unchanged": 0
+  },
+  "replay": {
+    "stage": "replay",
+    "utc": "2027-01-01T14:59:56.109989+00:00",
+    "conflicts": 0,
+    "inserted": 0,
+    "updated": 0,
+    "unchanged": 2
+  },
+  "read_only_verification": {
+    "stage": "read_only_verification",
+    "matching_rows": 2,
+    "xmin_unchanged_at_replay": true
+  }
+}
