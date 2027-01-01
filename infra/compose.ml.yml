@@ -1,0 +1,50 @@
+name: aiops-ml
+
+services:
+  worker:
+    image: "${AIOPS_ML_IMAGE:?Approved ML image required}"
+    pull_policy: never
+
+    user: "10001:10001"
+
+    network_mode: host
+
+    command:
+      - "--model-registry"
+      - "/run/aiops-models/registry.json"
+      - "--metrics-host"
+      - "10.10.1.2"
+      - "--metrics-port"
+      - "9108"
+
+    env_file:
+      - /srv/aiops/ml/runtime/worker.env
+
+    environment:
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+
+    volumes:
+      - "${AIOPS_ML_RELEASE_DIR:?Approved release required}:/run/aiops-models:ro"
+      - "/srv/aiops/ml/credentials/ca.crt:/run/ml-db/ca.crt:ro"
+      - "/srv/aiops/ml/credentials/pgpass:/run/ml-db/pgpass:ro"
+
+    read_only: true
+
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+
+    cap_drop:
+      - ALL
+
+    security_opt:
+      - no-new-privileges:true
+
+    cpus: "${AIOPS_ML_CPUS:?Approved CPU budget required}"
+    mem_limit: "${AIOPS_ML_MEMORY:?Approved memory budget required}"
+    pids_limit: "${AIOPS_ML_PIDS:?Approved PID budget required}"
+
+    restart: "no"
+
+    stop_grace_period: 30s
