@@ -10,6 +10,8 @@ import subprocess
 import sys
 import threading
 import queue
+import shutil
+import socket
 import types
 import unittest
 from unittest.mock import MagicMock, patch
@@ -164,6 +166,90 @@ class Evidence(unittest.TestCase):
 
 
 class Safeguards(unittest.TestCase):
+    @unittest.skipUnless(shutil.which('systemctl'), 'systemctl transport fixture required')
+    def test_disconnected_inspection_causes_no_lock_peer_for_both_modes(self):
+        # Reproduce the two observed errors without querying a real system bus.
+        for mode in ('cpu', 'ram'):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as tmp:
+                root=Path(tmp);bus=root/'bus.sock'
+                with socket.socket(socket.AF_UNIX) as server:
+                    server.bind(str(bus));server.listen(1);server.settimeout(3)
+                    def disconnect():
+                        with server.accept()[0]:pass
+                    thread=threading.Thread(target=disconnect);thread.start()
+                    with patch.dict(os.environ,{'DBUS_SYSTEM_BUS_ADDRESS':'unix:path='+str(bus)}):
+                        with self.assertRaises(subprocess.CalledProcessError):
+                            h.properties(h.names(UUID)[1])
+                    thread.join(timeout=3);self.assertFalse(thread.is_alive())
+                with patch.object(h,'LOCK',root/'scenario.lock'),h.lease_server(UUID) as listener:
+                    listener.settimeout(.02)
+                    with self.assertRaises(TimeoutError):h.transfer_lease(listener,42,os.getpid())
+
+    def test_payload_cgroup_identity_fails_closed_without_bus_fallback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);proc=root/'proc';(proc/'self').mkdir(parents=True)
+            hierarchy=root/'cgroup';hierarchy.mkdir();unit=h.names(UUID)[1]
+            for text in ('1:cpu:/system.slice/'+unit, '0::/',
+                         '0::/system.slice/foreign.service', '0::/../'+unit,
+                         '0::/system.slice/'+unit+'\n1:memory:/other',
+                         '0::/missing/'+unit):
+                (proc/'self/cgroup').write_text(text+'\n')
+                with self.subTest(text=text),patch.object(h,'PROC',proc),patch.object(h,'CGROUP',hierarchy), \
+                     patch.object(h,'properties',side_effect=AssertionError('no host bus fallback')), \
+                     self.assertRaises(ValueError):h.payload_properties(UUID)
+            outside=root/'outside';outside.mkdir();(hierarchy/unit).symlink_to(outside)
+            (proc/'self/cgroup').write_text('0::/'+unit+'\n')
+            with patch.object(h,'PROC',proc),patch.object(h,'CGROUP',hierarchy),self.assertRaises(ValueError):
+                h.payload_properties(UUID)
+
+    def test_cpu_and_ram_reach_readiness_without_bus_and_release_resources(self):
+        for mode in ('cpu','ram'):
+            with self.subTest(mode=mode),tempfile.TemporaryDirectory() as tmp:
+                root=Path(tmp);unit=h.names(UUID)[1];proc=root/'proc';(proc/'self').mkdir(parents=True)
+                (proc/'self/cgroup').write_text('0::/system.slice/'+unit+'\n')
+                hierarchy=root/'cgroup';group=hierarchy/'system.slice'/unit;group.mkdir(parents=True)
+                allocation=4096 if mode=='ram' else 0;workers=0 if mode=='ram' else 2
+                # Small fake units; mappings/children are mocks, never host load.
+                for key,value in {'cpu.max':'25000 100000' if mode=='ram' else '200000 100000',
+                                  'memory.max':str(allocation+128*16 if mode=='ram' else 512*16),
+                                  'memory.swap.max':'0','cpuset.cpus.effective':'0-1'}.items():
+                    (group/key).write_text(value)
+                directory=root/('aiops-host-load-'+UUID);directory.mkdir()
+                args=types.SimpleNamespace(run_id=UUID,mode=mode,pressure_s=600,workers=workers,allocation_bytes=allocation)
+                blocks=[];children=[];ctx=MagicMock();fds=[]
+                def child(*_,**__):
+                    value=MagicMock();children.append(value);return value
+                ctx.Process.side_effect=child
+                def allocate(*_,**__):
+                    value=MagicMock();blocks.append(value);return value
+                def lease(_):
+                    fd=os.open(os.devnull,os.O_RDONLY);fds.append(fd);return fd
+                with patch.object(h,'PROC',proc),patch.object(h,'CGROUP',hierarchy), \
+                     patch.object(h,'RUNTIME',root),patch.object(h,'MIB',16), \
+                     patch.dict(os.environ,{'RUNTIME_DIRECTORY':str(directory)}), \
+                     patch.object(h.os,'geteuid',return_value=1234),patch.object(h.os,'cpu_count',return_value=32), \
+                     patch.object(h.os,'sched_getaffinity',return_value={0,1}), \
+                     patch.object(h,'command',side_effect=lambda *argv:'node2' if argv==('hostname','-s') else (_ for _ in ()).throw(AssertionError('host bus unavailable'))), \
+                     patch.object(h,'properties',side_effect=AssertionError('host bus unavailable')), \
+                     patch.object(h,'memory',return_value={'MemTotal':1024*1024,'MemAvailable':900000,'SwapFree':0}), \
+                     patch.object(h,'receive_lease',side_effect=lease) as received, \
+                     patch.object(h.multiprocessing,'get_context',return_value=ctx),patch.object(h.mmap,'mmap',side_effect=allocate), \
+                     patch.object(h,'atomic',side_effect=InterruptedError('after ready')) as ready:
+                    with self.assertRaisesRegex(InterruptedError,'after ready'):h.payload(args)
+                    self.assertEqual(ready.call_args.args[1]['mode'],mode);received.assert_called_once_with(UUID)
+                    # Effective cgroup checks still run before any lease/load.
+                    (group/'memory.swap.max').write_text('1')
+                    received.reset_mock()
+                    with self.assertRaisesRegex(ValueError,'actual cgroup limits'):h.payload(args)
+                    received.assert_not_called()
+                self.assertEqual(len(children),workers)
+                for process in children:
+                    process.start.assert_called_once();process.terminate.assert_called_once();process.join.assert_called_once_with(timeout=2)
+                self.assertEqual(len(blocks),16 if mode=='ram' else 0)
+                for block in blocks:block.close.assert_called_once()
+                for fd in fds:
+                    with self.assertRaises(OSError):os.fstat(fd)
+
     def test_isolated_staged_help_imports_sidecar_without_admission(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
@@ -264,7 +350,7 @@ class Safeguards(unittest.TestCase):
             blocks=[]
             def allocate(*_,**__):
                 b=MagicMock();blocks.append(b);return b
-            with patch.object(h,'MIB',16),patch.object(h,'RUNTIME',root),patch.dict(h.os.environ,{'RUNTIME_DIRECTORY':str(directory)}),patch.object(h.os,'geteuid',return_value=1234),patch.object(h.os,'cpu_count',return_value=32),patch.object(h,'command',return_value='node2'),patch.object(h,'properties',return_value={'Id':h.names(UUID)[1],'MainPID':str(os.getpid())}),patch.object(h,'memory',return_value={'MemTotal':1024*1024,'MemAvailable':900000,'SwapFree':0}),patch.object(h,'verify_limits'),patch.object(h,'receive_lease',side_effect=lambda _:os.open(os.devnull,os.O_RDONLY)),patch.object(h.mmap,'mmap',side_effect=allocate),patch.object(h,'atomic',side_effect=InterruptedError('interrupt before ready')):
+            with patch.object(h,'MIB',16),patch.object(h,'RUNTIME',root),patch.dict(h.os.environ,{'RUNTIME_DIRECTORY':str(directory)}),patch.object(h.os,'geteuid',return_value=1234),patch.object(h.os,'cpu_count',return_value=32),patch.object(h,'command',return_value='node2'),patch.object(h,'payload_properties',return_value={'Id':h.names(UUID)[1],'MainPID':str(os.getpid())}),patch.object(h,'memory',return_value={'MemTotal':1024*1024,'MemAvailable':900000,'SwapFree':0}),patch.object(h,'verify_limits'),patch.object(h,'receive_lease',side_effect=lambda _:os.open(os.devnull,os.O_RDONLY)),patch.object(h.mmap,'mmap',side_effect=allocate),patch.object(h,'atomic',side_effect=InterruptedError('interrupt before ready')):
                 with self.assertRaises(InterruptedError):h.payload(args)
                 self.assertEqual(len(blocks),16)
                 for block in blocks:
@@ -276,7 +362,7 @@ class Safeguards(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);directory=root/('aiops-host-load-'+UUID);directory.mkdir()
             ctx=MagicMock();children=[MagicMock(),MagicMock()];ctx.Process.side_effect=children
-            with patch.object(h,'RUNTIME',root),patch.dict(h.os.environ,{'RUNTIME_DIRECTORY':str(directory)}),patch.object(h.os,'geteuid',return_value=1234),patch.object(h.os,'cpu_count',return_value=32),patch.object(h.os,'sched_getaffinity',return_value={0,1}),patch.object(h,'command',return_value='node2'),patch.object(h,'properties',return_value={'Id':h.names(UUID)[1],'MainPID':str(os.getpid())}),patch.object(h,'memory',return_value={'MemTotal':64*1024*h.MIB,'MemAvailable':48*1024*h.MIB,'SwapFree':0}),patch.object(h,'verify_limits'),patch.object(h,'receive_lease',side_effect=lambda _:os.open(os.devnull,os.O_RDONLY)),patch.object(h.multiprocessing,'get_context',return_value=ctx),patch.object(h,'atomic',side_effect=InterruptedError()):
+            with patch.object(h,'RUNTIME',root),patch.dict(h.os.environ,{'RUNTIME_DIRECTORY':str(directory)}),patch.object(h.os,'geteuid',return_value=1234),patch.object(h.os,'cpu_count',return_value=32),patch.object(h.os,'sched_getaffinity',return_value={0,1}),patch.object(h,'command',return_value='node2'),patch.object(h,'payload_properties',return_value={'Id':h.names(UUID)[1],'MainPID':str(os.getpid())}),patch.object(h,'memory',return_value={'MemTotal':64*1024*h.MIB,'MemAvailable':48*1024*h.MIB,'SwapFree':0}),patch.object(h,'verify_limits'),patch.object(h,'receive_lease',side_effect=lambda _:os.open(os.devnull,os.O_RDONLY)),patch.object(h.multiprocessing,'get_context',return_value=ctx),patch.object(h,'atomic',side_effect=InterruptedError()):
                 with self.assertRaises(InterruptedError):h.payload(args)
             self.assertEqual(ctx.Process.call_count,2)
             for child in children:

@@ -53,6 +53,59 @@ are not automatically added to training.
 
 ## Admission and safety
 
+### Isolated payload correction after 1 January 2027
+
+Run `8616daa7-7b9a-4da0-a08c-633c5e69a8f8` remains failed, not qualified:
+14:28:20.615812–14:38:58.178749 UTC, config SHA-256
+`630fc2f37ea77aff056275b5435520be100533906d2c5b428e839c62ac4cf930`.
+Its baseline finished; ramp failed before a completed fault phase. The preserved
+payload journal reports `systemctl show` failing at14:38:26 with
+`Transport endpoint is not connected`. The payload exited before receiving the
+shared lock, and the supervisor then timed out at `transfer_lease`/`accept`.
+Cleanup, original service identities, all declared evidence hashes and lock
+release were verified previously; no historical terminal record is changed here.
+
+The isolated payload must not assume access to the host system bus. A disposable
+local Unix-bus disconnect reproduces the exact `systemctl` error and subsequent
+listener timeout for the common CPU/RAM startup path, without any load or host
+service access. This reproduces the transport dependency, not the precise host
+D-Bus implementation: the local environment has no systemd PID1. No running
+CloudLab experiment was inspected during this correction.
+
+The minimal runtime change reads the payload's own native cgroup-v2 identity
+from `/proc/self/cgroup`. It requires one unified entry, the exact UUID-owned
+unit name and a valid directory under `/sys/fs/cgroup`, with no bus fallback.
+Actual CPU/memory/swap/cpuset checks remain before lease receipt and any load.
+The privileged supervisor still reads systemd's actual MainPID and authenticates
+the Unix peer PID before transferring the same open-file-description flock.
+`DynamicUser`, private networking/devices/tmp, AF_UNIX-only access, capability
+restrictions, resource caps, runtime deadlines, BindsTo, ExecStopPost and the
+independent recovery timer are unchanged. A missing/foreign hierarchy or limit
+mismatch still blocks startup; no system-bus access is granted to the payload.
+
+Regressions exercise both CPU/RAM paths with actual cgroup parsing/limit checks,
+unavailable systemd inspection, mocked pressure, resource release and rejection
+before lease transfer on unsafe limits. CI additionally runs a disposable root
+service-context smoke: real DynamicUser/PrivateNetwork/AF_UNIX-only units inspect
+their cgroups and receive the PID-authenticated flock. It verifies the duplicate
+still holds the lock after the parent closes its copy and releases it on owned
+unit shutdown. The smoke creates no CPU children, RAM mappings, experiment
+metadata, lab traffic or service restart; it addresses only fresh fixture units,
+with a15-second hard deadline and cleanup. Unprivileged environments skip it.
+
+Local validation passes34 host-pressure tests, all170 lab regressions and194
+infrastructure regressions (three local root-only skips). All three existing
+host-pressure playbooks pass syntax checks. Real isolated-unit/flock results
+are reported separately from local tests by the CI root smoke step. These checks
+do not establish live experimental success or replace M2/M3 qualification.
+
+After review/merge and separate staging approval, use the existing
+`deploy-host-pressure.yml` procedure from the corrected checkout. The launcher
+automatically hashes the reviewed worker/helper; no old-hash override is needed.
+New CPU/RAM UUIDs require fresh admission, recovered locks, monitoring and a
+confirmed window. Do not retry either pressure scenario or deploy this change
+while another experiment is active. This PR performs no staging or experiment.
+
 Reuse #101's host contract/profile, raw exporter validation and bounded
 systemd/process/cron/pending/unresolved-run conflict checks. Admission requires
 fresh probes of all three hosts, a nonsecret M1/M2/M3 coordination reference,

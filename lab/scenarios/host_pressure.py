@@ -34,6 +34,7 @@ PENDING = STATE / 'pending.json'
 LOCK = Path('/run/lock/aiops-lab-scenario.lock')
 PROFILE = Path('/usr/local/share/aiops-host-pressure/host-profile.json')
 CGROUP = Path('/sys/fs/cgroup')
+PROC = Path('/proc')
 RUNTIME = Path('/run')
 SERVICES = ('aiops-s3-lab-api-1', 'aiops-exporters-node-exporter-1',
             'aiops-exporters-cadvisor-1')
@@ -97,6 +98,23 @@ def properties(unit):
     return dict(line.split('=', 1) for line in command(
         'systemctl', 'show', unit,
         '--property=Id,MainPID,LoadState,ActiveState,ControlGroup').splitlines())
+
+
+def payload_properties(run_id):
+    # The private, AF_UNIX-only payload must not depend on the host system bus.
+    # Its cgroup comes from the kernel; the privileged supervisor independently
+    # authenticates this exact unit's MainPID before transferring the same flock.
+    unit = names(run_id)[1]
+    rows = (PROC / 'self/cgroup').read_text().splitlines()
+    if len(rows) != 1 or not rows[0].startswith('0::'):
+        raise ValueError('native unified payload cgroup required')
+    group = rows[0][3:]
+    if (not group.startswith('/') or '..' in Path(group).parts
+            or Path(group).name != unit):
+        raise ValueError('payload is not its supervised unit cgroup')
+    result = {'Id': unit, 'MainPID': str(os.getpid()), 'ControlGroup': group}
+    cgroup(result)  # Refuse missing, root, symlink-escaped or foreign hierarchy.
+    return result
 
 
 def cgroup(props):
@@ -561,7 +579,7 @@ def payload(args):
     if not 300 <= args.pressure_s <= 1800 or not 0 <= args.allocation_bytes <= 32768 * MIB:
         raise ValueError('payload hard bound')
     unit = names(args.run_id)[1]
-    props = properties(unit)
+    props = payload_properties(args.run_id)
     if props.get('Id') != unit or props.get('MainPID') != str(os.getpid()):
         raise ValueError('payload is not its supervised unit')
     total_cpus = os.cpu_count()
