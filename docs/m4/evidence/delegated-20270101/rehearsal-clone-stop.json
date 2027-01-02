@@ -1,0 +1,18 @@
+{
+  "performed_utc_date": "2027-01-02",
+  "scope": "disposable VM, locally assembled images; not node2 evidence",
+  "command": "flock -n /run/lock/aiops-lab-scenario.lock docker compose -p aiops-recovery-clone -f /srv/aiops/recovery-clone/compose.yml stop --timeout 30",
+  "results": {
+    "scenario_lock_already_held": "refused, rc 1, both containers still running",
+    "monitor_exit_code": 0,
+    "exporter_exit_code": 143,
+    "restart_policy": "no",
+    "containers_volume_network_kept": true,
+    "volume_files_unchanged_while_stopped": true,
+    "second_stop": "rc 0, no change",
+    "docker_daemon_restart": "clone stays stopped",
+    "collection_guard_process_matches_after_stop": 0,
+    "resume_with_reviewed_clone_rollback": "restored, 2.52 s",
+    "volume_files_after_resume": "changed, as Prometheus writes again"
+  }
+}

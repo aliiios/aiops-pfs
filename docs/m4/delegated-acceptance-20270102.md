@@ -13,7 +13,7 @@ Implemented, tested offline, and validated live are reported separately.
 | #5 Rules | 19 recordings and 3 alerts observed healthy live; ETL lag p95 0 s over the same three periods | Rule tests pass, including counter reset and absent target | Fresh rule/ETL snapshot; comparison of deployed files with main |
 | #6 Degradation | #115 and #131 reviewed and merged | 170 lab tests pass; `fault.py` hash identical in both releases | Digest check, staging, execution, recovery, M2 qualification |
 | #7 Delivery | Publication, scan and registry digests ([28 December](../m1/continuous-delivery-issue7.md)) | 68 CD tests pass; planned sequence simulated | First managed deployment, N-1 rollback, live volume comparison |
-| #8 Recovery | 30 s resource observation on three nodes; M2 isolated restore | Reviewed clone procedure rehearsed (section 5) | Clone run on node2; items in section 6 |
+| #8 Recovery | 30 s resource observation on three nodes; M2 isolated restore | Reviewed clone procedure rehearsed (section 5) | Clone run on node2; exporter restart and matched overhead stay limitations (section 6) |
 
 ## 2. Findings before any live step
 
@@ -26,7 +26,8 @@ Implemented, tested offline, and validated live are reported separately.
    the #8 clone therefore all need the window on node2, including audits.
 2. **The published schedule leaves no free slot.** Host validation runs 00:11 to
    12:00 UTC and the independent test starts at 12:11 UTC on 2 January. The gap is
-   11 minutes; the sequence below needs about 75 minutes. M3 has to assign a slot.
+   11 minutes; the sequence below needs about 75 minutes, or about 90 with the
+   clone exercise of section 5. M3 has to assign the slot.
 3. **APT on node2.** `apt-daily-upgrade.timer` was scheduled for 2 January
    06:29 CST, which is **12:29 UTC** ([evidence](../m1/evidence/network-pilot-guard-20270101/evidence.json)).
    Admission for the 600/600/600 profile looks 2,280 s ahead, so a launch between
@@ -39,7 +40,8 @@ Implemented, tested offline, and validated live are reported separately.
    the opt-in image first would leave only the local `:dev` bootstrap image as
    fallback, which is not a verified N-1.
 6. **Clone image.** `prom/prometheus:v3.17.0` was not cached on node2 on
-   28 December. The playbook never pulls, so M1 must approve that pull.
+   28 December. The playbook never pulls. M1 approved the pull on 2 January, inside
+   the slot agreed with M3 only.
 
 ## 3. Releases
 
@@ -121,24 +123,71 @@ Rehearsal of the unchanged runner in a disposable VM, 1 January 23:44 to 23:45 U
 | Explicit restore, nothing broken | not applicable | 0.14 s | yes |
 
 These figures check the procedure, **not node2**. The images were assembled from
-the official binaries because the registry was unreachable. On node2, in the
-agreed window, run `monitoring-clone.yml` with `prepare`,
-`clone-monitor-failure`, `clone-network-negative` and `clone-rollback`, each with
-`-e recovery_execute=true`, as documented in the
-[#91 runbook](../m1/monitoring-recovery-issue8.md).
+the official binaries because the registry was unreachable.
+
+### On node2, inside the agreed slot only
+
+Run this after step 6 of section 4, never beside the degradation experiment.
+
+1. Pull the approved image and record its digest. It must equal the digest of the
+   same tag on node0; otherwise stop and report to M1.
+
+   ```sh
+   sudo docker pull prom/prometheus:v3.17.0      # node2 only
+   sudo docker image inspect -f '{{join .RepoDigests " "}}' prom/prometheus:v3.17.0   # node0 and node2
+   ```
+
+2. Run `monitoring-clone.yml` with `prepare`, `clone-monitor-failure`,
+   `clone-network-negative` and `clone-rollback`, each with
+   `-e recovery_execute=true`, as documented in the
+   [#91 runbook](../m1/monitoring-recovery-issue8.md). Save each output off the node.
+3. Stop the clone **before the slot ends**:
+
+   ```sh
+   sudo flock -n /run/lock/aiops-lab-scenario.lock \
+     docker compose -p aiops-recovery-clone \
+     -f /srv/aiops/recovery-clone/compose.yml stop --timeout 30
+   ```
+
+4. Check that nothing runs and that everything is kept:
+
+   ```sh
+   sudo docker ps -a --filter label=com.docker.compose.project=aiops-recovery-clone \
+     --format '{{.Names}} {{.Status}}'                       # two lines, both Exited
+   sudo docker volume ls -q --filter name=aiops-recovery-clone_data    # one line
+   ```
+
+5. Tell M3 the clone is stopped. The slot is released only after this check.
+
+Stop behaviour, [rehearsed](evidence/delegated-20270101/rehearsal-clone-stop.json)
+in the disposable VM:
+
+- If the scenario lock is held, the command refuses and changes nothing. Do not
+  force it; report to M3.
+- Expected exit codes are 0 for Prometheus and 143 for the exporter (normal SIGTERM).
+- Containers, network and volume stay. The restart policy is `no`, so the clone stays
+  stopped after a Docker restart.
+- These commands match the collection guard's conflict list. Run them, including the
+  checks in step 4, only inside the slot.
+- Never use `down`, `down -v`, `rm` or `prune`: they remove containers or the volume.
+- A later `clone-rollback` starts the clone again. It needs a new slot, and the clone
+  keeps only one hour of data, so old samples can expire. The saved outputs of step 2
+  are the lasting evidence.
 
 Resource use on 28 December (30 s, all monitoring containers, % of host): CPU
 0.152 / 0.043 / 0.050 and, on node0, memory 0.181. This is an observation, not a
 measured overhead.
 
-## 6. Decisions for M1
+## 6. Decisions from M1 (2 January 2027)
 
-1. Issue #8 asks for an exporter restart, but the delegation forbids disrupting
-   live monitoring. M4 will not restart one without an explicit exception.
-2. No reviewed procedure exists for the matched-workload overhead comparison.
-   Accept the 28 December observation with its limitation, or keep the gap open.
-3. Approve the Prometheus image pull on node2 (finding 6).
-4. The clone has no reviewed removal procedure. Decide whether it stays on node2
-   after the exercise; its two containers would otherwise keep running.
+| Point | Decision | Effect on acceptance |
+|---|---|---|
+| Exporter restart (#8) | No production exporter restart during the scientific campaign; use an isolated environment | Covered by the clone only. Recovery of a production exporter remains **not measured** |
+| Overhead comparison (#8) | Keep the 28 December measurements with their limits | 30 s observation under the existing workload; no baseline without monitoring, no p95, **no causal overhead claim** |
+| Prometheus image on node2 | Pull approved, in a slot agreed with M3 | Section 5, step 1 |
+| Clone after the tests | Stop it, keep evidence and volumes, disturb no later collection | Section 5, steps 3 to 5 |
+
+M1 also asked that execution slots be agreed directly with M3. M2 asked that no
+maintenance or application degradation overlap a scientific collection.
 
 Issues #4 to #8 stay open until the missing live evidence is attached and reviewed.
