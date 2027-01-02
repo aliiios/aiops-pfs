@@ -1,0 +1,37 @@
+{
+  "action": "clone-audit",
+  "start_utc": "2027-01-01T23:44:48.298989+00:00",
+  "end_utc": "2027-01-01T23:44:48.438020+00:00",
+  "end_unix_seconds": 1798847088.4380395,
+  "result": {
+    "up": 1,
+    "volume": "aiops-recovery-clone_data",
+    "containers": [
+      {
+        "id": "f2b0865958f4c80dccaae1e3b841e1e320470db78aa726532aff832dc1312b7d",
+        "image": "sha256:ed95f356a4d5c29fc03951217ff4db6fbbb3c78f05dd92b09ec721f73ec21d4a",
+        "started_at": "2027-01-01T23:44:35.882467775Z",
+        "mounts": [
+          [
+            "bind",
+            "/srv/aiops/recovery-clone/prometheus.yml",
+            "/etc/prometheus/prometheus.yml",
+            false
+          ],
+          [
+            "volume",
+            "aiops-recovery-clone_data",
+            "/prometheus",
+            true
+          ]
+        ]
+      },
+      {
+        "id": "cf3ef30fb0a562d478fcf065409d1cd3fe65b57efcc83c3d8f0758ac3494e511",
+        "image": "sha256:6ee80c49713c04681d2c626f7a5a9f775c33a11d20f8ac2c78bb5a3b3d24a65b",
+        "started_at": "2027-01-01T23:44:36.003711901Z",
+        "mounts": []
+      }
+    ]
+  }
+}
