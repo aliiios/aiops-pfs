@@ -1,0 +1,15 @@
+{
+  "performed_utc_date": "2027-01-02",
+  "commit": "34ef0fb",
+  "method": "deploy_lab.transact with the fake backend of tests/cd/test_deploy_lab.py; not node2 evidence",
+  "rollback_from": {
+    "nothing_deployed": "refused: No retained N-1, no change",
+    "only_n_minus_1": "accepted, restores the bootstrap image (must not be run)",
+    "n_opt_in_active": "accepted, restores N-1 with opt-in off",
+    "already_rolled_back": "refused: No retained N-1, no change"
+  },
+  "code_reading": {
+    "shared_lock": "held by the scenario process and by its recovery process",
+    "degradation_pending_file_checked_by_deploy_lab": false
+  }
+}

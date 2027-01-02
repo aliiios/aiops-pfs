@@ -81,10 +81,11 @@ are estimates.
 | 09:35 | Final checks, then node2 handed back to M3 |
 | 09:45 | End of slot |
 
-- Not launched by 09:00: no experiment. Run step 6 only, which still validates #7.
+- Not launched by 09:00: no experiment. What happens next depends on the **actual**
+  deployment state, never on the clock alone: follow section 4.5.
 - Go late or missing: start nothing and ask M3 for another slot.
-- `resolved` receipt late: do not extend the slot. Roll back on time; the receipt
-  concerns node0 and can be collected afterwards.
+- `resolved` receipt late: do not extend the slot for it. The receipt concerns
+  node0 and can be collected afterwards. The rollback gate of section 4.5 still applies.
 
 ### 4.2 Commands
 
@@ -111,16 +112,17 @@ ap infra/ansible/launch-application-degradation.yml -e application_degradation_l
    -e application_window_confirmed=true -e application_coordination_ref="$WINDOW_REF"
 # 5. Follow on node2 (about 35 minutes)
 #    journalctl -u aiops-app-experiment-UUID --utc --no-pager
-# 6. After run.finished.ndjson AND the "resolved" receipt: restore N-1, capability off
+# 6. Only if section 4.5 allows it: restore N-1, capability off
 ap infra/ansible/release-lab.yml --limit node2 -e release_action=rollback
 ```
 
 If a step fails:
 
-- Release interrupted (`/var/lib/aiops-lab-release/pending.json` exists): run step 6.
-  Traffic stays paused until the restored state is confirmed.
+- Release interrupted, or any doubt about the active version: read the state first and
+  follow section 4.5. Traffic stays paused until the restored state is confirmed.
 - Scenario interrupted: the gate expires by itself (620 s at most) and systemd runs
-  the recovery. If its pending file remains, keep it and report to M1.
+  the recovery. Do not roll back meanwhile. If its pending file remains, keep it and
+  report to M1.
 - Admission refused: do not retry in a loop; report the finding to M3.
 
 ### 4.3 Continuous traffic during the window
@@ -189,6 +191,46 @@ Traffic ledger, filled from `journalctl -u aiops-traffic --utc` and each run fol
 | `resolved` receipt stored | up to 5 min later | |
 
 Expected times are derived from the configuration; they are not measurements.
+
+### 4.5 Cancelling and rolling back safely
+
+**Gate: never roll back during a scenario or its recovery.** All five conditions must
+hold, checked on node2 inside the slot, just before step 6:
+
+```sh
+systemctl is-active aiops-app-experiment-UUID                       # inactive
+sudo ls /srv/aiops/data/runs/UUID/run.finished.ndjson               # present
+sudo ls /var/lib/aiops-application-degradation/pending.json         # absent
+sudo docker ps --format '{{.Names}}' | grep '^aiops-k6-'            # aiops-k6-continuous only
+curl -fsS http://10.10.1.3:8081/health                              # HTTP 200
+```
+
+If no scenario was launched, only the last three apply. `deactivating` means recovery
+is still running: wait, do not stop the unit.
+
+This check is manual for a reason. The shared lock refuses a rollback while the
+scenario or its recovery process runs, but `deploy_lab.py` does not read the
+degradation pending file. If recovery failed and released the lock, a rollback would be
+accepted, would replace the container, and the recovery would then refuse to finish
+because the container identity changed. Adding that check to the helper is suggested to
+M1 as a separate change.
+
+**Then decide from the real state**, read with
+`sudo cat /var/lib/aiops-lab-release/state.json`:
+
+| State found | Action | Result for #7 |
+|---|---|---|
+| No `state.json`, no release pending file: nothing deployed | Nothing. Do not run step 6 | Not validated, new slot |
+| `current` = N-1, `previous` = bootstrap (`release` is null) | **Keep N-1. Do not run step 6**: it would restore the old `:dev` image. Check health, opt-in off and traffic | Deployment validated, rollback still missing |
+| `current` = N, `previous` = N-1 | Gate, then step 6 | Deployment and rollback validated |
+| `current` = N-1, `previous` = null | Already rolled back. Nothing to run | Validated |
+| Release `pending.json` exists | Stop and tell M1 which step was interrupted. Step 6 restores the version active **before** that step: N-1 if step 2 was interrupted, the bootstrap image if step 1 was. Run it only with M1's agreement | Depends on the step |
+| Degradation pending file exists | **No rollback.** Keep everything, report to M1 and M3 | On hold |
+
+The first four rows were [simulated](evidence/delegated-20270101/rollback-states.json)
+with the reviewed helper and the fake backend of its tests. If the gate is not met
+before the end of the slot, tell M3 that node2 is not released yet: a late handover is
+safer than an interrupted recovery.
 
 ## 5. Monitoring recovery (#8)
 
