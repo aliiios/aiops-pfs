@@ -124,14 +124,21 @@ et les rapports de validation correspondants.
 
 ## 8. Évaluation scientifique finale
 
-Statut : en attente du dataset J10 approuvé.
+Le profil lab_api a été évalué sur CloudLab.
+
+- 945 fenêtres normales d'entraînement.
+- 75 fenêtres de validation.
+- 82 fenêtres de test indépendant.
+- Isolation Forest : F1 validation 94.12 %.
+- Isolation Forest : F1 test 72.73 %.
+
+Voir les [résultats scientifiques lab_api](lab-api-scientific-results.md).
+
+Le profil host et l'évaluation réelle de prévision disque
+restent en cours de qualification.
 
 Les résultats synthétiques ne constituent pas une preuve
 de généralisation sur CloudLab.
-
-Les résultats réels, matrices de confusion, délais de
-détection et erreurs de prévision seront ajoutés après
-l'évaluation scientifique.
 
 ## 9. Limites
 
@@ -156,9 +163,17 @@ du dataset, de la configuration, du code et des artefacts.
 
 ## 11. Travaux restants
 
-- Qualification des expérimentations CloudLab.
-- Publication du dataset J10.
-- Entraînement et calibration réels.
-- Évaluation du test indépendant.
-- Gel et approbation des modèles.
+Le profil lab_api a terminé son entraînement,
+sa calibration, son gel et son évaluation indépendante.
+
+Les travaux restants concernent :
+
+- Qualification des observations host.
+- Publication du dataset host de développement.
+- Entraînement et calibration du profil host.
+- Évaluation de la prévision disque.
+- Gel de la sélection host.
+- Évaluation indépendante host autorisée.
+- Approbation et composition du registre dual-profile.
 - Déploiement coordonné avec M1 et M4.
+- Validation opérationnelle et démonstration finale.
