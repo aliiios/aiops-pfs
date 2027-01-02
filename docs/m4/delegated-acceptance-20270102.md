@@ -27,11 +27,18 @@ Implemented, tested offline, and validated live are reported separately.
 2. **The published schedule leaves no free slot.** Host validation runs 00:11 to
    12:00 UTC and the independent test starts at 12:11 UTC on 2 January. The gap is
    11 minutes; the sequence below needs about 75 minutes, or about 90 with the
-   clone exercise of section 5. M3 has to assign the slot.
-3. **APT on node2.** `apt-daily-upgrade.timer` was scheduled for 2 January
-   06:29 CST, which is **12:29 UTC** ([evidence](../m1/evidence/network-pilot-guard-20270101/evidence.json)).
-   Admission for the 600/600/600 profile looks 2,280 s ahead, so a launch between
-   11:51 and the end of that job is refused. Recheck the timer.
+   clone exercise of section 5. M3 proposed a provisional slot on 2 January, 08:30 to
+   09:45 UTC (section 4.1). It fits the 75 minutes, **not** the clone exercise.
+3. **APT, two timers.** Times recorded on node2 on 1 January
+   ([evidence](../m1/evidence/network-pilot-guard-20270101/evidence.json)):
+   - `apt-daily-upgrade`: next run 2 January 06:29 CST, **12:29 UTC**, after the slot.
+   - `apt-daily`: next run 1 January 17:06 CST (23:06 UTC). With the standard Ubuntu
+     schedule (06:00 and 18:00 local, up to 12 h random delay), the following run falls
+     between **00:00 and 12:00 UTC on 2 January**. It can therefore hit the slot.
+
+   Admission for the 600/600/600 profile refuses a launch if an APT job is due within
+   2,280 s on any of the three nodes. The fresh `apt-daily` time on all three nodes is
+   part of the M3 confirmation. `release-lab.yml` does not check APT itself.
 4. **Use the 600 s fault for the M4 proof.** The ML worker is inactive, so each
    window waits up to 3 minutes. The third failed window is processed about 5 to 7
    minutes after the fault starts. With a 300 s fault the incident would open after
@@ -55,6 +62,31 @@ Control hash of `lab/app/fault.py` (both commits):
 The image digests are in each `release.json`; record them here after download.
 
 ## 4. Live sequence (one window covers #6 and #7)
+
+### 4.1 Provisional slot: 2 January, 08:30 to 09:45 UTC
+
+Proposed by M3, subject to the end of the validation collections and their recovery
+checks. **Nothing starts without M3's explicit confirmation in writing.** Durations
+are estimates.
+
+| UTC | Action |
+|---|---|
+| 08:30 | M3 go; fresh checks: no unfinished run, no pending file, lock free, APT times |
+| 08:35 | Step 1, N-1 |
+| 08:41 | Step 2, N with opt-in |
+| 08:47 | Step 3, staging |
+| 08:50 | Step 4, launch. **Latest launch: 09:00** |
+| 09:01 to 09:11 | HTTP 503 fault |
+| 09:25 | Step 6, rollback, once the run is published and the `resolved` receipt stored |
+| 09:35 | Final checks, then node2 handed back to M3 |
+| 09:45 | End of slot |
+
+- Not launched by 09:00: no experiment. Run step 6 only, which still validates #7.
+- Go late or missing: start nothing and ask M3 for another slot.
+- `resolved` receipt late: do not extend the slot. Roll back on time; the receipt
+  concerns node0 and can be collected afterwards.
+
+### 4.2 Commands
 
 Preconditions: slot agreed in writing with M3, M1 informed, no unfinished run, no
 pending file, lock free on node2. Stop at the first failure.
@@ -91,7 +123,53 @@ If a step fails:
   the recovery. If its pending file remains, keep it and report to M1.
 - Admission refused: do not retry in a loop; report the finding to M3.
 
-Evidence to keep:
+### 4.3 Continuous traffic during the window
+
+`aiops-traffic.service` is not held for the whole window. Each operation stops it,
+then starts it again if it was active. The scenario also requires it to be running at
+launch, so a full pause is not possible with the reviewed tools.
+
+| Operation | Traffic before | During | After |
+|---|---|---|---|
+| Step 1, N-1 | Current cycle, **interrupted** | Stopped while the application is recreated and checked | New cycle A |
+| Step 2, N with opt-in | Cycle A, **interrupted** | Stopped, same checks | New cycle B |
+| Step 3, staging | Cycle B | Unchanged | Cycle B |
+| Step 4, scenario | Cycle B, **interrupted** | Dedicated 2 req/s generator for the three phases | New cycle C |
+| Step 6, rollback | Cycle C, **interrupted** | Stopped, same checks | New cycle D |
+
+Consequences:
+
+- Four cycles end as `failed_or_interrupted` (exit 143), which M2 imports as `aborted`.
+  This is intentional and is not an application fault.
+- Each restart creates a new run UUID and starts the load ramp again. Each recreation
+  resets the application counters and can leave partial or missing minutes.
+- Traffic resumes only after the new state is checked and saved. If that fails, it
+  stays stopped and the operation stays pending (see "If a step fails").
+- A cycle renews itself about every hour, with a 5 s gap. An operation started in that
+  gap is refused without any change; check the state and run it once more.
+
+**Exclusion from scientific qualification.** M4 asks M2 and M3 to exclude, for
+`s3.lab-api`, everything from the first traffic stop of step 1 to 120 s after cycle D
+starts. That covers the interrupted part of the current cycle and cycles A, B and C.
+Inside that interval, only the scenario run itself can be qualified, by its own phases.
+M3 decides whether `s3.host` windows are excluded too. No run is relabelled or edited.
+
+**State after the window.** Rollback leaves the verified N-1 release with the opt-in
+off, not the original local `aiops-lab-api:dev` image, which the helper no longer
+retains at that point. From cycle D on, healthy data comes from that release; M2 and M3
+decide whether it is comparable with earlier healthy runs.
+
+Traffic ledger, filled from `journalctl -u aiops-traffic --utc` and each run folder:
+
+| Cycle | Run UUID | Start (UTC) | End (UTC) | Status | Cause |
+|---|---|---|---|---|---|
+| Before step 1 | | | | | Step 1 |
+| A | | | | | Step 2 |
+| B | | | | | Step 4 |
+| C | | | | | Step 6 |
+| D | | | running | | Normal service |
+
+### 4.4 Evidence to keep
 
 - Before step 1, after steps 1, 2 and 6: image ID and digest, opt-in, mounts, volume
   list, `/health`, traffic state. The application had no mount on 28 December, so
